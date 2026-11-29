@@ -1876,7 +1876,11 @@
       this.flashTitle('SECOND FORM', 'GUITAR AXE // SILVER CIRCLE'); this.setLog('銀環が暴走し、異形の奏者がギターを逆さに構えた！'); await this.battleSleep(900);
       this.turn++; this.locked = false; this.showMainCommands();
     }
-    isPendingBossTransform(enemy) { return !!enemy && ((enemy.form === 1 && ((this.battleMode === 'versicrell' && enemy.id === 'versicrell') || (this.battleMode === 'd4MidBoss' && enemy.id === 'd4MidBoss'))) || (this.battleMode === 'd5MidBoss' && enemy.id === 'd5MidBoss' && enemy.form < 3)); }
+    isPendingBossTransform(enemy) {
+      if (!enemy) return false;
+      if (enemy.id === 'd6MidBoss2' && this.battleMode === enemy.id) return (enemy.form ?? 1) < 3;
+      return ((enemy.form === 1 && ((this.battleMode === 'versicrell' && enemy.id === 'versicrell') || (this.battleMode === 'd4MidBoss' && enemy.id === 'd4MidBoss'))) || (this.battleMode === 'd5MidBoss' && enemy.id === 'd5MidBoss' && enemy.form < 3));
+    }
     async transformFegoria(enemy) {
       this.audio.stopMusic(260);
       const el = document.getElementById(enemy.uid); el?.classList.add('fegoria-transforming');
@@ -1931,7 +1935,32 @@
       this.setLog(nextForm === 2 ? '侵蝕が全身へ広がり、ネストゥアの力が増幅した！' : 'ネストゥアは巨大な完全異形へ変貌した！');
       await this.battleSleep(900); this.turn++; this.locked = false; this.showMainCommands();
     }
-    async transformPendingBoss(enemy) { if (this.battleMode === 'versicrell') return this.transformVersicrell(enemy); if (this.battleMode === 'd4MidBoss') return this.transformFegoria(enemy); if (this.battleMode === 'd5MidBoss') return this.transformD5MidBoss(enemy); }
+    async transformMiretriol(enemy) {
+      const next = (enemy.form ?? 1) + 1, form = D.enemies[enemy.id]?.[`form${next}`];
+      if (!form) return;
+      this.flashTitle(next === 2 ? 'SECOND FORM' : 'THIRD FORM', 'MIRETRIOL');
+      this.setLog(next === 2 ? '鏡の中の姿が、ミレトリオルの片身を呑み込む。' : '鏡が砕け、ミレトリオルは硝子の獣へと変貌した！');
+      await this.battleSleep(650);
+      const stats = this.applyBossOverdriveStats ? this.applyBossOverdriveStats(enemy.id, { ...form.stats }) : { ...form.stats };
+      Object.assign(enemy, {
+        ...form, stats, hp: stats.maxHp, alive: true, form: next, rolledDrops: null,
+        miretriolStep: 0, miretriolMirror: null, miretriolUmbrella: false, mdefBuffUntil: 0
+      });
+      this.endPlayerTurn();
+      this.turn++;
+      this.playBossMusic(enemy.id, next);
+      this.renderEnemies();
+      this.updateHUD();
+      await this.battleSleep(600);
+      this.locked = false;
+      this.showMainCommands();
+    }
+    async transformPendingBoss(enemy) {
+      if (enemy.id === 'd6MidBoss2') return this.transformMiretriol(enemy);
+      if (this.battleMode === 'versicrell') return this.transformVersicrell(enemy);
+      if (this.battleMode === 'd4MidBoss') return this.transformFegoria(enemy);
+      if (this.battleMode === 'd5MidBoss') return this.transformD5MidBoss(enemy);
+    }
     async nestuaStrike(enemy, name, { magical = false, multiplier = 1, hits = 1, clearBuffs = false, echo = false } = {}) {
       const el = document.getElementById(enemy.uid), ren = $('#ren');
       this.flashTitle(name, magical ? 'DISTORTED JAZZ' : 'CRIMSON RIFF'); this.setLog(`ネストゥアの${name}！`);
@@ -2390,6 +2419,8 @@
         if (this.turn <= (e.mdefBuffUntil || 0)) chips.push(this.statusChip('MDEF↑', 'buff', '', e.mdefBuffUntil - this.turn + 1 <= 1));
         if (this.turn <= (e.regenUntil || 0)) chips.push(this.statusChip('再生', 'buff', '', e.regenUntil - this.turn + 1 <= 1));
         if (e.repriseStance) chips.push(this.statusChip('反奏'));
+        if (e.miretriolMirror != null) chips.push(this.statusChip('鏡写し', 'buff', '最初に受けた魔法ダメージの一部を次の行動で返す。'));
+        if (e.miretriolUmbrella) chips.push(this.statusChip('大技予告', 'debuff', '次の行動でアンブレラ。防御すると被ダメージを軽減できる。'));
         if (e.id === 'd4MidBoss' && this.turn <= (e.hideUntil || 0)) chips.push(this.statusChip('かくれんぼ', 'buff', `全攻撃への回避率 +${Math.round((e.specialAttacks?.hideAndSeek?.evasionRate ?? .60) * 100)}%`, e.hideUntil - this.turn + 1 <= 1));
         if (e.id === 'd4MidBoss' && (e.despairTurns || 0) > 0) chips.push(this.statusChip(`絶望 ${e.despairTurns}T`, 'debuff', '一切の行動を行わない。', e.despairTurns <= 1));
         strip.innerHTML = chips.join(''); strip.dataset.statusOwner = `${e.name}${e.label || ''}`; strip.dataset.enemyUid = e.uid; strip.tabIndex = 0; strip.setAttribute('role', 'button'); strip.title = 'タップで敵の状態と解析情報を確認'; strip.onclick = event => { event.preventDefault(); event.stopPropagation(); this.showStatusGroup(strip.dataset.statusOwner, strip); };
@@ -3025,6 +3056,7 @@
         if (target.infiniteHp) target.debugDamageTaken = (target.debugDamageTaken || 0) + d.value;
         target.hp = target.infiniteHp ? target.stats.maxHp : target.cannotDefeat ? Math.max(1, target.hp - d.value) : Math.max(0, target.hp - d.value);
         this.recordSeripesHit(target, skill, d.value);
+        this.recordMiretriolHit(target, skill, d.value);
         // 撃破した瞬間に見た目も倒す。ここで付けないと「HP0なのに敵が残る」状態になる。
         if (target.hp <= 0) { target.alive = false; tEl.classList.add('defeated'); }
         this.floating(tEl, d.value, d.critical ? 'critical' : d.weak ? 'weak' : 'damage'); if (d.weak && !d.critical) this.floating(tEl, 'WEAK!', 'weak-label'); this.attackImpactFx ? this.attackImpactFx(skill, tEl, d.critical) : this.audio.sfx(d.critical ? 'critical' : 'enemyHit'); this.updateHUD();
@@ -3110,6 +3142,7 @@
       const d = this.damageFor(strike, enemy, outcome);
       if (enemy.infiniteHp) enemy.debugDamageTaken = (enemy.debugDamageTaken || 0) + d.value;
       enemy.hp = enemy.infiniteHp ? enemy.stats.maxHp : enemy.cannotDefeat ? Math.max(1, enemy.hp - d.value) : Math.max(0, enemy.hp - d.value);
+      this.recordMiretriolHit(enemy, strike, d.value);
       el.classList.add('hit');
       this.floating(el, d.value, d.critical ? 'critical' : 'damage');
       this.audio.playWeaponAttack(lw.weaponType); if (d.critical) this.audio.sfx('criticalHit');
@@ -3170,6 +3203,7 @@
       const d = this.damageFor(skill, enemy, outcome);
       if (enemy.infiniteHp) enemy.debugDamageTaken = (enemy.debugDamageTaken || 0) + d.value;
       enemy.hp = enemy.infiniteHp ? enemy.stats.maxHp : enemy.cannotDefeat ? Math.max(1, enemy.hp - d.value) : Math.max(0, enemy.hp - d.value);
+      this.recordMiretriolHit(enemy, skill, d.value);
       el.classList.add('hit');
       this.floating(el, d.value, d.critical ? 'critical' : 'damage');
       this.audio.playWeaponAttack(skill.weaponType || this.equippedWeaponType()); if (d.critical) this.audio.sfx('criticalHit');
@@ -3319,6 +3353,7 @@
         const d = this.damageFor(skill, target, outcome); if (target.infiniteHp) target.debugDamageTaken = (target.debugDamageTaken || 0) + d.value; target.hp = target.infiniteHp ? target.stats.maxHp : target.cannotDefeat ? Math.max(1, target.hp - d.value) : Math.max(0, target.hp - d.value);
         this.refundMpFromSpell(d.value, skill); // 魔導士《魔力還流》
         this.recordSeripesHit(target, skill, d.value);
+        this.recordMiretriolHit(target, skill, d.value);
         this.floating(el, d.value, d.critical ? 'critical' : 'damage'); if (d.weak && !d.critical) this.floating(el, 'WEAK!', 'weak-label'); this.attackImpactFx ? this.attackImpactFx(skill, el, d.critical) : this.audio.sfx(d.critical ? 'critical' : 'enemyHit'); this.updateHUD();
         await this.battleSleep(220); el.classList.remove('hit');
         // 全体攻撃でも状態異常・弱体は個別に判定する（単体攻撃と同じ規則）
@@ -3509,6 +3544,44 @@
       if (!outcome.hit) { this.triggerEvade(enemy, 'player', chosen, { source: 'enemyAttack' }); this.floating(ren, 'EVADE', 'miss'); this.setLog(`${this.playerName()}は攻撃をかわした！`); } else { ren.classList.add('hit'); this.audio.sfx('playerHit'); const actual = this.receivePlayerDamage(damage, isMagic ? 'magical' : 'physical'); this.floating(ren, actual, 'enemy-damage'); this.setLog(`${this.playerName()}は${actual}ダメージを受けた！`); } this.updateHUD(); await this.battleSleep(420); el.classList.remove('enemy-attacking'); ren.classList.remove('hit');
       if (outcome.hit) await this.tryCounter(enemy);
     }
+    recordMiretriolHit(enemy, skill, damage) {
+      const magical = skill.kind === 'magical' || skill.damageType === 'magical';
+      if (enemy.miretriolMirror !== 0 || !magical || damage <= 0 || enemy.hp <= 0) return;
+      enemy.miretriolMirror = damage;
+      this.setLog('鏡が魔法の残響を写し取った！');
+    }
+    miretriolAction(enemy) {
+      const a = enemy.attacks;
+      enemy.miretriolStep = (enemy.miretriolStep || 0) + 1;
+      if (enemy.form === 2) {
+        if (enemy.miretriolMirror != null) {
+          const recorded = enemy.miretriolMirror;
+          enemy.miretriolMirror = null;
+          if (!recorded) return a.claws;
+          const reflection = Math.min(recorded * a.mirror.reflectRate, this.player.stats.maxHp * a.mirror.reflectHpCap);
+          return { ...a.mirror, extraDamage: reflection };
+        }
+        enemy.miretriolMirror = 0;
+        this.flashTitle(a.mirror.name, 'MIRROR REFLECTION');
+        this.setLog('《NO insider》 次の行動まで、最初の魔法を鏡に写し取る。');
+        return null;
+      }
+      if (enemy.form === 3) {
+        if (enemy.miretriolUmbrella) {
+          enemy.miretriolUmbrella = false;
+          return a.umbrella;
+        }
+        if (enemy.miretriolStep % 3 === 0) return a.claws;
+        enemy.miretriolUmbrella = true;
+        this.flashTitle(a.umbrella.name, 'GUARD NEXT TURN');
+        this.setLog('鏡片が頭上に集まる。ミレトリオルは次の行動で《アンブレラ》を放つ！');
+        return null;
+      }
+      if (enemy.miretriolStep % 2 === 1) return a.vulgar;
+      enemy.mdefBuffUntil = this.turn + 1;
+      enemy.mdefBuffRate = a.haze.mdefRate;
+      return a.haze;
+    }
     async bossAttack(enemy) {
       if (enemy.id === 'd4MidBoss') { await this.bossAttackFegoria(enemy); return; }
       if (enemy.id === 'd5MidBoss') { await this.bossAttackNestua(enemy); return; }
@@ -3528,8 +3601,16 @@
         this.audio.sfx('critical'); this.floating(ren, damage, 'enemy-damage'); this.setLog(`4ターン目の絶対裁定――${this.playerName()}は膝をついた……`);
         this.updateHUD(); await this.battleSleep(650); el.classList.remove('enemy-attacking'); ren.classList.remove('hit'); return;
       }
-      let r = Math.random(), chosen = enemy.ai[enemy.ai.length - 1], acc = 0;
-      for (const s of enemy.ai) { acc += s.weight; if (r < acc) { chosen = s; break; } }
+      let chosen;
+      if (enemy.id === 'd6MidBoss2') {
+        chosen = this.miretriolAction(enemy);
+        if (!chosen) { this.updateHUD(); await this.battleSleep(420); return; }
+      } else {
+        const rollValue = Math.random();
+        let weight = 0;
+        chosen = enemy.ai[enemy.ai.length - 1];
+        for (const action of enemy.ai) { weight += action.weight; if (rollValue < weight) { chosen = action; break; } }
+      }
       const isMagic = chosen.kind === 'magic', el = document.getElementById(enemy.uid), ren = $('#ren');
       this.setLog(`${enemy.name}の${chosen.name}！`);
       if (isMagic) { this.flashTitle(chosen.name, 'BOSS MAGIC'); this.audio.sfx('dark'); } else { this.flashTitle(chosen.name, 'BOSS STRIKE'); this.audio.sfx('slash'); }
@@ -3538,7 +3619,7 @@
       const defUpBuff = (this.player.buffs?.defUp && this.turn <= this.player.buffs.defUp.until) ? (1 + (this.player.buffs.defUp.rate || 0)) : 1; const attackStat = isMagic ? enemy.stats.mag : enemy.stats.atk;
       const defMul = isMagic ? 1 : defUpBuff * (this.turn <= (this.player.defDownUntil || 0) ? .8 : 1);
       const raw = this.enemyRawDamage(isMagic ? 'magical' : 'physical', attackStat, defMul);
-      let damage = Math.max(1, Math.round(raw + roll(balance.enemyVariance.min, balance.enemyVariance.max)));
+      const damage = Math.max(1, Math.round(raw * (chosen.powerRate ?? 1) + (chosen.extraDamage || 0) + roll(balance.enemyVariance.min, balance.enemyVariance.max)));
       const outcome = this.rollEnemyAttackOutcome(enemy, chosen);
       if (!outcome.hit) { this.triggerEvade(enemy, 'player', chosen, { source: 'bossAttack' }); this.floating(ren, 'EVADE', 'miss'); this.setLog(`${this.playerName()}は${chosen.name}をかわした！`); this.updateHUD(); await this.battleSleep(450); el.classList.remove('enemy-attacking'); return; }
       ren.classList.add('hit');
