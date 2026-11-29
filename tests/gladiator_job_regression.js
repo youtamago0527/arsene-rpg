@@ -65,3 +65,27 @@ assert.equal(game.passiveSlotCount(), 1);
 assert.equal(game.equippedPassiveList().length, 0);
 assert.equal(game.attackPowerFor('sword', stats, {}), 20);
 console.log('Gladiator job regression passed');
+
+// Migrated saves announce on Continue; live unlocks announce once without pausing combat.
+const notices = [], timers = [];
+context.document = {body:{append(node){notices.push(node);}},createElement(){return {setAttribute(){},append(){},remove(){this.removed=true;}};}};
+context.window.setTimeout = fn => timers.push(fn);
+const eligible = () => {
+  const p = game.freshProfile();
+  for (const id of ['warrior','martialArtist']) p.jobs[id].level = 40;
+  p.jobRebirths = {warrior:2,martialArtist:2};
+  return p;
+};
+const migrated = eligible();
+assert.equal(game.checkGladiatorUnlock(migrated), true);
+assert.equal(notices.length, 0);
+game.profile = migrated;
+game.showPendingJobDiscovery();
+game.showPendingJobDiscovery();
+assert.equal(notices.length, 1);
+game.profile = eligible();
+assert.equal(game.checkGladiatorUnlock(), true);
+assert.equal(game.checkGladiatorUnlock(), false);
+assert.equal(notices.length, 2);
+timers.forEach(fn => fn());
+assert(notices.every(node => node.removed));

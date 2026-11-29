@@ -231,7 +231,7 @@
           return;
         }
         const jobRebirth = e.target.closest('[data-job-rebirth]');
-        if (jobRebirth) { if (!jobRebirth.disabled) { const r = this.doRebirth(jobRebirth.dataset.jobRebirth); window.arseneStartFlow?.toast(r.ok ? `${D.jobs[jobRebirth.dataset.jobRebirth]?.name || 'JOB'} 転生 +1（${r.count}回目）${r.gladiatorUnlocked ? '／剣闘士 解放' : ''}` : r.reason); } return; }
+        if (jobRebirth) { if (!jobRebirth.disabled) { const r = this.doRebirth(jobRebirth.dataset.jobRebirth); window.arseneStartFlow?.toast(r.ok ? `${D.jobs[jobRebirth.dataset.jobRebirth]?.name || 'JOB'} 転生 +1（${r.count}回目）` : r.reason); } return; }
         const setPassive = e.target.closest('[data-set-passive]');
         if (setPassive) { const parts = setPassive.dataset.setPassive.split(':'); this.setPassiveSlot(Number(parts[0]), parts[1] || null); return; }
         const setAction = e.target.closest('[data-set-action]');
@@ -719,7 +719,22 @@
       if (profile.unlockedJobs.includes('gladiator') || !Object.keys(requirements).every(id => reached[id] && (profile.jobRebirths?.[id] || 0) >= D.jobs.gladiator.unlockCondition.rebirthsPerParent)) return false;
       profile.unlockedJobs.push('gladiator');
       profile.jobs.gladiator ||= { level: 1, exp: 0 };
+      profile.pendingJobDiscovery = 'gladiator';
+      if (profile === this.profile) this.showPendingJobDiscovery();
       return true;
+    }
+    showPendingJobDiscovery() {
+      const id = this.profile?.pendingJobDiscovery;
+      if (!id || !D.jobs[id] || typeof document === 'undefined' || !document.body) return;
+      const notice = document.createElement('div');
+      notice.className = 'job-discovery-notice';
+      notice.setAttribute('role', 'status');
+      const name = document.createElement('strong');
+      name.textContent = D.jobs[id].name;
+      notice.append('隠しジョブ解放　', name);
+      document.body.append(notice);
+      delete this.profile.pendingJobDiscovery;
+      window.setTimeout(() => notice.remove(), 3400);
     }
     unlockedJobIds() { return this.profile.unlockedJobs ||= [this.profile.currentJob || 'mage']; }
     isJobUnlocked(id) { return this.unlockedJobIds().includes(id); }
