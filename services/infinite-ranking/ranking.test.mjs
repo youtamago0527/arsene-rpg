@@ -102,7 +102,7 @@ test('registration, score ownership, replay, rank boundaries, and one shared Mon
   assert.deepEqual(top.me, { floor:200, place:1 });
   assert.equal(top.rows[1].place, 2);
   assert.equal(top.rows[1].floor, 200);
-  assert.equal(top.weeklyRewards, null);
+  assert.deepEqual(top.weeklyRewards, { first:5000, topFive:2500, topTen:1500 });
   assert.equal(top.nextDailyAt, monday-DAY);
 
   await settleCutoff(db, monday-DAY, monday-DAY+1);
@@ -138,10 +138,32 @@ test('registration, score ownership, replay, rank boundaries, and one shared Mon
 
   const fresh = await request('/leaderboard', { token:first.token });
   assert.deepEqual(fresh.me, { floor:220, place:1 });
+  assert.deepEqual(fresh.weeklyRewards, { first:6000, topFive:4000, topTen:2000 });
   assert.equal(fresh.overallMe.floor,220);
   assert.equal(fresh.overallRows[1].floor,210);
   assert.equal(fresh.rows.length,1);
   assert.equal(fresh.points,5500);
   assert(fresh.rewards.some(row => row.kind === 'weekly' && row.place === 2));
   assert(fresh.rewards.some(row => row.kind === 'daily' && row.place === 1));
+});
+
+
+test('the default weekly rewards are five times the daily tiers and settle once', async () => {
+  const { local, db } = database();
+  const insertPlayer = local.prepare('INSERT INTO players (id, player_key) VALUES (?, ?)');
+  const insertRun = local.prepare('INSERT INTO ranked_runs VALUES (?, ?, ?, ?, ?)');
+  const insertScore = local.prepare('INSERT INTO scores VALUES (?, ?, ?, ?, ?)');
+  for (let i = 1; i <= 11; i++) {
+    const nonce = 'default-week-' + i;
+    insertPlayer.run(i, nonce);
+    insertRun.run(nonce, i, nonce, monday - DAY, monday + DAY);
+    insertScore.run(nonce, i, 40 - i, monday - 1, weekStart(monday - 1));
+  }
+  await settleCutoff(db, monday, monday + 1);
+  await settleCutoff(db, monday, monday + 5000);
+  const points = kind => local.prepare('SELECT points FROM reward_ledger WHERE kind = ? ORDER BY place')
+    .all(kind).map(row => row.points);
+  const daily = points('daily');
+  assert.equal(daily.length, 10);
+  assert.deepEqual(points('weekly'), daily.map(points => points * 5));
 });

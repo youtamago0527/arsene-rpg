@@ -1,6 +1,8 @@
 import { DAY, dayLabel, dayStart, isMonday, weekStart } from './calendar.mjs';
 
 export const DAILY_POINTS = Object.freeze([1000, 500, 300]);
+const [first, topFive, topTen] = DAILY_POINTS.map(points => points * 5);
+const DEFAULT_WEEKLY_REWARDS = Object.freeze({ first, topFive, topTen });
 const award = (first, topFive, topTen) =>
   `CASE WHEN place = 1 THEN ${first} WHEN place <= 5 THEN ${topFive} ELSE ${topTen} END`;
 const rankingOrder = 'floor DESC, received_at ASC, player_id ASC';
@@ -49,7 +51,7 @@ export async function getLeaderboard(db, playerId, now) {
     me: results[1].results[0] || null,
     points: results[2].results[0].points,
     rewards: results[3].results.map(row => ({...row, date:dayLabel(row.cutoff)})),
-    weeklyRewards: results[4].results[0] || null,
+    weeklyRewards: results[4].results[0] || DEFAULT_WEEKLY_REWARDS,
     nextDailyAt: dayStart(now) + DAY,
     nextWeeklyAt: week + 7 * DAY
   };
@@ -80,8 +82,12 @@ export async function settleCutoff(db, cutoff, now) {
       SELECT first_points, top_five_points, top_ten_points FROM weekly_reward_policy
       WHERE effective_week <= ?2 ORDER BY effective_week DESC LIMIT 1
     ), awards AS (
-      SELECT cutoff, player_id, place, ${award('first_points', 'top_five_points', 'top_ten_points')} AS points
-      FROM snapshots CROSS JOIN policy WHERE cutoff = ?1
+      SELECT cutoff, player_id, place, ${award(
+        `COALESCE(first_points, ${DEFAULT_WEEKLY_REWARDS.first})`,
+        `COALESCE(top_five_points, ${DEFAULT_WEEKLY_REWARDS.topFive})`,
+        `COALESCE(top_ten_points, ${DEFAULT_WEEKLY_REWARDS.topTen})`
+      )} AS points
+      FROM snapshots LEFT JOIN policy ON TRUE WHERE cutoff = ?1
     )
     INSERT INTO reward_ledger (cutoff, kind, player_id, place, points)
       SELECT cutoff, 'weekly', player_id, place, points FROM awards WHERE points > 0
