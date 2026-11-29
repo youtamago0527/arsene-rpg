@@ -20,7 +20,24 @@
     sprite: art('chromatia'), kind: 'boss', bossRank: 'dungeonBoss', music: bossMusic, ignoreFloorStatScale: true, stats: tenfold(D.enemies.ostina.stats),
     ai: [{ id: 'soulBolt', name: '五光の変奏', kind: 'magic', weight: .6 }, { id: 'attack', name: '彩律の槍', kind: 'physical', weight: .4 }]
   });
-  const enemies = [moth, hound, surveyor, chromatia];
+  // Keep the three HP bars collectively below Chromatia's HP as a starting point for playtesting.
+  const formStats = (hpRate, statRate) => Object.fromEntries(Object.entries(chromatia.stats)
+    .map(([key, value]) => [key, Math.round(value * (key === 'maxHp' ? hpRate : statRate))]));
+  const miretriol = {
+    id: 'd6MidBoss2', name: 'ミレトリオル', nameEn: 'MIRETRIOL',
+    kind: 'boss', bossRank: 'midBoss', form: 1, ignoreFloorStatScale: true,
+    sprite: art('miretriol-form1'), battleScale: 1.13, music: '音楽系/戦闘用/D6-ミレトリオル-I-GLITTER-HAZE.mp3', stats: formStats(.15, .66),
+    form2: { sprite: art('miretriol-form2'), battleScale: 1.18, music: battleMusic, stats: formStats(.20, .72) },
+    form3: { sprite: art('miretriol-form3'), battleScale: 1.16, music: '音楽系/戦闘用/D6-ミレトリオル-III-PAPER-UMBRELLA.mp3', stats: formStats(.25, .78) },
+    attacks: {
+      vulgar: { id: 'vulgar', name: 'vulgar', kind: 'physical' },
+      haze: { id: 'glitterHaze', name: 'glitter haze', kind: 'magic', powerRate: .80, mdefRate: .35 },
+      claws: { id: 'guromadara', name: 'グロマダラ', kind: 'physical', powerRate: 1.15 },
+      mirror: { id: 'noInsider', name: 'NO insider', kind: 'magic', powerRate: .55, reflectRate: .20, reflectHpCap: .15 },
+      umbrella: { id: 'umbrella', name: 'アンブレラ', kind: 'magic', powerRate: 1.65, unavoidable: true }
+    }
+  };
+  const enemies = [moth, hound, surveyor, chromatia, miretriol];
   for (const enemy of enemies) Object.assign(enemy, { dungeonId: 'dungeon6', devOnly: true, futureOnly: true, exp: 0, gold: 0, dropTable: [] });
   const rooms = [
     ['火', '氷', moth, hound], ['水', '雷', hound, moth],

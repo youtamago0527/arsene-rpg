@@ -1547,6 +1547,10 @@
   padding:6px 12px 5px;
   clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
 }
+@media (max-width: 370px) and (max-height: 720px) {
+  #game .boss-enemy.enemy-d6MidBoss2 .enemy-visual { bottom: 50px; }
+  #game .boss-enemy.enemy-d6MidBoss2 .enemy-hud { bottom: 12px; }
+}
 #game .boss-enemy .enemy-hud label{font-size:8px;text-align:center}
 #game .boss-enemy .enemy-hud .enemy-hp-meter{height:9px}
 #game .boss-enemy .enemy-hud small{font-size:8px;letter-spacing:.08em}
