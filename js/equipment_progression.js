@@ -460,7 +460,7 @@
   for (const id of ['astact_core', 'staccato_fragment']) if (!D.workshop.materialIds.includes(id)) D.workshop.materialIds.push(id);
 
   const A4 = { dungeonId: 'dungeon4', catalogDungeon: 'dungeon4', stars: 5, rarity: 'legendary', seriesId: 'astact', source: 'boss' };
-  addWeapon('astact_katana', { ...A4, name: '暮月一閃', nameEn: 'STACCATO EDGE', weaponType: 'sword', power: 3.75,
+  addWeapon('astact_katana', { ...A4, name: '暮月一閃', nameEn: 'STACCATO EDGE', weaponType: 'sword', weaponSubtype: 'katana', twoHanded: true, power: 3.75,
     attackPower: 401, bonuses: { agi: 16, dex: 14, str: 10 },
     description: '振り抜いた音だけが遅れて届く打刀。速さそのものを刃にした第四奏卿の得物。' });
   addWeapon('astact_tekko', { ...A4, name: '瞬影鉄甲', nameEn: 'AFTERIMAGE TEKKO', weaponType: 'martial', power: 3.60,

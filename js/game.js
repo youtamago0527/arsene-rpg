@@ -1285,6 +1285,7 @@
         { id: 'ad-effects', name: '広告効果', enName: 'REWARD' },
         { id: 'help', name: 'HELP', enName: 'GUIDE' },
         { id: 'data', name: 'データ', enName: 'DATA' },
+        { id: 'bug-report', name: '不具合報告', enName: 'REPORT' },
         // デバッグ：パスワードを入れるとデータ編集ルームへ入れる
         { id: 'debug', name: 'デバッグ', enName: 'DEBUG' }
       ];
@@ -1299,6 +1300,14 @@
         body = window.arseneQOffer?.adEffectsHTML?.(false) || `<section class="sound-settings"><header><b>広告効果</b><span>現在発動中の効果はありません</span></header></section>`;
       } else if (this.systemTab === 'help') {
         body = this.helpSectionHTML();
+      } else if (this.systemTab === 'bug-report') {
+        body = `<form class="sound-settings save-transfer bug-report">
+          <header><b>不具合報告</b><span>症状や再現の手順をサポートへ送れます</span></header>
+          <label>発生した場所（任意）<input name="place" maxlength="100" placeholder="例：図鑑を開いたとき"></label>
+          <label>不具合の内容<textarea name="details" rows="5" maxlength="600" required placeholder="何をしたとき、どうなったか教えてください"></textarea></label>
+          <p class="save-transfer-note">メールアプリが開きます。内容を確認して送信してください。セーブデータは添付されません。</p>
+          <div class="system-actions"><button type="submit">メールで送る</button></div>
+        </form>`;
       } else if (this.systemTab === 'debug') {
         body = this.debugTabHTML();
       } else {
@@ -1308,6 +1317,26 @@
           ${adPrivacy}<div class="hideout-feature system-info"><article><b>自動セーブ</b><span>ジョブ・武器学・装備・所持品・GOLD・解放状態をこの端末に保存中。</span></article><article><b>Ver.1.0</b><span>DUNGEON 1–5 AVAILABLE</span></article></div>`;
       }
       panel.innerHTML = `<button class="panel-home" data-menu="home">拠点へ戻る</button><small>AUDIO & SYSTEM</small><h2>設定</h2><div class="item-tabs sys-tabs">${tabHtml}</div><div class="sys-body">${body}</div>`;
+      const form = panel.querySelector('form.bug-report');
+      if (!form) return;
+      let version = '';
+      const appInfo = window.Capacitor?.Plugins?.ArseneAppInfo;
+      appInfo?.getVersion().then(info => { version = info.version; }).catch(() => {});
+      const details = form.elements.details;
+      details.addEventListener('input', () => details.setCustomValidity(''));
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        const report = details.value.trim();
+        if (!report) {
+          details.setCustomValidity('不具合の内容を入力してください。');
+          details.reportValidity();
+          return;
+        }
+        const place = form.elements.place.value.trim() || '未入力';
+        const body = [`アプリ版：${version || (appInfo ? '取得できず' : 'ブラウザ版')}`,
+          `発生箇所：${place}`, '', '不具合の内容', report].join('\r\n');
+        window.location.href = `mailto:kaitoarsene.official@gmail.com?subject=${encodeURIComponent('ARSÈNE RE:MIX 不具合報告')}&body=${encodeURIComponent(body)}`;
+      });
     }
     // デバッグタブ：パスワードを通すとデータ編集ルームを開ける。
     // 実処理は debug_room.js 側。読み込まれていない場合は案内だけ出す。
@@ -4213,7 +4242,8 @@
     jobListHtml(unlocked, currentId) {
       // 未解放JOBはLOCKEDカードも出さず、解放された瞬間に初めて一覧へ追加する。
       // 上位JOBという区分は廃止。解放済みのJOBはすべて同じ並びに出す。
-      const base = [...(D.startingJobIds || []), 'magicKnight', 'guardian', 'dualBlade'].filter(id => this.isJobUnlocked(id));
+      const order = [...(D.startingJobIds || []), 'magicKnight', 'guardian', 'dualBlade', ...this.unlockedJobIds()];
+      const base = [...new Set(order)].filter(id => id !== 'phantomThief' && this.isJobUnlocked(id) && this.isPlayerContentVisible(D.jobs[id]));
       const special = ['phantomThief'].filter(id => this.isJobUnlocked(id));
       // 解放判定は profile.unlockedJobs が唯一の情報源。初期ジョブを固定しない。
       const card = id => { const j = D.jobs[id]; if (!j) return ''; const p = this.profile.jobs[id] || { level: 1 }, avail = this.isJobUnlocked(id), isCur = id === currentId; return `<button class="jcard${isCur ? ' cur' : ''}${avail ? '' : ' locked'}" data-job-detail="${id}"><div class="jcard-name">${j.name}</div><div class="jcard-lv">${avail ? `Lv.${p.level}` : 'LOCKED'}</div></button>`; };
@@ -4927,11 +4957,11 @@
     // ドロップ率を必ず出す。ステータスも併記する。
     // ノエルのように正体不明の相手は ??? のまま伏せる。
     archiveDungeons() {
-      return [
-        { id: 'dungeon1', label: 'D1' },
-        { id: 'dungeon2', label: 'D2' },
-        { id: 'dungeon3', label: 'D3' }
-      ];
+      return (D.dungeons || []).flatMap(d => {
+        const number = Number(/^dungeon(\d+)$/.exec(d.id)?.[1]);
+        if (!number || !this.isPlayerContentVisible(d) || (number > 3 && !this.isDungeonUnlocked(d.id))) return [];
+        return [{ id: d.id, label: `D${number}` }];
+      });
     }
     // その敵がどのダンジョンのものか。dungeonId が無い旧データは出現表から逆引きする。
     enemyDungeonId(e) {
@@ -4950,11 +4980,17 @@
     // ダンジョンの怪異図鑑対象一覧。renderArchivePanel()の判定と、
     // 図鑑称号の完成チェック（checkCollectionTitleUnlocks）の両方から参照する。
     archiveEnemyList(dungeonId) {
-      const bossIds = new Set(['zenakado', 'myrthi', 'seripes', 'noelFirstEncounter']);
-      // ボスは出現表からの逆引きに頼らず、所属ダンジョンを一意に固定する。
-      const bossDungeon = { zenakado: 'dungeon1', noelFirstEncounter: 'dungeon1', myrthi: 'dungeon2', seripes: 'dungeon3' };
-      const all = Object.values(D.enemies).filter(e => e.id !== 'noelFirstEncounter' && (bossDungeon[e.id] || this.enemyDungeonId(e)) === dungeonId);
-      return [...all].sort((a, b) => (bossIds.has(a.id) ? 1 : 0) - (bossIds.has(b.id) ? 1 : 0) || (a.stats?.maxHp || 0) - (b.stats?.maxHp || 0));
+      const bossDungeon = { zenakado: 'dungeon1', myrthi: 'dungeon2', seripes: 'dungeon3' };
+      const all = Object.values(D.enemies).filter(e =>
+        e.id !== 'noelFirstEncounter' && !e.hideInArchive && this.isPlayerContentVisible(e) &&
+        (bossDungeon[e.id] || this.enemyDungeonId(e)) === dungeonId
+      );
+      return all.sort((a, b) => Number(this.isArchiveBoss(a, dungeonId)) - Number(this.isArchiveBoss(b, dungeonId)) || (a.stats?.maxHp || 0) - (b.stats?.maxHp || 0));
+    }
+    isArchiveBoss(enemy, dungeonId) {
+      const dungeon = this.getDungeon(dungeonId);
+      const legacyBoss = { dungeon1: 'zenakado', dungeon2: 'myrthi', dungeon3: 'seripes' };
+      return [legacyBoss[dungeonId], dungeon?.bossId, dungeon?.midBossId].includes(enemy.id);
     }
     archiveCompletionPct(dungeonId) {
       const list = this.archiveEnemyList(dungeonId);
@@ -5004,7 +5040,6 @@
       if (!dungeons.some(d => d.id === this.archiveDungeon)) this.archiveDungeon = 'dungeon1';
       const dunId = this.archiveDungeon;
       this.checkCollectionTitleUnlocks?.(dunId);
-      const bossIds = new Set(['zenakado', 'myrthi', 'seripes', 'noelFirstEncounter']);
       const list = this.archiveEnemyList(dunId);
       const tabs = dungeons.map(d => `<button data-archive-dungeon="${d.id}" class="${d.id === dunId ? 'active' : ''}"><b>${d.label}</b></button>`).join('');
       if (this.archiveMode === 'equipment') { this.renderEquipmentArchive(panel, dungeons, dunId, tabs); return; }
@@ -5012,7 +5047,8 @@
         <span>HP</span><b>${s.maxHp ?? '—'}</b><span>攻撃</span><b>${s.atk ?? '—'}</b><span>防御</span><b>${s.def ?? '—'}</b>
         <span>魔力</span><b>${s.mag ?? '—'}</b><span>精神</span><b>${s.mnd ?? s.def ?? '—'}</b><span>素早さ</span><b>${s.spd ?? '—'}</b></div>`;
       const dropRow = e => {
-        const t = e.dropTable || [];
+        const hideGuitarSource = D.guitarSeries?.policy?.archiveSourceHidden;
+        const t = (e.dropTable || []).filter(drop => !hideGuitarSource || D.items[drop.itemId]?.source !== 'secretGuitar');
         if (!t.length) return '<p class="ar-nodrop">ドロップなし</p>';
         return `<div class="ar-drops">${t.map(d => {
           const it = D.items[d.itemId] || D.weapons[d.itemId] || D.armors[d.itemId] || D.accessories[d.itemId];
@@ -5024,7 +5060,7 @@
         if (this.isArchiveHidden(e)) {
           return `<details class="ar-card ar-tree ar-hidden"><summary><i aria-hidden="true"></i><b>？？？</b><small>未確認</small><em aria-hidden="true">＋</em></summary><div class="ar-detail"><p class="ar-nodrop">正体が判明していません。</p></div></details>`;
         }
-        const isBoss = bossIds.has(e.id);
+        const isBoss = this.isArchiveBoss(e, dunId);
         const gold = e.gold ? `${e.gold.min}〜${e.gold.max}` : '—';
         return `<details class="ar-card ar-tree${isBoss ? ' ar-boss' : ''}">
           <summary><i aria-hidden="true"></i><b>${e.name}</b><small>${isBoss ? 'BOSS' : (e.role || (e.element ? `属性 ${e.element}` : ''))}</small><em aria-hidden="true">＋</em></summary>

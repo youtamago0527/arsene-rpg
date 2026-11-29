@@ -47,6 +47,12 @@
       acquireCondition: 'D4 図鑑完成', effectType: 'rareEncounterMultiplier', effectValue: 1.25,
       effectText: 'EFFECT　レアモンスター遭遇率 ×1.25',
       description: 'D4の怪異図鑑を完成させた証。装備中はレアモンスターの遭遇率が1.25倍になる。'
+    },
+    {
+      id: 'd5_collection_drop', dungeonId: 'dungeon5', name: '《蒐集家・追跡》', nameEn: 'COLLECTOR // TRACKER',
+      acquireCondition: 'D5 図鑑完成', effectType: 'dropMultiplier', effectValue: 1.15,
+      effectText: 'EFFECT　DROP RATE ×1.15（元のDROP率に対する倍率補正）',
+      description: 'D5の怪異図鑑を完成させた証。装備中はDROP率が元の値の1.15倍になる。'
     }
   ].forEach(definition => { COLLECTION_TITLES[definition.id] = { ...definition, category: 'collection' }; });
 

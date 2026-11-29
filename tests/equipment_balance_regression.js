@@ -78,4 +78,39 @@ assert(gameSource.includes("this.equipmentEffectRate('receivedCriticalDamageRedu
 assert(gameSource.includes("if (recipe.dungeonId && !this.isDungeonUnlocked(recipe.dungeonId)) return false;"), '工房のDungeon解放ゲートがない');
 assert(gameSource.includes('if (equipmentHits.length) drops.push('), '装備DROPの1個上限がない');
 
+
+game.profile = game.freshProfile();
+const listHtml = () => game.jobListHtml(game.profile.unlockedJobs, game.profile.currentJob);
+assert.doesNotMatch(listHtml(), /data-job-detail="(?:ronin|hunter)"/);
+assert.deepStrictEqual(Array.from(game.archiveDungeons(), dungeon => dungeon.label), ['D1', 'D2', 'D3']);
+game.markBossDefeated('seripes');
+assert.deepStrictEqual(Array.from(game.archiveDungeons(), dungeon => dungeon.label), ['D1', 'D2', 'D3', 'D4']);
+game.markBossDefeated('astact');
+game.unlockJob('ronin');
+assert.match(listHtml(), /data-job-detail="ronin"/, 'D4で解放した刀術士が一覧に出る');
+assert.deepStrictEqual(Array.from(game.archiveDungeons(), dungeon => dungeon.label), ['D1', 'D2', 'D3', 'D4', 'D5']);
+game.markBossDefeated('ostina');
+game.unlockJob('hunter');
+assert.match(listHtml(), /data-job-detail="hunter"/, 'D5で解放した狩人が一覧に出る');
+game.profile.unlockedJobs.push('runeLancer');
+assert.doesNotMatch(listHtml(), /data-job-detail="runeLancer"/, '未公開のJOBは通常の一覧に出さない');
+
+for (const [dungeon, bossIds] of [['dungeon4', ['d4MidBoss', 'astact']], ['dungeon5', ['d5MidBoss', 'ostina']]]) {
+  const rows = game.archiveEnemyList(dungeon);
+  assert.deepStrictEqual(Array.from(rows.filter(row => game.isArchiveBoss(row, dungeon)), row => row.id), bossIds);
+  assert.equal(game.archiveCompletionPct(dungeon), 0);
+  game.profile.seenEnemies.push(...rows.map(enemy => enemy.id));
+  assert.equal(game.archiveCompletionPct(dungeon), 100);
+}
+assert(game.equipmentArchiveItems('dungeon4').some(item => item.id === 'astact_katana'));
+assert.equal(D.weapons.astact_katana.weaponSubtype, 'katana');
+assert(game.isTwoHandedWeapon('astact_katana'));
+game.profile.currentJob = 'ronin';
+game.profile.equipment = { rightHand: 'astact_katana', head: 'astact_hachigane' };
+assert.equal(game.activeSetEffects().dexPercent, 5);
+Object.assign(game.profile.equipment, { body: 'astact_haori', arms: 'astact_kote' });
+assert.equal(game.activeSetEffects().agiPercent, 5);
+Object.assign(game.profile.equipment, { feet: 'astact_tabi', accessory: 'astact_magatama' });
+assert.equal(game.activeSetEffects().evadeCounterChance, .25);
+
 console.log('equipment_balance_regression: PASS');

@@ -23,11 +23,11 @@ const context = {
     querySelector: () => null,
     querySelectorAll: () => [],
     createElement() {
-      const watch = {}, status = {};
+      const watch = {}, viewAd = {}, status = {};
       return {
         classList: { add() {} },
         remove() {},
-        querySelector: selector => selector === '[data-q-watch]' ? watch : status,
+        querySelector: selector => selector === '[data-q-watch]' ? watch : selector === '[data-q-view-ad]' ? viewAd : status,
         addEventListener(_event, handler) { this.click = handler; }
       };
     }
@@ -124,5 +124,36 @@ async function watch({ mock = false } = {}) {
   await tap(shown, '[data-q-watch]');
   assert.equal(extraRolls, 1, '復活後も追加抽選を受け取れる');
   assert.equal(offer.isOpen(), false);
+  const standardTotal = game.rewardedAdAstraProgress().total;
+  game.profile.premium.adSkipTickets = 1;
+  game.profile.premium.adSkipLicense = true;
+  assert.equal(game.rewardedAdAstraProgress().required, 3);
+  assert.equal(progress(), 0, '購入前の視聴数は別に保持する');
+  const licensedBalance = balance();
+  const licensedRequests = adRequests;
+  await watch();
+  assert.equal(adRequests, licensedRequests, '永久権で無広告の受け取りも選べる');
+  assert.equal(progress(), 0);
+  assert.equal(game.profile.premium.adSkipTickets, 1);
+
+  for (let i = 0; i < 6; i++) {
+    assert.equal(offer.show('bossDrop'), true);
+    const modal = shown;
+    assert.match(modal.innerHTML, /スキップして発動する/);
+    assert.match(modal.innerHTML, /data-q-view-ad/);
+    if (i === 0) {
+      adResult = false;
+      await tap(modal, '[data-q-view-ad]');
+      assert.equal(progress(), 0, '広告失敗は購入者もカウントしない');
+      adResult = true;
+    }
+    await Promise.all([tap(modal, '[data-q-view-ad]'), tap(modal, '[data-q-watch]')]);
+    assert.equal(progress(), (i + 1) % 3);
+    assert.equal(balance(), licensedBalance + Math.floor((i + 1) / 3) * 100);
+  }
+  assert.equal(game.profile.premium.adSkipTickets, 1, '視聴では券を消費しない');
+  assert.equal(game.rewardedAdAstraProgress().total, 6);
+  game.profile.premium.adSkipLicense = false;
+  assert.equal(game.rewardedAdAstraProgress().total, standardTotal, '元の進捗を上書きしない');
   console.log('rewarded ad Astra regression: OK');
 })().catch(error => { console.error(error); process.exitCode = 1; });

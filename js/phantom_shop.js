@@ -17,7 +17,7 @@
     {
       id: 'time-complete-pass', no: '01', kicker: 'TOP RECOMMEND', name: '怪盗の時短パス COMPLETE',
       priceLabel: '¥1,500', accent: '#ffffff', featured: true,
-      description: `広告スキップ・AUTO×3・一掃をまとめて永久解放。${auto3Instructions}AUTOはAI操作と演出速度だけを変え、AUTO×3中は勝利後も次の戦闘へ自動で進みます。一掃は通常ダンジョンの通常戦闘だけを簡易判定します。どちらも能力を強化せず、敗北することがあります。`,
+      description: `広告スキップ・AUTO×3・一掃をまとめて永久解放。広告は任意で視聴でき、視聴報酬3回ごとに100アストラを獲得します。${auto3Instructions}AUTOはAI操作と演出速度だけを変え、AUTO×3中は勝利後も次の戦闘へ自動で進みます。一掃は通常ダンジョンの通常戦闘だけを簡易判定します。どちらも能力を強化せず、敗北することがあります。`,
       stats: [['■ 広告スキップ', '永久'], ['■ AUTO SPEED', '×3.0 常設・連戦自動継続'], ['■ 一掃', '雑魚戦のみ／敗北あり']],
       cta: '¥1,500 で全部解放', action: '購入',
       ctaStyle: 'background:linear-gradient(90deg,#f1f5f9,#fff,#e2e8f0);color:#020617;border:1px solid #fff;box-shadow:0 0 15px #ffffff80'
@@ -25,7 +25,7 @@
     {
       id: 'ad-skip-license', no: '02', kicker: 'MOST POPULAR', name: '広告スキップライセンス',
       priceLabel: '¥900', accent: '#fcd34d',
-      description: '任意広告を再生せず、同じリワードを受け取れます。復活・装備保護・素材追加などの発動条件と回数制限はそのままです。',
+      description: '任意広告を再生せず、同じリワードを受け取れます。広告は任意で視聴でき、視聴報酬3回ごとに100アストラを獲得します。復活・装備保護・素材追加などの発動条件と回数制限はそのままです。',
       stats: [['■ 広告の再生時間', '0秒'], ['■ リワード内容', '変更なし'], ['■ 回数制限', '変更なし']],
       cta: '¥900 で永久解放', action: '購入',
       ctaStyle: 'background:linear-gradient(90deg,#fcd34d,#fbbf24,#fb923c);color:#020617'

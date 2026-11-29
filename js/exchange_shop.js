@@ -7,7 +7,7 @@
     name: '裏ショップ',
     keeper: 'カズ',
     currency: { store: 'exchangeShop', id: 'astra', name: 'アストラ', quantity: 100 },
-    rewardedAds: { required: 10, quantity: 100 },
+    rewardedAds: { required: 10, licensedRequired: 3, quantity: 100 },
     products: [
       { id: 'ad-skip-ticket', name: '広告スキップ券', en: 'AD SKIP TICKET', store: 'premium', itemId: 'adSkipTickets', quantity: 1, price: 100 },
       { id: 'chaos-arcana', en: 'CHAOS ARCANA', store: 'inventory', itemId: 'arcanaChaos', quantity: 1, price: 100 },
@@ -38,19 +38,22 @@
   };
 
   proto.rewardedAdAstraProgress = function () {
-    const { required, quantity } = config.rewardedAds;
-    const total = owned(this.profile[config.currency.store], 'rewardedAds');
-    return { total, progress: total % required, required, quantity };
+    const { required: standardRequired, licensedRequired, quantity } = config.rewardedAds;
+    const licensed = !!this.profile.premium?.adSkipLicense;
+    const counter = licensed ? 'rewardedAdsWithLicense' : 'rewardedAds';
+    const required = licensed ? licensedRequired : standardRequired;
+    const total = owned(this.profile[config.currency.store], counter);
+    return { total, progress: total % required, required, quantity, counter };
   };
 
   // Q’s OFFERが元の報酬と同じセーブ操作で確定する。
   proto.recordRewardedAdForAstra = function () {
     if (this.localScenario?.ephemeral) return 0;
-    const { total, required, quantity } = this.rewardedAdAstraProgress();
+    const { total, required, quantity, counter } = this.rewardedAdAstraProgress();
     const rewardedAds = total + 1;
     const awarded = rewardedAds % required === 0 ? quantity : 0;
     const wallet = this.exchangeShopWallet();
-    this.profile[config.currency.store] = { ...wallet, astra: wallet.astra + awarded, rewardedAds };
+    this.profile[config.currency.store] = { ...wallet, astra: wallet.astra + awarded, [counter]: rewardedAds };
     return awarded;
   };
 

@@ -128,28 +128,34 @@
       if (activeModal || offerInFlight) return false;
       const d = { ...(defs[type] || defs.auto2), ...extra }, left = remaining(type);
       const qCopy = String(extra.copy ?? QD.offer?.[type] ?? d.copy).replace(/\n/g, '<br>'), skip = hasAdSkip(g);
-      const nativeAd = !skip && window.arseneAdMob?.isNativeIOS?.();
+      const nativeAd = !!window.arseneAdMob?.isNativeIOS?.();
       const astra = nativeAd ? g.rewardedAdAstraProgress?.() : null;
-      const adStatus = skip ? (premium(g).adSkipLicense ? '永久スキップ適用' : `スキップ券を使用（残り${Number(premium(g).adSkipTickets) || 0}）`) :
-        astra ? `広告報酬 ${astra.progress}/${astra.required}回　達成ごとに${astra.quantity}アストラ` : '広告を見るか選んでください';
-      const countdown = skip || nativeAd ? 'READY' : '3', watchText = skip ? '広告をスキップして発動する' : '広告を見て発動する';
-      const reviveCard = `<div class="q-offer-card q-revive-card" role="dialog" aria-label="戦闘復活"><button class="q-offer-close" data-q-close aria-label="閉じる">✕ CLOSE</button><header><small class="q-revive-tag"><i></i>DAILY REVIVE REWARD</small><h2>怪盗の再起</h2><p>Q「${qCopy}」</p></header><div class="q-revive-details"><div><span><i></i>復活時HP</span><b>最大HPの50%</b></div><div><span><i></i>復帰地点</span><b>現在の戦闘</b></div><div><span><i></i>本日の残り回数</span><b>${left} 回</b></div></div><div class="q-offer-ad"><span aria-live="polite">${adStatus}</span><b data-q-countdown>${countdown}</b></div><button class="q-offer-watch" data-q-watch><span>▶　${watchText}</span></button><button class="q-revive-cancel" data-q-close>今回は諦める</button></div>`;
-      const normalCard = `<div class="q-offer-card" role="dialog" aria-label="Q offer"><button class="q-offer-close" data-q-close aria-label="閉じる">×</button><div class="q-offer-q">Q</div><small class="q-offer-kicker">Q'S OFFER</small><h2>${d.title}</h2><p>「${qCopy}」</p><div class="q-offer-ad"><span aria-live="polite">${adStatus}</span><b data-q-countdown>${countdown}</b></div><button class="q-offer-watch" data-q-watch>${watchText}<span>${skip ? 'SKIP ENTITLEMENT' : nativeAd ? 'WATCH REWARDED AD' : 'WATCH MOCK AD'}</span></button>${['bossDrop', 'overdrive'].includes(type) ? '<button class="q-offer-decline" data-q-close>広告を見ない</button>' : ''}</div>`;
+      const skipHint = premium(g).adSkipLicense ? '' : `（残り${Number(premium(g).adSkipTickets) || 0}枚）`;
+      const adStatus = astra ? `広告報酬 ${astra.progress}/${astra.required}回　達成ごとに${astra.quantity}アストラ` : skip ? 'スキップを利用できます' : '広告を見るか選んでください';
+      const adChoice = skip && nativeAd ? '<button class="q-offer-decline" data-q-view-ad>広告を見て発動する</button>' : '';
+      const countdown = skip || nativeAd ? 'READY' : '3', watchText = skip ? `広告をスキップして発動する${skipHint}` : '広告を見て発動する';
+      const reviveCard = `<div class="q-offer-card q-revive-card" role="dialog" aria-label="戦闘復活"><button class="q-offer-close" data-q-close aria-label="閉じる">✕ CLOSE</button><header><small class="q-revive-tag"><i></i>DAILY REVIVE REWARD</small><h2>怪盗の再起</h2><p>Q「${qCopy}」</p></header><div class="q-revive-details"><div><span><i></i>復活時HP</span><b>最大HPの50%</b></div><div><span><i></i>復帰地点</span><b>現在の戦闘</b></div><div><span><i></i>本日の残り回数</span><b>${left} 回</b></div></div><div class="q-offer-ad"><span aria-live="polite">${adStatus}</span><b data-q-countdown>${countdown}</b></div><button class="q-offer-watch" data-q-watch><span>▶　${watchText}</span></button>${adChoice}<button class="q-revive-cancel" data-q-close>今回は諦める</button></div>`;
+      const normalCard = `<div class="q-offer-card" role="dialog" aria-label="Q offer"><button class="q-offer-close" data-q-close aria-label="閉じる">×</button><div class="q-offer-q">Q</div><small class="q-offer-kicker">Q'S OFFER</small><h2>${d.title}</h2><p>「${qCopy}」</p><div class="q-offer-ad"><span aria-live="polite">${adStatus}</span><b data-q-countdown>${countdown}</b></div><button class="q-offer-watch" data-q-watch>${watchText}<span>${skip ? 'SKIP ENTITLEMENT' : nativeAd ? 'WATCH REWARDED AD' : 'WATCH MOCK AD'}</span></button>${adChoice}${['bossDrop', 'overdrive'].includes(type) ? '<button class="q-offer-decline" data-q-close>今回はやめる</button>' : ''}</div>`;
       const modal = document.createElement('div'); modal.className = 'q-offer-modal'; modal.innerHTML = type === 'revive' ? reviveCard : normalCard; if (type === 'revive') modal.classList.add('q-offer-defeat'); modal._qOnClose = d.onClose; activeModal = modal; setOfferButtonsBusy(true); document.body.appendChild(modal);
       let n = 3; const count = modal.querySelector('[data-q-countdown]'), watch = modal.querySelector('[data-q-watch]'); watch.disabled = !(skip || nativeAd);
+      const viewAd = skip && nativeAd ? modal.querySelector('[data-q-view-ad]') : null;
       activeTimer = skip || nativeAd ? null : setInterval(() => { n--; if (count) count.textContent = n; if (n <= 0) { clearInterval(activeTimer); activeTimer = null; watch.disabled = false; } }, 1000);
       modal.addEventListener('click', async e => {
         if (offerInFlight || activeModal !== modal) return;
         if (e.target.closest('[data-q-close]')) { closeActiveModal({ notify: true }); return; }
-        if (!e.target.closest('[data-q-watch]') || watch.disabled) return;
+        const clickedView = viewAd && e.target.closest('[data-q-view-ad]');
+        if (watch.disabled || (!clickedView && !e.target.closest('[data-q-watch]'))) return;
+        const useSkip = skip && !clickedView;
+        const requestAd = nativeAd && !useSkip;
         const generation = ++offerGeneration;
         const message = modal.querySelector('.q-offer-ad span');
         offerInFlight = true;
         watch.disabled = true;
-        if (nativeAd && message) message.textContent = '広告を準備しています…';
+        if (viewAd) viewAd.disabled = true;
+        if (requestAd && message) message.textContent = '広告を準備しています…';
         try {
           let rewarded;
-          try { rewarded = !nativeAd || await window.arseneAdMob.showRewarded(); }
+          try { rewarded = !requestAd || await window.arseneAdMob.showRewarded(); }
           catch { rewarded = false; }
           if (generation !== offerGeneration) return;
           if (!rewarded) {
@@ -160,9 +166,9 @@
           try { if (type !== 'infiniteReroll') await playIntervention(g, d.forceDialogueCategory); }
           catch (error) { console.warn('Q offer dialogue failed', error); }
           if (generation !== offerGeneration) return;
-          const granted = api.grant(type, nativeAd);
+          const granted = api.grant(type, requestAd);
           if (granted) {
-            if (skip) consumeAdSkip(g);
+            if (useSkip) consumeAdSkip(g);
             d.onGrant?.();
           } else d.onClose?.();
         } catch (error) {
@@ -170,7 +176,10 @@
           d.onClose?.();
         } finally {
           if (generation === offerGeneration) offerInFlight = false;
-          if (activeModal === modal) watch.disabled = false;
+          if (activeModal === modal) {
+            watch.disabled = false;
+            if (viewAd) viewAd.disabled = false;
+          }
         }
       });
       return true;
