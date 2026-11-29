@@ -141,6 +141,23 @@
 .is-rank-tiers dt,.is-rank-tiers dd{font-size:12px}
 .is-rank-tiers dd{margin:0;color:var(--rank-gold);font-weight:700;font-variant-numeric:tabular-nums}
 #is-ranking-dialog .rank-prize-pending{margin:0;padding:8px 0;border-top:1px solid #504754;color:var(--rank-muted);font-size:12px}
+#is-ranking-dialog .rank-history-details{margin-top:-7px}
+#is-ranking-dialog .rank-history-toggle{
+  position:relative;display:grid;align-content:center;
+  width:136px;min-height:44px;margin-left:auto;padding:0 20px 0 38px;
+  background:url('../assets/ui/infinite-ranking-history-button.png') center/100% 62px no-repeat;
+  color:#f6e1b8;font:700 13px/1 Georgia,'Hiragino Mincho ProN','Yu Mincho',serif;
+  letter-spacing:.05em;white-space:nowrap;cursor:pointer;list-style:none;
+}
+#is-ranking-dialog .rank-history-toggle::-webkit-details-marker{display:none}
+#is-ranking-dialog .rank-history-toggle:focus-visible{outline:2px solid #f9d682;outline-offset:-3px}
+#is-ranking-dialog .rank-history-toggle::after{
+  content:"";position:absolute;top:19px;right:20px;width:5px;height:5px;
+  transform:rotate(45deg);border-right:1px solid #dec18c;border-bottom:1px solid #dec18c;
+}
+#is-ranking-dialog .rank-history-details[open] .rank-history-toggle::after{top:21px;transform:rotate(225deg)}
+#is-ranking-dialog .rank-history-details>.rank-frame{margin:1px 0 5px}
+#is-ranking-dialog .rank-history-details:not([open])>.rank-frame{display:none}
 .rank-history{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;margin-bottom:7px}
 .rank-history nav button{white-space:nowrap}
 #is-ranking-dialog .rank-registration{padding:16px;display:grid;gap:8px;margin-top:-12px;position:relative;border-color:#b08b55;box-shadow:inset 0 0 21px #060b17}

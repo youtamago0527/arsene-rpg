@@ -142,7 +142,7 @@
   const tiers = values => '<dl class="is-rank-tiers">' + [['1位',values.first],['2〜5位',values.topFive],['6〜10位',values.topTen]]
     .map(([label, points]) => '<div><dt>' + label + '</dt><dd>' + format.format(points) + ' pt</dd></div>').join('') + '</dl>';
 
-  function boardHtml(data, period, history) {
+  function boardHtml(data, period, history, historyOpen) {
     const overall = period === 'overall';
     const me = overall ? data.overallMe : data.me;
     const rows = (overall ? data.overallRows : data.rows).map(row => `<li class="rank-place-${row.place}${row.isMe ? ' is-rank-me' : ''}">
@@ -161,6 +161,16 @@
         <div><dt>自己ベスト</dt><dd>${data.overallMe ? data.overallMe.floor+'F':'—'}</dd></div>
         <div><dt>アルカナpt</dt><dd>${format.format(data.points)}</dd></div>
       </dl></section>
+      <details class="rank-history-details"${historyOpen ? ' open' : ''}>
+        <summary class="rank-history-toggle">付与履歴</summary>
+        <section class="rank-frame" aria-labelledby="rank-history-heading">
+          <div class="rank-history">
+            <h3 id="rank-history-heading">アルカナポイント付与履歴</h3>
+            <nav aria-label="付与履歴の期間">${tabs('history',[['daily','日次'],['weekly','週間']],history)}</nav>
+          </div>
+          <ul>${rewards.join('') || '<li>付与履歴はありません。</li>'}</ul>
+        </section>
+      </details>
       <nav class="rank-tabs" aria-label="順位の期間">${tabs('period',[['overall','総合ランキング'],['weekly','週間ランキング']],period)}</nav>
       <section class="rank-frame rank-table">
         <div class="rank-table-head" aria-hidden="true"><span>順位</span><span>プレイヤー</span><span>到達階</span></div>
@@ -180,9 +190,7 @@
             ${data.weeklyRewards ? tiers(data.weeklyRewards) : '<p class="rank-prize-pending">配分は未設定です。</p>'}
           </article>
         </div>
-      </section>
-      <section class="rank-frame"><div class="rank-history"><h3>アルカナポイント付与履歴</h3><nav aria-label="付与履歴の期間">${tabs('history',[['daily','日次'],['weekly','週間']],history)}</nav></div>
-      <ul>${rewards.join('') || '<li>付与履歴はありません。</li>'}</ul></section>`;
+      </section>`;
   }
 
 
@@ -225,7 +233,8 @@
     const render = data => {
       board = data;
       if (!Array.isArray(data.overallRows)) period = 'weekly';
-      content.innerHTML = boardHtml(data, period, history) + (notice ? '<p role="status">' + escape(notice) + '</p>' : '') + '<button data-is-rank-reload>更新する</button>';
+      const historyOpen = content.querySelector('.rank-history-details')?.open ?? false;
+      content.innerHTML = boardHtml(data, period, history, historyOpen) + (notice ? '<p role="status">' + escape(notice) + '</p>' : '') + '<button data-is-rank-reload>更新する</button>';
       if (!Array.isArray(data.overallRows)) content.querySelector('[data-rank-period="overall"]').disabled = true;
     };
     const load = async () => {
