@@ -70,10 +70,12 @@ game.job30ReceiveDamage(20);
 assert.equal(game.player.mp, 20);
 
 reset('martialArtist');
-game.job30Hit(target, fist, hit);
-assert.equal(game.player.hp, 50);
-for (let i = 0; i < 2; i++) game.job30Hit(target, fist, { ...hit, critical: true });
-assert.equal(game.player.hp, 54);
+assert.equal(game.job30DamageMultiplier(fist, false), 1);
+assert.equal(game.job30DamageMultiplier(fist, true), 1.18);
+assert.equal(game.job30DamageMultiplier(physical, true), 1);
+game.usesBareFists = () => false;
+assert.equal(game.job30DamageMultiplier(fist, true), 1);
+game.usesBareFists = () => true;
 
 reset('mage');
 game.player.mp = 31;
@@ -85,9 +87,16 @@ game.job30Hit(target, magic, hit);
 assert.equal(game.player.mp, 36);
 
 reset('priest');
-assert.equal(game.job30HealMultiplier(), 1.25);
-game.player.hp = 51;
-assert.equal(game.job30HealMultiplier(), 1);
+game.job30AfterDirectHeal(0);
+assert.equal(game.job30MitigateHit(50), 50);
+game.player.hp = 61;
+game.job30AfterDirectHeal(10);
+assert.equal(game.job30MitigateHit(50), 50);
+game.player.hp = 60;
+game.job30AfterDirectHeal(10);
+assert.equal(game.job30MitigateHit(0), 0);
+assert.equal(game.job30MitigateHit(50), 40);
+assert.equal(game.job30MitigateHit(50), 50);
 
 reset('magicKnight');
 assert.equal(game.job30DamageMultiplier(physical), 1);
@@ -140,5 +149,13 @@ game.job30Hit({ ...target, defDownUntil: 1 }, physical, hit);
 assert.equal(game.player.mp, 15);
 game.job30Hit({ ...target, defDownUntil: 2 }, physical, hit);
 assert.equal(game.player.mp, 20);
+
+// The JS extension for music buffs must preserve the battle engine's rolled critical.
+const prototype = window.BattleGame.prototype;
+prototype.damageFor = (skill, enemy, outcome) => outcome;
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'job_maestro.js'), 'utf8'), context);
+game.equippedWeapon = () => ({ weaponType: 'sword' });
+game.songBuffRate = () => 0;
+assert.equal(game.damageFor(fist, target, hit), hit);
 
 console.log('Lv30 job passive regression: ok');

@@ -6,13 +6,13 @@
   const level = 30;
   const options = {
     warrior: ['鋼の呼吸','heavyHitMp',.05,'最大HPの20％以上のダメージを一度に受けると、最大MPの5％を回復（1ターン1回）'],
-    martialArtist: ['無手の昂り','fistCriticalHp',.04,'素手の通常攻撃が会心で命中すると、最大HPの4％を回復（1ターン1回）'],
+    martialArtist: ['無手の昂り','fistCriticalPower',.18,'素手の通常攻撃が会心になると、その一撃の与ダメージ＋18％'],
     mage: ['魔力の残火','lowMpSpell',.06,'MPが30％以下で攻撃魔法スキルを当てると、最大MPの6％を回復（1ターン1回）'],
-    priest: ['灯火の祈り','emergencyHeal',.25,'HPが50％以下のとき、自分への直接回復魔法の回復量＋25％'],
+    priest: ['灯火の祈り','emergencyWard',.20,'HP50％以下から直接回復魔法でHPを回復すると、次に受ける一撃のダメージ−20％'],
     magicKnight: ['交響の転調','alternateAttack',.15,'前ターンに当てた攻撃と異なる系統（物理・魔法）で、与ダメージ＋15％'],
     guardian: ['盾返しの構え','guardShieldPower',.20,'防御中にダメージを受けると、次に使う盾攻撃の与ダメージ＋20％'],
     dualBlade: ['双刃の息継ぎ','offHandMp',.04,'左手の追撃が命中すると、最大MPの4％を回復（1ターン1回）'],
-    ronin: ['見切り納刀','evadeKatanaDiscount',2,'攻撃を回避すると、次に使う消費MPのある刀技のMP消費−2（最低1）'],
+    ronin: ['刃の間合い','evadeKatanaDiscount',2,'攻撃を回避すると、次に使う消費MPのある刀技のMP消費−2（最低1）'],
     hunter: ['追い込みの呼吸','weakenedTargetMp',.05,'HP35％以下、または弱体中の敵に命中すると最大MPの5％を回復（1ターン1回）']
   };
   const ids = {};
@@ -37,15 +37,15 @@
 
   function power(game, type) { return game.activePassiveByType(type)?.passiveEffect?.power || 0; }
 
-  function recoverOnce(game, type, key) {
+  function recoverMpOnce(game, type) {
     const p = game.player, rate = power(game, type);
     if (!rate || !p || p.hp <= 0 || p.buffs?.job30RecoveryTurns?.[type] === game.turn) return false;
-    const max = p.stats[key === 'hp' ? 'maxHp' : 'maxMp'];
-    const gain = Math.min(max - p[key], Math.ceil(max * rate));
+    const max = p.stats.maxMp;
+    const gain = Math.min(max - p.mp, Math.ceil(max * rate));
     if (gain <= 0) return false;
-    p[key] += gain;
+    p.mp += gain;
     ((p.buffs ||= {}).job30RecoveryTurns ||= {})[type] = game.turn;
-    game.floating(document.getElementById('ren'), key.toUpperCase() + ' +' + gain, 'heal');
+    game.floating(document.getElementById('ren'), 'MP +' + gain, 'heal');
     return true;
   }
 
@@ -66,11 +66,10 @@
     if (result.value <= 0 || this.player.hp <= 0) return;
     let recovered = false;
     if (skill.id === 'offHandStrike') {
-      recovered = recoverOnce(this, 'offHandMp', 'mp');
+      recovered = recoverMpOnce(this, 'offHandMp');
     } else {
-      if (result.critical && skill.kind === 'weapon' && this.usesBareFists()) recovered = recoverOnce(this, 'fistCriticalHp', 'hp');
       if (skill.kind === 'magical' && this.player.mp <= this.player.stats.maxMp * .30) {
-        recovered = recoverOnce(this, 'lowMpSpell', 'mp') || recovered;
+        recovered = recoverMpOnce(this, 'lowMpSpell') || recovered;
       }
       if (power(this, 'alternateAttack')) {
         const buffs = this.player.buffs ||= {};
@@ -78,14 +77,14 @@
         buffs.job30Style = {style:attackStyle(this, skill), turn:this.turn};
       }
     }
-    if (weakened(target, this.turn)) recovered = recoverOnce(this, 'weakenedTargetMp', 'mp') || recovered;
+    if (weakened(target, this.turn)) recovered = recoverMpOnce(this, 'weakenedTargetMp') || recovered;
     if (recovered) this.persistVitals();
   };
 
   P.job30ReceiveDamage = function (actual) {
     const p = this.player;
     if (actual <= 0 || p.hp <= 0) return;
-    if (actual >= p.stats.maxHp * .20) recoverOnce(this, 'heavyHitMp', 'mp');
+    if (actual >= p.stats.maxHp * .20) recoverMpOnce(this, 'heavyHitMp');
     if (p.buffs?.guardUntil === this.turn && power(this, 'guardShieldPower')) p.buffs.job30GuardReady = true;
   };
 
@@ -97,16 +96,26 @@
     return {...skill, job30ShieldBonus:bonus};
   };
 
-  P.job30DamageMultiplier = function (skill) {
+  P.job30DamageMultiplier = function (skill, critical = false) {
     const buffs = this.player?.buffs, current = buffs?.job30Style;
     const previous = current?.turn === this.turn ? buffs.job30PreviousStyle : current;
     const alternates = previous?.turn === this.turn - 1 && skill.id !== 'offHandStrike' &&
       previous.style !== attackStyle(this, skill);
-    return (1 + (skill.job30ShieldBonus || 0)) * (1 + (alternates ? power(this, 'alternateAttack') : 0));
+    const fistCritical = critical && skill.id === 'martialStrike' && this.usesBareFists();
+    return (1 + (skill.job30ShieldBonus || 0)) * (1 + (alternates ? power(this, 'alternateAttack') : 0)) *
+      (1 + (fistCritical ? power(this, 'fistCriticalPower') : 0));
   };
 
-  P.job30HealMultiplier = function () {
-    return this.player.hp <= this.player.stats.maxHp * .50 ? 1 + power(this, 'emergencyHeal') : 1;
+  P.job30AfterDirectHeal = function (gained) {
+    if (gained > 0 && this.player.hp - gained <= this.player.stats.maxHp * .50 && power(this, 'emergencyWard')) {
+      this.player.buffs.job30WardReady = true;
+    }
+  };
+
+  P.job30MitigateHit = function (damage) {
+    if (damage <= 0 || !this.player.buffs?.job30WardReady) return damage;
+    delete this.player.buffs.job30WardReady;
+    return Math.round(damage * (1 - power(this, 'emergencyWard')));
   };
 
   P.job30KatanaDiscount = function (skill) {

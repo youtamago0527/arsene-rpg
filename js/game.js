@@ -2927,7 +2927,7 @@
       // outcome未指定は外部拡張との互換用で、従来どおり会心だけを抽選する。
       if (critical) value *= balance.critical.multiplier;
       // 武器学は基礎能力へ混ぜず、対応武器で与える最終ダメージだけを伸ばす。
-      value *= this.weaponMasteryMultiplier(wType) * (this.job30DamageMultiplier?.(skill) ?? 1);
+      value *= this.weaponMasteryMultiplier(wType) * (this.job30DamageMultiplier?.(skill, critical) ?? 1);
       return { value: Math.max(1, Math.round(value)), critical, weak };
     }
     // 閃き演出：画面フラッシュ＋効果音＋カットインを見せてから技を発動する
@@ -3041,8 +3041,10 @@
       }
       if (effect.type === 'hpRecover') {
         const baseHeal = effect.baseHeal ?? effect.base ?? 0, spiritScaling = effect.spiritScaling ?? effect.mndScale ?? 0;
-        const amount = Math.max(1, Math.round((baseHeal + this.player.stats.mnd * spiritScaling + this.player.stats.maxHp * (effect.maxHpRate || 0)) * (1 + this.passiveEffectRate('healUp') + this.equipmentEffectRate('healingPowerPercent')) * this.traitHealMult() * (this.job30HealMultiplier?.() ?? 1))), gained = Math.min(this.receivedHealAmount(amount), this.player.stats.maxHp - this.player.hp);
-        this.player.hp += gained; this.audio.sfx('heal'); this.floating(ren, `+${gained}`, 'heal'); this.setLog(`ヒールでHPが${gained}回復！`);
+        const amount = Math.max(1, Math.round((baseHeal + this.player.stats.mnd * spiritScaling + this.player.stats.maxHp * (effect.maxHpRate || 0)) * (1 + this.passiveEffectRate('healUp') + this.equipmentEffectRate('healingPowerPercent')) * this.traitHealMult())), gained = Math.min(this.receivedHealAmount(amount), this.player.stats.maxHp - this.player.hp);
+        this.player.hp += gained;
+        if (skill.source !== 'weapon') this.job30AfterDirectHeal?.(gained);
+        this.audio.sfx('heal'); this.floating(ren, `+${gained}`, 'heal'); this.setLog(`ヒールでHPが${gained}回復！`);
       }
       if (effect.type === 'regenerate') {
         this.player.buffs.regenerate = Math.max(this.player.buffs.regenerate || 0, effect.turns + 1); this.player.buffs.regenerateRate = Math.max(this.player.buffs.regenerateRate || 0, effect.maxHpRate ?? .08); this.player.buffs.regenerateChance = Math.max(this.player.buffs.regenerateChance || 0, effect.triggerChance ?? 1);
@@ -3330,6 +3332,7 @@
       const lowHpSkill = this.activePassives().find(p => p.passiveEffect?.type === 'lowHpDamageReduction');
       const lowHpPassive = lowHpSkill?.passiveEffect;
       if (lowHpPassive && before / Math.max(1, this.player.stats.maxHp) <= (lowHpPassive.hpThreshold ?? .30)) damage = Math.max(0, Math.round(damage * (1 - this.passiveRate(lowHpSkill))));
+      damage = this.job30MitigateHit?.(damage) ?? damage;
       // REPRISE FULL SET は既存の《不落》(lastStand) をそのまま借りる。
       // 守護士は素で《不落》を持つためセットを着ても何も増えない。
       // 本家適性として「HPが減らずに耐える」へ格上げする（回数は1回のまま）。
