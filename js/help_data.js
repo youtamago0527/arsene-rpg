@@ -9,6 +9,11 @@ window.ARSENE_HELP = [
     body: ['魔導士・僧侶が各Lv40到達、各2回転生で解放。両職で習得した技と全体魔法《星環の光》を使えます。',
       '《術の余韻》は攻撃魔法でダメージを与えると次の直接HP回復魔法を30%強化します。何体に当てても1回分で、戦闘終了時に消えます。',
       '親職からパッシブを2つ選べます。転生で保持した親職の能力を引き継ぎます。'] },
+  { id: 'seripesKnight', lockedBy: 'seripesKnight', title: 'セリペス', titleEn: 'SERIPES',
+    body: [
+      '剣闘士と守護士でそれぞれ3回以上転生し、両方の現在のジョブLvが80に達すると解放されます。',
+      '右手に盾を装備でき、被弾で溜めた共鳴を《共鳴破》に使えます。パッシブは2枠です。'
+    ] },
   { id: 'gladiator', lockedBy: 'gladiator', title: '剣闘士', titleEn: 'GLADIATOR',
     body: ['戦士と武道家がそれぞれ一度Lv40に到達し、それぞれ2回以上転生すると解放されます。達成の順番は自由です。解放のお知らせは拠点かジョブ画面で「確認」を押すまで残ります。',
       '戦闘の「スキル」で両職の習得済みの技を使えます。ABILITY SETで両職のパッシブから好きな2つを選びます。同じ職から2つでも装備できます。',
@@ -203,7 +208,7 @@ window.ARSENE_HELP = [
   {
     id: 'levelCap', title: 'JOBレベル上限', titleEn: 'LEVEL CAP', lockedBy: 'levelCap',
     body: [
-      '現在のJOBレベル上限はLv.{jobLevelCap}です。',
+      '現在のJOBレベル上限はLv.{jobLevelCap}です。後半はD4突破でLv60、D5突破でLv80まで上がります。',
       'Lv21以降は成長量が2倍です。転生はLv20以上でいつでも選べます。'
     ]
   }

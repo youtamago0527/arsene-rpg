@@ -29,9 +29,8 @@ window.ARSENE_DATA = {
     { id: 'instrument', name: '楽器', nameEn: 'INSTRUMENT', description: '音に魔を乗せて放つ。器用さがそのまま威力になる。', damageStats: ['dex'], starterWeaponId: null, unlockFlag: 'instrumentUnlocked' },
     // 盾武器は両手占有。右手に構えると左手が塞がる（isTwoHandedWeapon）。
     // equipJobs を持つ武器種はそのJOBだけが右手に装備できる。
-    // 盾は守護士の戦い方そのものなので専用とし、全JOBの能力を借りる
-    // ファントムシーフにだけ例外を認める。
-    { id: 'shield', name: '盾', nameEn: 'SHIELD', description: '防御性能を攻撃へ転換する守護士の武器。両手で構えるため左手は空かない。', damageStats: ['vit', 'mnd'], starterWeaponId: 'guardianAegis', unlockFlag: 'shieldUnlocked', equipJobs: ['guardian', 'phantomThief'] }
+    // 盾は守護士、守護術を受け継ぐセリペス、ファントムシーフが扱える。
+    { id: 'shield', name: '盾', nameEn: 'SHIELD', description: '防御性能を攻撃へ転換する守護士の武器。両手で構えるため左手は空かない。', damageStats: ['vit', 'mnd'], starterWeaponId: 'guardianAegis', unlockFlag: 'shieldUnlocked', equipJobs: ['guardian', 'phantomThief', 'seripesKnight'] }
   ],
   // 武器種ごとの通常攻撃。未定義の武器種は 'attack'（剣と同じ物理攻撃）にフォールバック。
   basicAttackByWeaponType: { sword: 'attack', staff: 'staffFireball', martial: 'martialStrike', instrument: 'resonantNote', shield: 'shieldStrike' },
@@ -206,6 +205,7 @@ window.ARSENE_DATA = {
       spiritMonk: { str: 2, agi: 2, mnd: 2 },
       sage: { mag: 2, mnd: 2, maxMp: 2 },
       gladiator: { str: 2, vit: 2, agi: 2 },
+      seripesKnight: { str: 2, vit: 3, mnd: 1 },
       // どのJOBも合計6/Lvで揃える（Lv1→20で114ポイント）。
       // 器用さを伸ばすのは魔奏士だけ。楽器のダメージと命中に直結する。
       //
@@ -276,12 +276,14 @@ window.ARSENE_DATA = {
     30: 10535, 31: 12086, 32: 13865, 33: 15907, 34: 18249, 35: 20936, 36: 24018, 37: 27555, 38: 31612, 39: 36266,
     40: 41597, 41: 47712, 42: 54726, 43: 62771, 44: 71998, 45: 82582, 46: 94722, 47: 108646, 48: 124617, 49: 142936,
     50: 163948, 51: 188048, 52: 215691, 53: 247398, 54: 283766, 55: 325480, 56: 373326, 57: 428205, 58: 491151, 59: 563350,
+    60: 646162, 61: 741148, 62: 850097, 63: 975061, 64: 1118395, 65: 1282799, 66: 1471370, 67: 1687661, 68: 1935747, 69: 2220302,
   },
   jobLevelCap: 20,
   // セリペス撃破で解放される限界突破後の上限。canRebirth側は従来通りjobLevelCap(20)を
   // 転生可能ラインとして参照し続けるため、Lv20〜40のどのタイミングでも転生を選べる。
   jobLevelCapExtended: 40,
   jobLevelCapAfterD4: 60,
+  jobLevelCapAfterD5: 80,
   // 強化は装備自身の戦闘値・能力補正・特殊効果を伸ばす。+3までは1段15%、+4以降は1段30%。
   //   弱い装備を強化しても強い装備を追い越さないのが狙い。
   //   旧 statBonus（基礎能力+5/Lv）は廃止。基礎能力はJOBとキャラだけが伸ばす。
@@ -383,6 +385,13 @@ window.ARSENE_DATA = {
       parentJobs: ['warrior', 'martialArtist'], unlockCondition: { jobLevels: { warrior: 40, martialArtist: 40 }, rebirthsPerParent: 2 },
       growthStats: ['str', 'vit', 'agi'], skillUnlocks: {}, passiveUnlocks: {},
       traits: { swiftPower: { name: '剛速一体', text: '素早さの30%を物理攻撃力に加算', rate: .3, rebirthStep: 0 } }
+    },
+    seripesKnight: {
+      id: 'seripesKnight', name: 'セリペス', nameEn: 'SERIPES',
+      description: '剣と盾を使い、受けた痛みを反奏へ変える不落の騎士。',
+      parentJobs: ['gladiator', 'guardian'],
+      unlockCondition: { jobLevels: { gladiator: 80, guardian: 80 }, rebirthsPerParent: 3, requiresCurrentLevels: true },
+      growthStats: ['str', 'vit', 'mnd'], weaponTypes: ['sword', 'shield'], skillUnlocks: {}, passiveUnlocks: {}
     },
     warrior: {
       id: 'warrior', name: '戦士', nameEn: 'WARRIOR', description: '力と耐久力で正面から怪異を打ち破る。', signatureSkillId: 'powerCharge', passiveUnlocks: { 1: 'p_adept', 5: 'p_might', 10: 'p_tough', 15: 'p_instinct' }, traits: { counterRate: { name: '反攻の構え', nameEn: 'RIPOSTE', rate: .30, rebirthStep: .05, max: .60, text: '被弾時30%で反撃', description: '受けた一撃をそのまま返す構え。攻撃を受けたとき、一定確率で自動的に反撃する。転生を重ねるほど発動率が上がる。' } }, growthStats: ['str', 'vit'], featureText: '力・体力を伸ばしやすいジョブ。物理攻撃・HP・耐久力などの脳筋系パッシブを習得できる。',
@@ -488,7 +497,8 @@ window.ARSENE_DATA = {
     martialArtist: { cmd: '拳技', cmdEn: 'FIST ARTS' },
     priest: { cmd: '神聖', cmdEn: 'SACRED ARTS' },
     dualBlade: { cmd: '双刃技', cmdEn: 'DUAL ARTS' },
-    guardian: { cmd: '守護術', cmdEn: 'GUARD ARTS' }
+    guardian: { cmd: '守護術', cmdEn: 'GUARD ARTS' },
+    seripesKnight: { cmd: '反奏術', cmdEn: 'REPRISE ARTS' }
   },
   equipmentSlots: [
     { id: 'rightHand', name: '右手', enName: 'RIGHT HAND' },
