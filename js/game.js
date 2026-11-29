@@ -3941,7 +3941,7 @@
       ));
       const showStage = index => {
         const stage = queue[index];
-        this.showResult(stage.title, stage.copy, stage.kicker, stage.html);
+        this.showResult(stage.title, stage.copy, stage.kicker, stage.html, { preserveBossOffer: true });
         if (index < queue.length - 1) {
           this.resultContinue = () => showStage(index + 1);
           $('#result-menu').innerHTML = '次へ <span>NEXT</span>';
@@ -3980,19 +3980,26 @@
       const material = victorious ? this.bossMaterialOffer : null;
       actions.innerHTML = this.resultContinue ? '' : `${material && !material.claimed ? '<button data-result-action="boss-material-ad">広告でボス素材を再抽選<small>REWARDED AD</small></button>' : ''}${overdrive && this.isBossDefeated(overdrive.defeatedId) ? '<button data-result-action="boss-overdrive">OVERDRIVEに挑む<small>広告視聴後に開始</small></button>' : ''}`;
       actions.hidden = !actions.innerHTML;
-      if (material && !material.claimed && !material.prompted && !this.resultContinue) {
-        material.prompted = true;
-        setTimeout(() => {
-          if (this.bossMaterialOffer !== material || result.hidden || this.resultContinue || window.arseneQOffer?.isOpen?.()) return;
-          this.showBossMaterialOffer();
-        }, 300);
-      }
+      if (!material || material.claimed || material.prompted || material.promptPending || this.resultContinue) return;
+      material.promptPending = true;
+      const openWhenReady = () => {
+        material.promptPending = false;
+        if (material !== this.bossMaterialOffer || material.claimed || material.prompted ||
+            result.hidden || this.resultContinue || !this.finished || this.profile.flags.lastBattleResult !== 'victory') return;
+        if (window.arseneQOffer?.isOpen?.()) {
+          material.promptPending = true;
+          setTimeout(openWhenReady, 500);
+          return;
+        }
+        this.showBossMaterialOffer();
+      };
+      setTimeout(openWhenReady, 300);
     }
     showBossMaterialOffer() {
       const context = this.bossMaterialOffer;
       if (!context || context.claimed) return false;
       const { enemy, rows } = context;
-      return window.arseneQOffer?.show('bossDrop', {
+      const opened = window.arseneQOffer?.show('bossDrop', {
         title: `${enemy.name} 素材追跡`,
         copy: '広告を見て、このボスの素材だけをもう一度追加抽選する。装備品は対象外。',
         onGrant: () => {
@@ -4009,6 +4016,8 @@
           window.arseneStartFlow?.toast?.(`追加素材：${names}`);
         }
       }) || false;
+      if (opened) context.prompted = true;
+      return opened;
     }
     restoreVictoryPassives() {
       const player = this.player;
@@ -4151,7 +4160,7 @@
     showReviveOfferIfAvailable(onDecline) { const offer = window.arseneQOffer; if (!offer?.canUse?.('revive')) return false; return offer.show('revive', { onGrant: () => this.reviveAfterAdNoise(), onClose: onDecline }); }
     reviveAfterAdNoise() { return this.reviveAfterDefeat(); }
     reviveAfterDefeat() { const maxHp = this.player?.stats?.maxHp || this.totalStats().maxHp; this.finished = false; this.defeatResolving = false; this.locked = false; this.player.hp = Math.max(1, Math.ceil(maxHp * .5)); this.persistVitals(); const result = $('#result'); result.hidden = true; result.style.display = 'none'; $('#ren').classList.remove('down'); $('#ren').classList.add('idle'); const dungeon = this.getDungeon(this.currentDungeonId), bossTrack = this.battleMode !== 'slime' ? this.bossMusicFor(this.battleMode, this.enemies?.[0]?.form || 1) : null, track = this.owRun ? (this.otherWorldMusic || this.bossMusic) : (bossTrack || dungeon?.music || this.battleMusic); this.audio.playTrack(track); this.updateHUD(); this.setLog(`${this.playerName()}はHP50%で立ち上がった！`); this.flashTitle('REVIVE', 'PHANTOM RISES AGAIN'); this.showMainCommands(); }
-    showResult(title, copy, kicker, html) { this.cleanupBattleTransientUI(); this.pauseAutoBattle(); this.locked = true; this.resultContinue = null; $('#result-title').textContent = title; $('#result-copy').textContent = copy; $('#result-kicker').textContent = kicker; $('#rewards').innerHTML = html; const resultMenu = $('#result-menu'); resultMenu.hidden = false; resultMenu.style.display = ''; resultMenu.innerHTML = '拠点へ <span>HIDEOUT</span>'; $('#result').hidden = false; $('#result').style.display = 'grid'; this.renderBossResultActions(); }
+    showResult(title, copy, kicker, html, { preserveBossOffer = false } = {}) { if (!preserveBossOffer) this.bossMaterialOffer = null; this.cleanupBattleTransientUI(); this.pauseAutoBattle(); this.locked = true; this.resultContinue = null; $('#result-title').textContent = title; $('#result-copy').textContent = copy; $('#result-kicker').textContent = kicker; $('#rewards').innerHTML = html; const resultMenu = $('#result-menu'); resultMenu.hidden = false; resultMenu.style.display = ''; resultMenu.innerHTML = '拠点へ <span>HIDEOUT</span>'; $('#result').hidden = false; $('#result').style.display = 'grid'; this.renderBossResultActions(); }
     showStagedMilestone(rewardBlock, milestone) { this.showResult('VICTORY', '闇を切り裂き、戦利品を獲得した。', 'BATTLE COMPLETE', rewardBlock); this.resultContinue = () => this.showMilestonePopup(milestone); $('#result-menu').innerHTML = '次へ <span>NEXT</span>'; }
     showMilestonePopup(milestone) {
       if (milestone.type === 'floor') this.showResult('ROUTE OPEN', '次の階層に行けるようになりました', 'SAFE ZONE REACHED', `<div class="milestone-popup"><small>NEXT FLOOR UNLOCKED</small><strong>${milestone.nextFloorName}</strong><span>ここまでの進行度はセーフゾーンに記録されました。</span></div><div class="result-actions"><button data-result-action="next-floor" data-target="${milestone.nextFloorId}">進む<small>NEXT FLOOR</small></button><button data-result-action="continue-floor" data-target="${milestone.currentFloorId}">そのまま戦闘<small>KEEP FIGHTING</small></button><button data-result-action="hideout">拠点へ戻る<small>HIDEOUT</small></button></div>`);

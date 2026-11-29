@@ -11,7 +11,9 @@ for (const text of ['ドロップした素材', '同じ装備', '＋3', '100％'
 }
 assert.match(game, /battleMode === 'noel'[\s\S]*?showBossRewardSequence\([\s\S]*?workshopUnlockTutorialHTML\(\)/, 'Noel defeat must sequence unlock and workshop guide');
 assert.ok(css.includes('.workshop-unlock-tutorial'), 'workshop guide styles must exist');
-assert.ok(index.includes('css/menu.css?v=0.9.5'), 'menu CSS cache version must be bumped');
-assert.ok(index.includes('js/game.js?v=4.13.14'), 'game JS cache version must be bumped');
+const styleVersion = index.match(/href="css\/menu\.css\?v=(\d+\.\d+\.\d+)(?:-[^"\s]+)?"/)?.[1];
+assert(styleVersion && styleVersion.localeCompare('0.9.5', 'en', { numeric: true }) >= 0, 'expected cache version 0.9.5 or later');
+const gameVersion = index.match(/src="js\/game\.js\?v=(\d+\.\d+\.\d+)(?:-[^"\s]+)?"/)?.[1];
+assert(gameVersion && gameVersion.localeCompare('4.13.14', 'en', { numeric: true }) >= 0, 'expected cache version 4.13.14 or later');
 
 console.log('noel workshop tutorial regression: ok');

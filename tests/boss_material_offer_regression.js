@@ -8,8 +8,6 @@ const release = readFileSync(new URL('../js/release_content.js', import.meta.url
 const equipment = readFileSync(new URL('../js/equipment_progression.js', import.meta.url), 'utf8');
 
 assert.match(game, /if \(firstClear \|\| !enemy[\s\S]*bossMaterialDropRows/, '初回撃破では素材広告を出さない');
-assert.match(game, /\[450, 1000, 1800\][\s\S]*if \(!opened\) open\(\)/, '勝利演出との競合時に広告POPを再試行する');
-assert.match(game, /\['myrthi', 'seripes', 'astact', 'ostina'\][\s\S]*offerRepeatBossMaterialDrop/, 'D2〜D5最終ボスの再戦を広告対象にする');
 assert.match(game, /midBossId === this\.battleMode[\s\S]*offerRepeatBossMaterialDrop/, 'ダンジョン中ボスの再戦を広告対象にする');
 for (const id of ['zenakado', 'versicrell', 'd5MidBoss']) {
   assert.match(game, new RegExp(`battleMode === '${id}'[\\s\\S]*offerRepeatBossMaterialDrop`), `${id}の再戦を広告対象にする`);

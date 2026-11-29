@@ -13,7 +13,9 @@ assert.match(dialogues, /俺を三回つついたら《PHANTOM SHOP》/);
 assert.match(dialogues, /俺を三回タップして、買い物を選び/);
 assert.match(game, /case 'early_phantom_shop': return !f\.noelFirstEncounterCleared;/,
   'shop hints must be frequent only during the opening section');
-assert.match(index, /js\/kazu_dialogues\.js\?v=0\.1\.4/);
-assert.match(index, /js\/game\.js\?v=4\.13\.15/);
+const dialogueVersion = index.match(/src="js\/kazu_dialogues\.js\?v=(\d+\.\d+\.\d+)(?:-[^"\s]+)?"/)?.[1];
+assert(dialogueVersion && dialogueVersion.localeCompare('0.1.4', 'en', { numeric: true }) >= 0, 'expected cache version 0.1.4 or later');
+const gameVersion = index.match(/src="js\/game\.js\?v=(\d+\.\d+\.\d+)(?:-[^"\s]+)?"/)?.[1];
+assert(gameVersion && gameVersion.localeCompare('4.13.15', 'en', { numeric: true }) >= 0, 'expected cache version 4.13.15 or later');
 
 console.log('kazu_phantom_shop_guidance_regression: ok');
