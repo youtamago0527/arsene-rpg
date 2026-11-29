@@ -69,7 +69,8 @@
     }).join('');
     const note = this.isJobUnlocked('magicKnight') ? '' : '<p class="jb-note">《' +
       esc(this.getDungeon('dungeon1')?.name || 'ダンジョン1') + '》をクリアし、《魔奏士の証》を手に入れるとジョブが増えます。</p>';
-    return '<div class="jb-list">' + rows + note + '</div>';
+    const hiddenJobHint = '<p class="jb-note">ある二つのジョブで転生を重ね、再びレベルを上げていくと……？</p>';
+    return '<div class="jb-list">' + rows + note + hiddenJobHint + '</div>';
   };
 
   function loadout(game) {
