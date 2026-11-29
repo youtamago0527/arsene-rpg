@@ -434,34 +434,69 @@
   ];
 
   // 汎用NOISEシーケンス。曜日異世界ダンジョン解放だけでなく、ボス変身などからも同じ演出を再利用する。
+  let storyNoise = null;
+  let rewardNoise = null;
+
   P.playNoiseSequence = function (lines, options = {}) {
-    if (document.getElementById('ow-noise')) return Promise.resolve(false);
-    return new Promise(resolve => {
-    const el = document.createElement('div');
-    el.id = 'ow-noise'; el.className = 'ow-noise';
-    el.innerHTML = `<div class="ow-noise-bars"></div><div class="ow-noise-body"><p id="ow-noise-line"></p><button class="ow-noise-next" id="ow-noise-next">▼</button></div>`;
-    document.body.appendChild(el);
-    document.body.classList.add('ow-glitch');
-    this.audio?.sfx?.('dark');
-    let i = 0;
-    const line = el.querySelector('#ow-noise-line');
-    const render = () => {
-      const l = lines[i];
-      if (!l) { close(); return; }
-      line.className = l.sys ? 'ow-sys' : l.big ? 'ow-big' : 'ow-talk';
-      line.innerHTML = l.sys ? esc(l.sys) : l.big ? esc(l.big)
-        : `<b>${esc(l.who)}</b><span>「${esc(l.text)}」</span>`;
-      el.classList.remove('flick'); void el.offsetWidth; el.classList.add('flick');
+    const priority = options.rewarded === true;
+    const waitForStory = !!rewardNoise;
+    const start = () => {
+      if (rewardNoise) return rewardNoise.then(start);
+      if (!priority && storyNoise) return waitForStory ? storyNoise.then(start) : Promise.resolve(false);
+      if (!lines.length) return Promise.resolve(false);
+
+      const el = document.createElement(priority ? 'dialog' : 'div');
+      el.id = priority ? 'reward-noise' : 'ow-noise';
+      el.className = 'ow-noise';
+      el.innerHTML = '<div class="ow-noise-bars"></div><div class="ow-noise-body"><p aria-live="polite"></p><button type="button" class="ow-noise-next" aria-label="次へ">▼</button></div>';
+      const line = el.querySelector('p');
+      let i = 0;
+      let finished = false;
+      let resolve;
+      const completion = new Promise(done => { resolve = done; });
+      if (priority) rewardNoise = completion;
+      else storyNoise = completion;
+
+      const render = () => {
+        const l = lines[i];
+        line.className = l.sys ? 'ow-sys' : l.big ? 'ow-big' : 'ow-talk';
+        line.innerHTML = l.sys ? esc(l.sys) : l.big ? esc(l.big) : `<b>${esc(l.who)}</b><span>「${esc(l.text)}」</span>`;
+        el.classList.remove('flick'); void el.offsetWidth; el.classList.add('flick');
+      };
+      const close = () => {
+        if (finished) return;
+        finished = true;
+        if (priority) {
+          rewardNoise = null;
+          if (el.open && el.close) el.close();
+        } else storyNoise = null;
+        el.remove();
+        if (!storyNoise && !rewardNoise) document.body.classList.remove('ow-glitch');
+        try {
+          this.renderMenuSummary?.();
+        } finally {
+          try { options.onClose?.(); } finally { resolve(true); }
+        }
+      };
+      el.addEventListener('click', event => {
+        event.stopPropagation();
+        if (finished || (!priority && rewardNoise)) return;
+        if (++i >= lines.length) close();
+        else { this.audio?.sfx?.('ui'); render(); }
+      });
+      document.body.appendChild(el);
+      if (priority) {
+        el.setAttribute('aria-label', 'Qの介入');
+        el.addEventListener('cancel', event => event.preventDefault());
+        el.addEventListener('close', close, { once: true });
+        try { el.showModal(); } catch { el.setAttribute('open', ''); }
+      }
+      document.body.classList.add('ow-glitch');
+      render();
+      this.audio?.sfx?.('dark');
+      return completion;
     };
-    const close = () => {
-      el.remove(); document.body.classList.remove('ow-glitch');
-      this.renderMenuSummary?.();
-      options.onClose?.();
-      resolve(true);
-    };
-    el.addEventListener('click', () => { i++; if (i >= lines.length) close(); else { this.audio?.sfx?.('ui'); render(); } });
-    render();
-    });
+    return start();
   };
 
   P.playPhantomNoise = function () {

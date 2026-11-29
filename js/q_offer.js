@@ -99,9 +99,19 @@
     return { ...picked, category };
   }
   function playIntervention(g, forcedCategory, onComplete) {
-    const picked = chooseDialogue(g, forcedCategory), done = () => onComplete?.(picked);
+    const picked = chooseDialogue(g, forcedCategory);
+    let completed = false;
+    const done = () => {
+      if (completed) return;
+      completed = true;
+      onComplete?.(picked);
+    };
     if (typeof g.playNoiseSequence !== 'function') { done(); return; }
-    g.playNoiseSequence([{ sys: 'NOISE...' }, { who: 'Q', text: picked.text }], { onClose: done });
+    try {
+      Promise.resolve(g.playNoiseSequence([{ sys: 'NOISE...' }, { who: 'Q', text: picked.text }], {
+        rewarded: !!onComplete, onClose: done
+      })).then(opened => { if (opened === false) done(); }, done);
+    } catch { done(); }
   }
   const api = {
     defs,
