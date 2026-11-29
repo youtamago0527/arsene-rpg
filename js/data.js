@@ -283,6 +283,7 @@ window.ARSENE_DATA = {
   // セリペス撃破で解放される限界突破後の上限。canRebirth側は従来通りjobLevelCap(20)を
   // 転生可能ラインとして参照し続けるため、Lv20〜40のどのタイミングでも転生を選べる。
   jobLevelCapExtended: 40,
+  jobLevelCapAfterD4: 60,
   jobLevelCapFinal: 70,
   // 強化は「その装備自身の戦闘値・能力補正・特殊効果」を割合で伸ばす（+1ごとに powerRate）。
   //   弱い装備を強化しても強い装備を追い越さないのが狙い。
@@ -370,7 +371,7 @@ window.ARSENE_DATA = {
       description: '武道家と僧侶の道を修めた拳士。拳を当てて自分を癒やし、前線に立ち続ける。',
       parentJobs: ['martialArtist', 'priest'], unlockCondition: { jobLevels: { martialArtist: 40, priest: 40 }, rebirthsPerParent: 2 },
       growthStats: ['str', 'agi', 'mnd'], skillUnlocks: { 1: 'lotusPalm' }, passiveUnlocks: {},
-      traits: { healingFist: { name: '活脈', rate: .02, rebirthStep: 0, text: '素手・体術の通常攻撃か蓮華掌が命中すると最大HPの2%回復（1行動1回）' } }
+      traits: { healingFist: { name: '活脈', rate: .02, rebirthStep: 0, text: '防御の次の行動で、素手・体術の通常攻撃か蓮華掌が命中すると最大HPの2%回復（1回）' } }
     },
     sage: {
       id: 'sage', name: '賢者', nameEn: 'SAGE',
@@ -1110,7 +1111,7 @@ window.ARSENE_DATA = {
     blueNote: { id: 'blueNote', name: 'ブルーノート', nameEn: 'BLUE NOTE', source: 'character', unlockLevel: 1, type: 'ACTIVE', kind: 'hybrid', target: 'single', mp: 5, power: 1, strScale: 1.7, magScale: 1.7, agiScale: 0, powerText: '攻撃力×1.7＋魔力×1.7', effectText: '物理攻撃力と魔力の双方を参照', description: '青い魔力を武器へ纏わせて敵を攻撃する。物理攻撃力と魔力の双方を参照してダメージを与える。' },
     blueEcho: { id: 'blueEcho', name: '蒼の残響', nameEn: 'BLUE ECHO', source: 'character', unlockLevel: 3, type: 'PASSIVE', kind: 'passive', target: 'self', mp: 0, powerText: '－', effectText: 'ターン開始時20%で魔力 +10%／2ターン。重複せず残り時間を更新', description: '戦いの中で魔力の波長を捉え、自らの魔力を高める。' },
     meditation: { id: 'meditation', name: '精神集中', nameEn: 'MEDITATION', source: 'character', unlockLevel: 5, type: 'ACTIVE', kind: 'support', target: 'self', mp: 0, cooldown: 3, powerText: '次の魔法攻撃 ×2.5', effect: { type: 'selfMagCharge', rate: 1.5 }, effectText: '次に使う魔法攻撃の威力+150%／クールタイム3ターン', description: '呼吸を整え、魔力を一点へ収束させる。次に使用する魔法攻撃の威力を2.5倍にする。' },
-    lotusPalm: { id: 'lotusPalm', name: '蓮華掌', nameEn: 'LOTUS PALM', source: 'job', jobId: 'spiritMonk', unlockJobLevel: 1, type: 'ACTIVE', kind: 'physical', damageType: 'physical', weaponType: 'martial', target: 'single', mp: 6, power: 1.6, powerText: '体術威力×1.6', effectText: '敵単体に掌打。命中で《活脈》が発動。', description: '呼吸を整え、掌底の一撃とともに気を巡らせる。' },
+    lotusPalm: { id: 'lotusPalm', name: '蓮華掌', nameEn: 'LOTUS PALM', source: 'job', jobId: 'spiritMonk', unlockJobLevel: 1, type: 'ACTIVE', kind: 'physical', damageType: 'physical', weaponType: 'martial', target: 'single', mp: 6, power: 1.6, powerText: '体術威力×1.6', effectText: '敵単体に掌打。防御直後の命中で《活脈》が発動。', description: '呼吸を整え、掌底の一撃とともに気を巡らせる。' },
     astralHalo: { id: 'astralHalo', name: '星環の光', nameEn: 'ASTRAL HALO', source: 'job', jobId: 'sage', unlockJobLevel: 1, type: 'ACTIVE', kind: 'magical', damageType: 'magical', weaponType: 'staff', target: 'all', mp: 14, power: 1.25, powerText: '魔法威力×1.25／全体', effectText: '敵全体を攻撃。命中で《術の余韻》が宿る。', description: '星を結ぶ光の環を描き、敵陣を包む。' },
     powerCharge: { id: 'powerCharge', name: 'ちからため', nameEn: 'POWER CHARGE', source: 'job', jobId: 'warrior', unlockJobLevel: 1, type: 'ACTIVE', kind: 'support', target: 'self', mp: 0, cooldown: 3, powerText: '次の物理攻撃 ×3.5', effect: { type: 'selfAtkCharge', rate: 2.5 }, effectText: '次に使う物理攻撃の威力+250%／クールタイム3ターン', description: '全身に力を溜める。次に使用する物理攻撃の威力を大きく高める。' },
     // ── 武道家固有技＋体術武器学 ───────────────────────────

@@ -386,7 +386,7 @@
         // 新しい上限へすでに到達済みのJOBだけ、その場でMASTERへ再認定する。
         if (d3Cleared && !profile.flags.jobMasterReset40Applied) { profile.jobMastered = []; profile.flags.jobMasterReset40Applied = true; }
         if (d5Cleared && !profile.flags.jobMasterReset70Applied) { profile.jobMastered = []; profile.flags.jobMasterReset70Applied = true; }
-        const currentMasterLevel = d5Cleared ? (D.jobLevelCapFinal || 70) : d3Cleared ? (D.jobLevelCapExtended || 40) : (D.jobLevelCap || 20);
+        const currentMasterLevel = this.effectiveJobLevelCap(profile);
         for (const [id, progress] of Object.entries(profile.jobs || {})) {
           if (!D.jobs[id] || this.isNoGrowthJob(id) || D.jobs[id].noGrowth || (progress?.level || 1) < currentMasterLevel) continue;
           if (!profile.jobMastered.includes(id)) profile.jobMastered.push(id);
@@ -1331,7 +1331,13 @@
     // D3でLv40、D5でLv70へ段階解放。転生の可否は従来通り
     // jobLevelCap(20)基準のcanRebirthが見るため、ここを変えても転生条件には影響しない。
     jobLevelCapUnlocked() { return !!this.profile.flags.jobLevelCapUnlocked; }
-    effectiveJobLevelCap() { return this.isBossDefeated('ostina') || this.profile.flags.dungeon5Clear ? (D.jobLevelCapFinal || 70) : this.jobLevelCapUnlocked() ? (D.jobLevelCapExtended || 40) : (D.jobLevelCap || 20); }
+    effectiveJobLevelCap(profile = this.profile) {
+      const {flags = {}, bossDefeated = {}} = profile;
+      if (bossDefeated.ostina || flags.dungeon5Clear) return D.jobLevelCapFinal;
+      if (bossDefeated.astact || flags.dungeon4Clear) return D.jobLevelCapAfterD4;
+      if (bossDefeated.seripes || flags.dungeon3Clear || flags.jobLevelCapUnlocked) return D.jobLevelCapExtended;
+      return D.jobLevelCap;
+    }
     resetJobMasteryForCap(flag) { if (this.profile.flags[flag]) return false; this.profile.jobMastered = []; this.profile.flags[flag] = true; return true; }
     canRebirth(jobId) {
       const lv = this.profile.jobs?.[jobId]?.level || 1, cap = D.jobLevelCap || 20;
@@ -1452,7 +1458,7 @@
       if (key === 'dualBlade') return this.isJobUnlocked('dualBlade');
       if (key === 'guardian') return this.isJobUnlocked('guardian');
       if (key === 'enhance') return (f.dungeon2BattleWins || 0) >= 15;
-      if (key === 'levelCap') return !!f.jobLevelCapUnlocked;
+      if (key === 'levelCap') return this.effectiveJobLevelCap() > D.jobLevelCap;
       if (key === 'levelCapFinal') return this.isBossDefeated('ostina') || !!f.dungeon5Clear;
       if (key === 'rebirth') return this.rebirthUnlocked();
       if (key === 'phantomThief') return this.isJobUnlocked('phantomThief');
@@ -1473,7 +1479,7 @@
         (e.body || []).forEach(line => {
           if (line.startsWith('- ')) { bullets.push(`<li>${line.slice(2)}</li>`); return; }
           if (bullets.length) { parts.push(`<ul>${bullets.join('')}</ul>`); bullets = []; }
-          parts.push(`<p>${line}</p>`);
+          parts.push(`<p>${line.replace('{jobLevelCap}', () => this.effectiveJobLevelCap())}</p>`);
         });
         if (bullets.length) parts.push(`<ul>${bullets.join('')}</ul>`);
         const body = parts.join('');
@@ -1760,7 +1766,7 @@
       [learnedCharacter, learnedJob].forEach(set => set.forEach(id => { if (!D.skills[id]) set.delete(id); })); learnedJob.forEach(id => { if (D.skills[id]?.source === 'weapon') learnedJob.delete(id); }); this.profile.learnedCharacterSkills = [...learnedCharacter]; this.profile.learnedJobSkills = [...learnedJob]; const learnedWeapon = new Set(this.profile.learnedWeaponSkills || []); Object.values(D.skills).filter(skill => skill?.source === 'weapon' && skill.sparkRate == null && skill.requiredWeaponLevel).forEach(skill => { if ((this.profile.weaponMastery?.[skill.weaponType]?.level || 0) >= skill.requiredWeaponLevel) learnedWeapon.add(skill.id); }); this.profile.learnedWeaponSkills = [...learnedWeapon].filter(id => D.skills[id]?.source === 'weapon'); const allowed = new Set(['quickSlash', ...learnedCharacter, ...learnedJob]); this.profile.activeSkills = (this.profile.activeSkills || []).filter(id => allowed.has(id) && D.skills[id]?.type !== 'PASSIVE').slice(0, 4); Object.entries(this.profile.jobs || {}).forEach(([jobId, progress]) => this.reinforceJobPassives(jobId, progress?.level || 1)); }
     learnedActiveSkillIds() { return [...new Set(['quickSlash', ...(this.profile.learnedCharacterSkills || []), ...(this.profile.learnedJobSkills || [])])].filter(id => D.skills[id]?.type !== 'PASSIVE'); }
     characterHasSkill(id) { return (this.profile.learnedCharacterSkills || []).includes(id) || (D.characterSkillProgression || []).some(entry => entry.skillId === id && this.profile.level >= entry.level); }
-    jobExpNeeded(level) { return D.jobExpTable[level] || null; }
+    jobExpNeeded(level) { return level < this.effectiveJobLevelCap() ? D.jobExpTable[level] || null : null; }
     // 旧growthテーブル方式のJOB(双刃士など)は元々Lv1〜20分しか値を持たない。
     // Lv21以降も20レベルごとに同じ成長表を繰り返し、各レベルの獲得量を2倍にする。
     //
@@ -3103,6 +3109,7 @@
     }
     async playerAction(skill, targetIndex) { const result = await this.playerAttack(skill, targetIndex); if (result?.anyHit) await this.offHandStrike(skill, targetIndex); const setFx = this.activeSetEffects(); const repeatChance = setFx.magicRepeatChance || 0; if (skill.kind === 'magical' && this.enemies.some(e => e.alive) && Math.random() < repeatChance) { this.flashTitle('《独奏曲》', 'CADENZA // ENCORE'); this.setLog('ゼナカドの旋律が魔法を再演する！'); await this.battleSleep(360); await this.playerAttack(skill, targetIndex); } if (this.player.buffs?.damageEcho && (skill.target !== 'self')) delete this.player.buffs.damageEcho; const physRepeatChance = setFx.physicalRepeatChance || 0; if (skill.kind === 'physical' && this.enemies.some(e => e.alive) && Math.random() < physRepeatChance) { this.flashTitle('DEADLY RHYTHM', 'MYRTHI // EXTRA BEAT'); this.setLog('鼓動が刻む追加連撃！'); await this.battleSleep(360); await this.playerAttack(skill, targetIndex); } }
     async playerAttack(skill, targetIndex) {
+      const healingFistReady = this.takeGuardedFist(skill);
       if (skill.target === 'self') { await this.applySelfSkill(skill); return { anyHit: false }; }
       if (skill.target === 'all' && !skill.randomTarget) { await this.playerAttackAll(skill); return; }
       let target = this.enemies[targetIndex]; if (!target || !target.alive) target = this.enemies.find(e => e.alive); if (!target) return { anyHit: false }; if (skill.effect?.type === 'instantDeath') return this.resolveInstantDeath(skill, target); const w = this.equippedWeapon(), staffAttack = skill.kind === 'weapon' && skill.damageType === 'magical'; const extremeDance = skill.id === 'battleDance' && this.comboDanceStacks() >= this.comboDanceMax(); const dualDance = skill.id === 'battleDance' && !!this.offHandWeapon(); const dancePowers = skill.id === 'battleDance' ? (dualDance ? skill.hitPowersDual : skill.hitPowersSingle) : null; const actionName = extremeDance ? '戦姫乱舞・極' : skill.name; this.setLog(staffAttack ? `${w.name}に魔力を集める！` : `${actionName}！`); if (skill.kind !== 'weapon') this.flashTitle(actionName, extremeDance ? 'CHAIN DANCE // MAX' : 'QUICK EXECUTION'); this.attackSwingFx ? this.attackSwingFx(skill) : this.audio.sfx(staffAttack ? 'magic' : skill.id === 'quickSlash' ? 'quick' : 'slash');
@@ -3130,7 +3137,7 @@
         this.floating(tEl, d.value, d.critical ? 'critical' : d.weak ? 'weak' : 'damage'); if (d.weak && !d.critical) this.floating(tEl, 'WEAK!', 'weak-label'); this.attackImpactFx ? this.attackImpactFx(skill, tEl, d.critical) : this.audio.sfx(d.critical ? 'critical' : 'enemyHit'); this.updateHUD();
         await this.battleSleep(hits > 1 ? 190 : 420); tEl.classList.remove('hit');
       } if (misses && !total) { this.setLog(`${target.name}${target.label}に攻撃を外した！`); ren.classList.remove('attacking','casting'); if (extremeDance) this.player.comboDance = 0; return { anyHit: false }; }
-      if (total > 0) this.applyHealingFist(skill);
+      if (total > 0 && healingFistReady) this.applyHealingFist();
       const hitNames = Object.keys(perHit).map(uid => { const e = this.enemies.find(x => x.uid === uid); return e ? `${e.name}${e.label}` : ''; }).filter(Boolean); const targetLabel = skill.randomTarget && hitNames.length > 1 ? hitNames.join('・') : `${target.name}${target.label}`; this.setLog(`${criticals ? `CRITICAL ×${criticals}! ` : ''}${targetLabel}に${total}ダメージ！${hits > 1 ? `（${hits}HIT）` : ''}`); if (skill.kind === 'physical' || skill.kind === 'weapon') { delete this.player.buffs.atkCharge; delete this.player.buffs.magicCharge; } if (skill.kind === 'magical' || skill.damageType === 'magical') delete this.player.buffs.magFocus; ren.classList.remove('attacking', 'casting');
       this.applySkillDebuff(skill, target);
       if (skill.effect?.type === 'selfStrStackAfterHit' && total > 0 && this.player.martialStrStackTurn !== this.turn) {
@@ -3231,9 +3238,16 @@
     // ══ 魔力還流 ═════════════════════════════════════════════
     // 魔導士のJOB特性。通常攻撃で与えたダメージの一定割合をMPとして取り戻す。
     // 通常攻撃だけが kind==='weapon'。武器技（閃き）は physical/magical なので乗らない。
-    applyHealingFist(skill) {
+    takeGuardedFist(skill) {
+      const buffs = this.player?.buffs;
+      if (buffs?.healingFistTurn == null) return false;
+      const ready = buffs.healingFistTurn === this.turn;
+      delete buffs.healingFistTurn;
+      return ready && (skill.id === 'lotusPalm' || (skill.kind === 'weapon' && this.equippedWeaponType() === 'martial'));
+    }
+    applyHealingFist() {
       const rate = this.jobTraitRate('healingFist');
-      if (!rate || !(skill.id === 'lotusPalm' || (skill.kind === 'weapon' && this.equippedWeaponType() === 'martial'))) return;
+      if (!rate) return;
       const maxHp = this.player.stats.maxHp;
       const amount = Math.min(maxHp - this.player.hp, Math.max(1, Math.floor(maxHp * rate)));
       if (amount <= 0) return;
@@ -3695,6 +3709,7 @@
       await this.beginPlayerTurn();
       const reduction = D.combatBalance?.guardReduction ?? .50;
       this.player.buffs.guardUntil = this.turn; this.player.buffs.guardReduction = reduction;
+      if (this.jobTraitRate('healingFist')) this.player.buffs.healingFistTurn = this.turn + 1;
       this.audio.sfx('ui'); this.flashTitle('GUARD', `DAMAGE -${Math.round(reduction * 100)}%`);
       this.floating($('#ren'), 'GUARD', 'heal'); this.setLog(`防御態勢！ このラウンドに受けるダメージを${Math.round(reduction * 100)}%軽減する。`);
       this.updateHUD(); await this.battleSleep(420); await this.enemyOnlyTurn();
@@ -4034,7 +4049,7 @@
         this.offerRepeatBossMaterialDrop(e, firstClear); return;
       }
       if ((D.dungeons || []).some(dungeon => dungeon.midBossId === this.battleMode)) { const e = D.enemies[this.battleMode], firstClear = !this.isBossDefeated(this.battleMode); this.markBossDefeated(this.battleMode); this.noteBossRematchSnapshot(this.battleMode); this.saveProfile(); const note = firstClear ? `<div class="boss-recipe-unlock"><small>MID BOSS CLEARED</small><b>ROUTE OPEN</b><strong>${e.name} 撃破</strong><span>封鎖された後半ルートが解放された。</span></div>` : ''; this.showResult('VICTORY', `${e.name}を撃破した！`, 'MID BOSS // COMPLETE', `${rewardBlock}${note}`); this.offerRepeatBossMaterialDrop(e, firstClear); return; }
-      if (['astact', 'ostina'].includes(this.battleMode)) { const bossId = this.battleMode, isD4 = bossId === 'astact', dungeonId = isD4 ? 'dungeon4' : 'dungeon5', jobId = isD4 ? 'ronin' : 'hunter', proofId = isD4 ? 'roninProof' : 'hunterProof', scoreId = isD4 ? 'staccato' : 'ostinato', firstClear = !this.isBossDefeated(bossId), firstScore = !this.profile.musicScores?.[scoreId]; this.markBossDefeated(bossId); this.profile.flags[`${dungeonId}Clear`] = true; this.profile.musicScores ||= {}; if (firstScore) this.profile.musicScores[scoreId] = true; if (firstClear) { this.profile.inventory[proofId] = Math.max(1, this.profile.inventory[proofId] || 0); this.profile.unlockedJobs = [...new Set([...(this.profile.unlockedJobs || []), jobId])]; this.profile.jobs[jobId] ||= { level: 1, exp: 0 }; if (!isD4) { this.profile.weaponMastery.bow ||= { level: 1, exp: 0 }; this.profile.inventory.d5HunterBow = Math.max(1, this.profile.inventory.d5HunterBow || 0); } } this.noteBossRematchSnapshot(bossId); this.saveProfile(); const e = D.enemies[bossId], keyItems = firstClear ? [D.items[proofId], !isD4 && D.items.d5HunterBow].filter(Boolean) : [], unlocks = firstClear ? [`NEW JOB　${D.jobs[jobId]?.name || jobId}`, !isD4 ? 'NEW WEAPON MASTERY　弓学' : '刀技は剣武器学を共有'] : []; this.showBossRewardSequence({ title: 'VICTORY', copy: `${e.title || ''}${e.name}を打ち倒した。`, kicker: isD4 ? 'FOURTH MAESTRI DEFEATED' : 'FIFTH MAESTRI DEFEATED', html: rewardBlock }, [firstScore && { title: 'SCORE GET', copy: '盗んだ旋律は、プライベートモードで演奏できる。', kicker: 'PHANTOM SCORE', html: this.scoreGetHTML(scoreId) }, firstClear && { title: 'KEY ITEM GET', copy: '新たなJOBへ至る証を盗み出した。', kicker: 'STOLEN REWARDS', html: this.bossKeyRewardHTML(keyItems, unlocks) }, firstClear && { title: 'JOB TUTORIAL', copy: '解放されたJOBの戦い方を確認する。', kicker: (D.jobs[jobId]?.nameEn || jobId).toUpperCase(), html: this.jobUnlockTutorialHTML(jobId) }]); this.offerRepeatBossMaterialDrop(e, firstClear); return; }
+      if (['astact', 'ostina'].includes(this.battleMode)) { const bossId = this.battleMode, isD4 = bossId === 'astact', dungeonId = isD4 ? 'dungeon4' : 'dungeon5', jobId = isD4 ? 'ronin' : 'hunter', proofId = isD4 ? 'roninProof' : 'hunterProof', scoreId = isD4 ? 'staccato' : 'ostinato', firstClear = !this.isBossDefeated(bossId), firstScore = !this.profile.musicScores?.[scoreId]; this.markBossDefeated(bossId); this.profile.flags[`${dungeonId}Clear`] = true; this.profile.musicScores ||= {}; if (firstScore) this.profile.musicScores[scoreId] = true; if (firstClear) { this.profile.inventory[proofId] = Math.max(1, this.profile.inventory[proofId] || 0); this.profile.unlockedJobs = [...new Set([...(this.profile.unlockedJobs || []), jobId])]; this.profile.jobs[jobId] ||= { level: 1, exp: 0 }; if (!isD4) { this.profile.weaponMastery.bow ||= { level: 1, exp: 0 }; this.profile.inventory.d5HunterBow = Math.max(1, this.profile.inventory.d5HunterBow || 0); } } this.noteBossRematchSnapshot(bossId); this.saveProfile(); const e = D.enemies[bossId], keyItems = firstClear ? [D.items[proofId], !isD4 && D.items.d5HunterBow].filter(Boolean) : [], unlocks = firstClear ? [...(isD4 ? [`JOBレベル上限 Lv.${D.jobLevelCapAfterD4}`] : []), `NEW JOB　${D.jobs[jobId]?.name || jobId}`, !isD4 ? 'NEW WEAPON MASTERY　弓学' : '刀技は剣武器学を共有'] : []; this.showBossRewardSequence({ title: 'VICTORY', copy: `${e.title || ''}${e.name}を打ち倒した。`, kicker: isD4 ? 'FOURTH MAESTRI DEFEATED' : 'FIFTH MAESTRI DEFEATED', html: rewardBlock }, [firstScore && { title: 'SCORE GET', copy: '盗んだ旋律は、プライベートモードで演奏できる。', kicker: 'PHANTOM SCORE', html: this.scoreGetHTML(scoreId) }, firstClear && { title: 'KEY ITEM GET', copy: '新たなJOBへ至る証を盗み出した。', kicker: 'STOLEN REWARDS', html: this.bossKeyRewardHTML(keyItems, unlocks) }, firstClear && { title: 'JOB TUTORIAL', copy: '解放されたJOBの戦い方を確認する。', kicker: (D.jobs[jobId]?.nameEn || jobId).toUpperCase(), html: this.jobUnlockTutorialHTML(jobId) }]); this.offerRepeatBossMaterialDrop(e, firstClear); return; }
       if (milestone) this.showStagedMilestone(rewardBlock, milestone);
       else await this.showBattleClear(reward, levels, jobResult, { mastery: masteryResult, vitals: vitalResult, sparks });
     }

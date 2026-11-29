@@ -3,7 +3,7 @@
 window.ARSENE_HELP = [
   { id: 'spiritMonk', lockedBy: 'spiritMonk', title: '拳聖', titleEn: 'SACRED FIST',
     body: ['武道家・僧侶が各Lv40到達、各2回転生で解放。両職で習得した技と専用技《蓮華掌》を使えます。',
-      '《活脈》は素手・体術の通常攻撃か蓮華掌が命中した時に最大HPの2%を回復します。1行動につき1回です。',
+      '《活脈》は防御の次の行動で、素手・体術の通常攻撃か蓮華掌が命中すると最大HPの2%を1回回復します。ミスやヒールなど別の行動では効果を消費します。',
       '親職からパッシブを2つ選べます。転生で保持した親職の能力を引き継ぎます。'] },
   { id: 'sage', lockedBy: 'sage', title: '賢者', titleEn: 'SAGE',
     body: ['魔導士・僧侶が各Lv40到達、各2回転生で解放。両職で習得した技と全体魔法《星環の光》を使えます。',
@@ -219,7 +219,7 @@ window.ARSENE_HELP = [
   {
     id: 'levelCap', title: 'JOBレベル上限', titleEn: 'LEVEL CAP', lockedBy: 'levelCap',
     body: [
-      '全JOBのレベル上限がLv20からLv40へ上昇しています。',
+      '現在のJOBレベル上限はLv.{jobLevelCap}です。',
       '上限解放時は従来のMASTER表示が解除され、Lv40到達で再びMASTERになります。既に盗んだ固有ACTIONは失われません。',
       'Lv21以降は成長量が2倍です。転生はLv20以上でいつでも選べます。'
     ]
@@ -227,7 +227,7 @@ window.ARSENE_HELP = [
   {
     id: 'levelCapFinal', title: 'JOBレベル上限Ⅱ', titleEn: 'LEVEL CAP II', lockedBy: 'levelCapFinal',
     body: [
-      '全JOBのレベル上限がLv40からLv70へ上昇しています。',
+      '全JOBのレベル上限がLv70へ上昇しています。',
       '上限解放時は従来のMASTER表示が解除され、Lv70到達で再びMASTERになります。既に盗んだ固有ACTIONは失われません。',
       '転生はLv20以上でいつでも選べます。'
     ]

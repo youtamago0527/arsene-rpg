@@ -13,12 +13,17 @@ assert.match(game, /if \(progress\.level >= masterLevel\) this\.markJobMastered\
   'reaching the current cap must mark the job mastered');
 assert.match(game, /if \(progress\.level >= cap\) \{ progress\.exp = 0; progress\.expCarry = 0; \}/,
   'JEXP must only be cleared at the effective level cap');
-assert.match(game, /jobLevelCapFinal \|\| 70/,
-  'D5 clear must extend the JOB cap to Lv70');
+global.window = global;
+global.addEventListener = () => {};
+require('../js/data.js');
+require('../js/game.js');
+const capFor = BattleGame.prototype.effectiveJobLevelCap;
+assert.equal(capFor({ flags: { dungeon5Clear:true, dungeon4Clear:true } }), 70);
+assert.equal(capFor({ bossDefeated: { ostina:true } }), 70);
 assert.match(game, /jobMasterReset40Applied[\s\S]*jobMasterReset70Applied/,
   'D3 and D5 must each clear the previous MASTER tier once');
-assert.match(game, /const currentMasterLevel = d5Cleared \? \(D\.jobLevelCapFinal \|\| 70\) : d3Cleared \? \(D\.jobLevelCapExtended \|\| 40\) : \(D\.jobLevelCap \|\| 20\);/,
-  'save migration must restore MASTER only at 20/40/70 for the current story tier');
+assert.match(game, /const currentMasterLevel = this\.effectiveJobLevelCap\(profile\);/,
+  'save migration must use the restored profile to recover MASTER at its current tier');
 assert.match(otherworld, /for \(const jobId of p\.jobMastered \|\| \[\]\)[\s\S]*p\.ptStealDone\[jobId\] = true;/,
   'recovered MASTER jobs must also recover PHANTOM STEAL state');
 // Later cache revisions also include the 20/40/70 cap migration.
