@@ -23,6 +23,7 @@
   const followUpSlot = part => part?.slot === 'rightHand' || part?.slot === 'accessory';
   const allowedOn = (op,part) => !op.table || (op.accessory && part?.slot==='accessory') || (op.table==='weaponOrAccessory'
     ? followUpSlot(part) : !!part && Object.values(part.base).some(([table])=>table===op.table));
+  const canApplyOption = (op, gear) => gear.itemId === 'infinite_arcana_ring' || allowedOn(op, byItem.get(gear.itemId));
   const unlockedAt = (op,floor) => floorNumber(floor) >= (op.minFloor || 1);
 
   function ratesAt(value) {
@@ -145,7 +146,7 @@
     for (const gear of equipment) if (isV2(gear)) {
       for (const op of gear.ops || []) {
         const definition = byOp.get(op.key);
-        if (!definition || definition.followUp || !allowedOn(definition,byItem.get(gear.itemId))) continue;
+        if (!definition || definition.followUp || !canApplyOption(definition,gear)) continue;
         if (definition.uncappedGrowth) {
           const value = Number(op.value);
           if (Number.isFinite(value) && value>0) out[op.key] = rate(out,op.key)+Math.floor(value)/100;
@@ -229,11 +230,10 @@
     }
     for (const gear of equipment) {
       if (!isV2(gear)) continue;
-      const part=byItem.get(gear.itemId);
       for (const op of gear.ops || []) {
         const definition=byOp.get(op.key);
         if (!definition?.followUp || !unlockedAt(definition,gear.obtainedFloor)) continue;
-        if (allowedOn(definition,part)) add(op,definition.element);
+        if (canApplyOption(definition,gear)) add(op,definition.element);
         else if (op.key==='echoDamageRate') legacy.push(op);
       }
     }

@@ -1,0 +1,85 @@
+:where(.is-ring-meter) {
+  --ring-meter-fill:linear-gradient(90deg,#344581 0%,#7754b2 52%,#bba5f0 81%,#f6d894 100%);
+}
+#is-arcana-ring-dialog {
+  --ring-plates:url('../assets/ui/infinite-arcana-ring-nodes.png');
+  box-sizing:border-box;width:min(500px,calc(100vw - 12px));max-height:calc(100dvh - var(--safe-top,0px) - var(--safe-bottom,0px) - 12px);
+  margin:auto;border:3px double #aa8d62;border-radius:3px;padding:0;color:#eee9dc;
+  background:radial-gradient(ellipse at top,#252842,#090e1c 68%);font:500 14px/1.5 system-ui,sans-serif;overflow:auto;overscroll-behavior:contain;
+}
+#is-arcana-ring-dialog *{box-sizing:border-box}
+#is-arcana-ring-dialog::backdrop{background:#02060be2}
+#is-arcana-ring-dialog>.is-ring-hero{
+  position:relative;display:flex;align-items:center;min-height:clamp(124px,36vw,170px);padding:28px 18px 18px;
+  background:linear-gradient(90deg,#070c16b8,#070c1620 60%,transparent),url('../assets/ui/infinite-arcana-ring-tree.jpg') 57% center/cover;
+  border-bottom:1px solid #7f6945;
+}
+#is-arcana-ring-title{margin:0;color:#ffdf9f;font:700 clamp(23px,7.1vw,37px)/1.2 Georgia,'Hiragino Mincho ProN',serif;text-shadow:0 2px 8px #050712}
+#is-arcana-ring-dialog>header small{color:#e7d9c5;letter-spacing:.065em}
+#is-arcana-ring-dialog [data-ring-content]{padding:8px 10px 12px}
+#is-arcana-ring-dialog button,.is-ring-bag button {
+  min-height:44px;padding:5px 7px;border:1px solid #837256;border-radius:3px;color:#ffe6ac;
+  background:linear-gradient(#253553,#101827);font:700 13px/1.2 system-ui,sans-serif;cursor:pointer;
+}
+#is-arcana-ring-dialog button:disabled{opacity:.5;cursor:default}
+#is-arcana-ring-dialog button:focus-visible,.is-ring-bag button:focus-visible{outline:2px solid #ffdc97;outline-offset:-2px}
+#is-arcana-ring-dialog>header button{position:absolute;right:6px;top:6px;width:44px;font-size:23px;background:#091020d8}
+#is-arcana-ring-dialog [data-ring-status]:empty{display:none}
+#is-arcana-ring-dialog [data-ring-status]{color:#f5d89f;margin:0 10px 9px}
+.is-ring-growth{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;margin:0 0 8px;padding:8px;background:linear-gradient(120deg,#1a1833,#0b1224);border:3px double #8e704e}
+.is-ring-growth strong,.is-ring-growth b{color:#ffdf9f;font:700 21px/1.2 Georgia,serif}
+.is-ring-growth p{margin:0;grid-column:1/-1;color:#c0c6dc;font-size:12px}
+.is-ring-growth .is-ring-meter{grid-column:1/-1;height:7px;margin:3px 0 2px}
+.is-ring-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:8px 0 4px}
+#is-arcana-ring-dialog .is-ring-tabs button,#is-arcana-ring-dialog .is-ring-node button{
+  padding:5px 5px;border:0;border-radius:0;color:#d0d9ea;
+  background:var(--ring-plates) center 50%/100% 354% no-repeat;
+  font:700 clamp(10px,3.1vw,14px)/1.15 Georgia,'Hiragino Mincho ProN',serif;
+  text-shadow:0 1px 3px #090912;
+}
+#is-arcana-ring-dialog .is-ring-tabs button[aria-pressed=true],#is-arcana-ring-dialog .is-ring-node button:not(:disabled){
+  background-position:center 92%;color:#ffedc1;
+}
+.is-ring-stage{position:relative;padding-left:7px}
+.is-ring-stage+.is-ring-stage{margin-top:10px}
+.is-ring-stage::before{content:"";position:absolute;left:4px;top:26px;bottom:4px;width:1px;background:linear-gradient(#b19269,#34314c)}
+.is-ring-stage h3{
+  position:relative;display:flex;align-items:center;gap:7px;margin:0 0 1px;color:#eccea1;font:700 13px/1.4 Georgia,'Hiragino Mincho ProN',serif;letter-spacing:.05em;
+}
+.is-ring-stage h3::before{content:"";width:6px;height:6px;background:#b8a2eb;border:1px solid #efcf8b;transform:rotate(45deg);margin-left:-6px}
+.is-ring-stage h3::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,#9c794b,transparent)}
+.is-ring-ops{display:grid;gap:1px}
+#is-arcana-ring-dialog .is-ring-node{
+  box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 24% auto;gap:4px;align-items:center;
+  min-height:56px;padding:4px 12px 4px 8%;background:var(--ring-plates) center 7%/100% 370% no-repeat;
+}
+.is-ring-node span,.is-ring-node small{font-size:11px;color:#c9cae2;overflow-wrap:anywhere}
+.is-ring-node span{font-variant-numeric:tabular-nums}
+.is-ring-node small{display:block}
+.is-ring-node small:empty{display:none}
+#is-arcana-ring-dialog .is-ring-node button{min-width:66px}
+#is-arcana-ring-dialog .is-ring-node.is-ring-locked{
+  grid-template-columns:48px minmax(0,1fr);min-height:48px;color:#aab4cc;background-position:center 50%;
+}
+.is-ring-foot,.is-ring-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:10px}
+.is-ring-foot span,.is-ring-bag small{color:#b7c4d7;font-size:12px}
+.is-ring-bag{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;padding:8px;border:3px double #ad8b54;background:#101a2f;color:#ffe8b6}
+.is-ring-bag small{display:block}
+#menu-panel .is-ring-progress>small,.is-ring-progress>small{color:#efd9ff;font-size:9px;letter-spacing:.015em}
+#menu-panel .is-ring-progress .is-ring-meter,.is-ring-meter {
+  position:relative;border:1px solid #7e659e;background:#161126;box-shadow:inset 0 1px 3px #03040e;
+}
+#menu-panel .is-ring-progress .is-ring-meter>i,.is-ring-meter>i {
+  position:relative;display:block;height:100%;background:var(--ring-meter-fill);
+}
+.is-ring-meter[data-ring-filled=true]>i::after{
+  content:"";position:absolute;right:0;top:0;bottom:0;width:2px;background:#ffe2a0;box-shadow:0 0 6px #f6cf8e;
+}
+.is-ring-identity{display:flex;min-width:0;align-items:center;gap:5px}
+.is-ring-icon{width:46px;height:46px;flex:none;object-fit:contain;filter:drop-shadow(0 2px 4px #01050d)}
+@media(max-width:350px){
+  .is-ring-bag .is-ring-icon{width:35px;height:35px}
+  #is-arcana-ring-dialog [data-ring-content]{padding-inline:6px}
+  #is-arcana-ring-dialog .is-ring-node{padding-inline:8% 8px}
+  #is-arcana-ring-dialog .is-ring-node button{min-width:59px}
+}

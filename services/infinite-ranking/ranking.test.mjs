@@ -9,6 +9,7 @@ import { createWorker } from './src/worker.mjs';
 function database() {
   const local = new DatabaseSync(':memory:');
   local.exec(readFileSync(new URL('./migrations/0001_ranking.sql', import.meta.url), 'utf8'));
+  local.exec(readFileSync(new URL('./migrations/0002_arcana_ring.sql', import.meta.url), 'utf8'));
   const db = {
     prepare(sql) {
       const stmt = local.prepare(sql);
@@ -166,4 +167,43 @@ test('the default weekly rewards are five times the daily tiers and settle once'
   const daily = points('daily');
   assert.equal(daily.length, 10);
   assert.deepEqual(points('weekly'), daily.map(points => points * 5));
+});
+
+test('ring purchases and resets debit the same wallet once, with no overdraft', async () => {
+  const { local, db } = database();
+  const env = { DB:db, SESSION_SECRET:'fixture-only-high-entropy-key-0123456789',
+    GAME_CENTER_CA_PEMS:'test fixture', APPLE_BUNDLE_ID:'com.arsene.remix', ALLOWED_ORIGINS:'https://localhost' };
+  const worker = createWorker({ clock: () => monday, verifyIdentity: async () => true });
+  const call = (path, token, data) => worker.fetch(new Request('https://ranking.example/v1/'+path, {
+    method:data ? 'POST' : 'GET', headers: token ? {Authorization:'Bearer '+token} : {},
+    body:data ? JSON.stringify(data) : undefined
+  }),env);
+  const { token, player } = await (await call('session', null, {
+    playerId:'ring-player',salt:'QUJD',signature:'QUJD',
+    publicKeyUrl:'https://static.gc.apple.com/public-key/gc-test.cer',timestamp:monday
+  })).json();
+  assert.equal((await call('arcana-ring',token)).status,403);
+  await call('registration',token,{displayName:'RING TEST'});
+  const buy = {kind:'purchase',requestId:crypto.randomUUID()};
+  assert.equal((await call('arcana-ring',token,buy)).status,409);
+  local.prepare("INSERT INTO reward_ledger VALUES (?, 'daily', ?, 1, 25000)").run(monday,player.id);
+
+  for (const data of [buy,buy,{...buy,requestId:crypto.randomUUID()}]) {
+    const response = await call('arcana-ring',token,data);
+    assert.equal(response.status,200);
+    assert.equal((await response.json()).points,15000);
+  }
+  const reset = {kind:'reset',requestId:crypto.randomUUID(),resetCount:0};
+  for (const _ of [0,1]) {
+    const response = await call('arcana-ring',token,reset);
+    assert.equal(response.status,200);
+    const wallet = await response.json();
+    assert.equal(wallet.points,5000);
+    assert.equal(wallet.resetCount,1);
+  }
+  const stale = await call('arcana-ring',token,{...reset,requestId:crypto.randomUUID()});
+  assert.equal((await stale.json()).error,'stale_ring');
+  const tooLittle = await call('arcana-ring',token,{...reset,requestId:crypto.randomUUID(),resetCount:1});
+  assert.equal((await tooLittle.json()).error,'insufficient_arcana_points');
+  assert.equal((await (await call('leaderboard',token)).json()).points,5000);
 });

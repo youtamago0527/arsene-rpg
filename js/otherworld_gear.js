@@ -71,7 +71,16 @@
   const oldFresh=P.freshProfile; P.freshProfile=function(){return normalize(oldFresh.call(this));};
   if (window.arseneGame?.profile) normalize(window.arseneGame.profile);
   P.owgEntry=function(uid){return (this.profile.otherWorldGear||[]).find(x=>x.uid===uid)||(this.isRun?.()?.lootBag||[]).find(x=>x.uid===uid);};
-  P.owgEquipped=function(){const run=this.isRunForEquipment?.();if(run)return Object.values(run.equipment||{}).map(uid=>this.owgEntry(uid)).filter(x=>x?.otherWorldGear);return Object.values(this.profile.otherWorldEquipment||{}).map(uid=>(this.profile.otherWorldGear||[]).find(x=>x.uid===uid)).filter(Boolean);};
+  P.owgEquipped=function(){
+    const run=this.isRunForEquipment?.();
+    if(run){
+      const gear=Object.values(run.equipment||{}).map(uid=>this.owgEntry(uid)).filter(x=>x?.otherWorldGear);
+      const ring=this.isArcanaRingGear?.();
+      if(ring)gear.push(ring);
+      return gear;
+    }
+    return Object.values(this.profile.otherWorldEquipment||{}).map(uid=>(this.profile.otherWorldGear||[]).find(x=>x.uid===uid)).filter(Boolean);
+  };
   P.owgDefinition=function(x){return this.equipmentDefinition?.(x?.itemId)||{};};
   P.owgName=function(x){
     if (!x) return '';

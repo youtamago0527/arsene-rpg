@@ -485,7 +485,7 @@
       <span class="is-explore-character"><img src="${portrait}" alt="${name}"></span>
       <div class="player-ui-stack is-explore-player-stack">
         ${this.isExploreLogHtml()}
-        <aside class="player-card is-player-status"><div class="player-meta"><small>PHANTOM // IS</small><strong>${name}</strong><span>${job}</span></div><div class="meter-row"><label>HP</label><div class="meter hp"><i style="width:${hp}%"></i></div><output>${r.hp} / ${stats.maxHp}</output></div><div class="meter-row"><label>MP</label><div class="meter mp"><i style="width:${mp}%"></i></div><output>${r.mp} / ${stats.maxMp}</output></div><div class="xp-row"><div class="xp-cell"><small>${esc(this.weaponTypeName(weaponType))} Lv.${mastery.level}</small><div class="meter exp"><i style="width:${masteryPct}%"></i><output>${masteryPct.toFixed(2)}%</output></div></div><div class="xp-cell"><small>STEAL PROGRESS</small><div class="meter jexp"><i style="width:${stealPct}%"></i><output>${stealPct.toFixed(2)}%</output></div></div></div><div class="is-status-meta"><span>LOOT BAG ${this.isBagUsed()} / ${this.isBagLimit()}</span><span>探索 ${map.nodes.filter(n=>n.visited).length}/${map.nodes.length}</span></div></aside>
+        <aside class="player-card is-player-status"><div class="player-meta"><small>PHANTOM // IS</small><strong>${name}</strong><span>${job}</span></div><div class="meter-row"><label>HP</label><div class="meter hp"><i style="width:${hp}%"></i></div><output>${r.hp} / ${stats.maxHp}</output></div><div class="meter-row"><label>MP</label><div class="meter mp"><i style="width:${mp}%"></i></div><output>${r.mp} / ${stats.maxMp}</output></div><div class="xp-row"><div class="xp-cell"><small>${esc(this.weaponTypeName(weaponType))} Lv.${mastery.level}</small><div class="meter exp"><i style="width:${masteryPct}%"></i><output>${masteryPct.toFixed(2)}%</output></div></div>${this.isArcanaRingProgressHtml?.() || `<div class="xp-cell"><small>STEAL PROGRESS</small><div class="meter jexp"><i style="width:${stealPct}%"></i><output>${stealPct.toFixed(2)}%</output></div></div>`}</div><div class="is-status-meta"><span>LOOT BAG ${this.isBagUsed()} / ${this.isBagLimit()}</span><span>探索 ${map.nodes.filter(n=>n.visited).length}/${map.nodes.length}</span></div></aside>
       </div>
       ${this.isDirectionOverlay(this.isExploreOverlayMode)}
       <nav class="is-explore-commands"><button class="is-explore-command advance" data-is-action="route-advance" aria-label="進む"></button><button class="is-explore-command examine" data-is-action="route-examine" aria-label="調べる"></button><button class="is-explore-command item" data-is-action="bag" aria-label="バッグ"></button><button class="is-explore-command equipment" data-is-action="equipment" aria-label="装備"></button><button type="button" class="is-explore-command relics" data-is-relic-open aria-label="遺物リスト"></button><button class="is-explore-command return ${hasReturn?'available':'locked'}" data-is-action="${hasReturn?'return-check':'return-locked'}" aria-label="${hasReturn?'帰還':'RETURN未所持'}"></button></nav>
@@ -639,6 +639,7 @@
       <header class="is-bag-brand"><b>無限奏廊</b><small>MUGEN SŌRŌ</small></header>
       <div class="is-bag-floor"><b>無限奏廊</b><span>FLOOR ${run.floor}</span><button type="button" class="is-bag-control" data-is-action="explore"><span aria-hidden="true">‹</span> 探索画面へ</button></div>
       <div class="is-bag-vitals">${[['HP',`${run.hp} / ${stats.maxHp}`],['MP',`${run.mp} / ${stats.maxMp}`],['LOOT BAG',`${used} / ${limit}`],['奏貨',run.dungeonGold]].map(([label,value])=>`<div><small>${label}</small><b${String(value).length>10?' class="is-bag-vital-long"':''}>${value}</b></div>`).join('')}</div>
+      ${this.isArcanaRingBagHtml?.() || ''}
       <section class="is-bag-frame is-bag-inventory" aria-labelledby="is-bag-title">
         <header class="is-bag-title"><h2 id="is-bag-title">${bagIcon('pouch')}戦利品バッグ</h2>
           <div class="is-bag-title-actions"><strong>${used}<span> / ${limit}</span></strong><button type="button" class="is-bag-control" data-is-bag-sort ${run.lootBag.length<2?'disabled':''}>⇅ 整頓</button></div></header>
@@ -672,7 +673,7 @@
   P.isEquipmentIcon=gearIcon;
   function gearName(game, gear) {
     if (!gear) return 'なし';
-    const name = gear.otherWorldGear ? game.owgName(gear) : D().items[gear.itemId]?.name || gear.itemId;
+    const name = gear.otherWorldGear ? game.owgName(gear) : D().items[gear.itemId]?.name || gear.name || gear.itemId;
     const plus = gear.tuneLevel || gear.plus;
     return esc(name + (plus ? ' +' + plus : ''));
   }
@@ -735,6 +736,7 @@
   P.isRenderEquipment=function(panel,carried=false){
     const run=this.isRun(), slots=D().equipmentSlots;
     const items=carried ? (this.profile.otherWorldGear||[]) : run.lootBag;
+    const arcanaRing=carried ? null : this.isArcanaRingGear?.();
     const equipment=carried ? (this.profile.otherWorldEquipment||{}) : run.equipment;
     const active=slots.find(slot=>slot.id===(carried?this.owgViewSlot:this.isRunEquipSlot));
     const tabs=carried ? this.equipTabsHtml() : '';
@@ -743,25 +745,25 @@
     if(active){
       const listTop=panel.querySelector('.rg-list')?.scrollTop || 0;
       const list=items.filter(x=>x.kind==='equipment' && D().items[x.itemId]?.slot===active.id);
-      const current=list.find(x=>x.uid===equipment[active.id]);
+      const current=(active.id==='accessory' && arcanaRing) || list.find(x=>x.uid===equipment[active.id]);
       const chosen=list.find(x=>x.uid===(carried?this.owgViewUid:this.isEquipPreviewUid)) || current || list[0];
       const status=(carried?this.owgViewStatus:this.isEquipShowStatus)===true;
       const cards=list.map(x=>`<button class="rg-card${x.rarity==='infinity'?' owg-infinity':''}" data-rg-preview="${esc(x.uid)}" aria-pressed="${x===chosen}" style="--accent:${rarityColor(this,x)}">
         ${gearIcon(active.id,x)}<span class="rg-lines">${gearLines(this,x)}${x===current?'<small>装備中</small>':''}</span></button>`).join('');
       panel.innerHTML=`${tabs}<main class="rg-screen rg-picker${layout}"><header><h3>${esc(active.name)}の装備</h3><button ${carried?'data-owg-slot-close':'data-is-run-slot-close'}>部位一覧へ</button></header><nav aria-label="能力の表示">
         <button data-rg-mode="compare" aria-pressed="${!status}">装備比較</button><button data-rg-mode="status" aria-pressed="${status}">ステータス</button></nav>
-        <div class="rg-columns"><div class="rg-list">${cards || '<p>この部位の戦利品はありません。</p>'}
-        ${current?`<button ${carried?'data-owg-unequip':'data-is-run-unequip'}="${esc(active.id)}">${esc(active.name)}を外す</button>`:''}</div>
+        <div class="rg-columns"><div class="rg-list">${!carried && active.id==='accessory' ? (this.isArcanaRingBagHtml?.() || '') : ''}${cards || (current ? '' : '<p>この部位の戦利品はありません。</p>')}
+        ${current && current!==arcanaRing?`<button ${carried?'data-owg-unequip':'data-is-run-unequip'}="${esc(active.id)}">${esc(active.name)}を外す</button>`:''}</div>
         ${gearComparison(this,active.id,chosen,current,status || !chosen,carried)}</div></main>`;
       panel.scrollTop=0;
       panel.querySelector('.rg-list').scrollTop=listTop;
       return;
     }
     const slotRows=slots.map(slot=>{
-      const gear=items.find(x=>x.uid===equipment[slot.id]);
+      const gear=(slot.id==='accessory' && arcanaRing) || items.find(x=>x.uid===equipment[slot.id]);
       return `<button class="rg-slot${gear?.rarity==='infinity'?' owg-infinity':''}" ${carried?'data-owg-slot':'data-is-run-slot'}="${esc(slot.id)}" style="--accent:${rarityColor(this,gear)}">
-        ${gearIcon(slot.id,gear)}<span class="rg-slot-name">${esc(slot.name)}<small>${esc(slot.enName)}</small></span>
-        <span class="rg-lines">${gearLines(this,gear)}</span><span aria-hidden="true">›</span></button>`;
+        ${gear===arcanaRing && gear ? '<img class="is-ring-icon" src="assets/ui/infinite-arcana-ring.png" alt="">' : gearIcon(slot.id,gear)}<span class="rg-slot-name">${esc(slot.name)}<small>${esc(slot.enName)}</small></span>
+        <span class="rg-lines">${gear===arcanaRing && gear ? `<b>${gearName(this,gear)}</b>` : gearLines(this,gear)}</span><span aria-hidden="true">›</span></button>`;
     }).join('');
     panel.innerHTML=`${tabs}<main class="rg-screen${layout}"><header class="rg-head"><h2>${carried?'無限奏廊の装備':'装備'}</h2>
       ${carried?'':'<button class="panel-home" data-is-action="explore">探索画面へ</button>'}</header>
@@ -857,7 +859,7 @@
     const x=this.isBagEntry(uid);if(!x?.otherWorldGear)return false;
     x.locked=!x.locked;this.isSave();return true;
   };
-  P.isEquip=function(uid,stayInBag=false){const x=this.isBagEntry(uid),item=D().items[x?.itemId];if(!x||item?.category!=='equipment')return;this.isRun().equipment[item.slot||'accessory']=uid;this.isClampGearVitals();this.isLog(`装備：${this.isLootName(x)}`);this.isSave();const panel=$('#menu-panel');if(stayInBag)this.isRenderBag(panel);else this.isRenderEquipment(panel);};
+  P.isEquip=function(uid,stayInBag=false){const x=this.isBagEntry(uid),item=D().items[x?.itemId];if(!x||item?.category!=='equipment')return;if((item.slot||'accessory')==='accessory')delete this.isRun().arcanaRingOwner;this.isRun().equipment[item.slot||'accessory']=uid;this.isClampGearVitals();this.isLog(`装備：${this.isLootName(x)}`);this.isSave();const panel=$('#menu-panel');if(stayInBag)this.isRenderBag(panel);else this.isRenderEquipment(panel);};
   P.isUseBagItem=function(uid){const x=this.isBagEntry(uid),item=D().items[x?.itemId],effect=item?.effect;if(!x||!effect)return;if(x.itemId==='infiniteReturn')return this.isRequestReturn();const r=this.isRun(),stats=this.totalStats(),recovery=this.recoveryItemInfo?.(item,stats);if(!recovery)return;const gain=Math.min(recovery.amount,stats[recovery.maxKey]-r[recovery.key]);if(gain<=0)return;r[recovery.key]+=gain;r.lootBag.splice(r.lootBag.indexOf(x),1);this.isLog(`使用：${item.name}（${recovery.key.toUpperCase()} +${gain}）`);this.isRenderBag($('#menu-panel'));};
   P.isDrop=function(uid){const r=this.isRun(),x=this.isBagEntry(uid);if(!x||x.locked)return;Object.keys(r.equipment).forEach(s=>{if(r.equipment[s]===uid)delete r.equipment[s]});r.lootBag.splice(r.lootBag.indexOf(x),1);this.isClampGearVitals();this.isLog(`破棄：${this.isLootName(x)}`);if(r.pendingLoot&&document.getElementById('is-modal'))this.isShowBagFull();else this.isRenderBag($('#menu-panel'));};
 
@@ -905,7 +907,7 @@
   const origGrantEnemyReward=P.grantEnemyReward;
   P.grantEnemyReward=function(enemy){
     if(this.battleMode!=='infiniteScore'||!this.isRun())return origGrantEnemyReward.call(this,enemy);
-    const rewards=(this.battleRewards||={exp:0,gold:0,drops:{},levels:[],masteryResults:[],jobResults:[]}),baseExp=enemy.exp||0,exp=Math.round(baseExp*(1+this.mealExpBonusRate())*this.astraExpMultiplier()),gold=0,levels=this.applyRewards({exp,gold:0,drops:{}}),job=this.grantJobExp(exp),run=this.isRun();
+    const rewards=(this.battleRewards||={exp:0,gold:0,drops:{},levels:[],masteryResults:[],jobResults:[]}),baseExp=enemy.exp||0,exp=Math.round(baseExp*(1+this.mealExpBonusRate())*this.astraExpMultiplier()*(this.isArcanaRingRewardRate?.('normalDungeonExpRate') ?? 1)),gold=0,levels=this.applyRewards({exp,gold:0,drops:{}}),job=this.grantJobExp(exp),run=this.isRun();
     run.dungeonGold+=enemy.stolenRunGold||0;
     // 原種モンスターの通常dropTableは無限奏廊へ持ち込まない。
     // 奏廊装備・回復品・RETURN・異界素材は、それぞれ専用の勝利／イベント抽選だけで生成する。
@@ -940,7 +942,9 @@
   P.victory=async function(){
     const r=this.isRun();
     if(this.battleMode!=='infiniteScore'||!r)return origVictory.call(this);
+    if(this.finished)return;
     this.finished=true;
+    this.isGrowArcanaRing?.();
     this.endAutoBattle?.();
     this.audio.sfx('victory');
 
@@ -954,7 +958,7 @@
     if(r.buffs.qualityBattles>0)r.buffs.qualityBattles--;
 
     const baseGold=10+Math.round(r.floor*2+this.isRand()*12);
-    const gold=this.isEarnRelicCoins(r,Math.round(baseGold*(1+(r.buffs.goldBonus||0))*Math.max(0,Number(cfg.currencyMultiplier)||0)));
+    const gold=this.isEarnRelicCoins(r,Math.round(baseGold*(1+(r.buffs.goldBonus||0))*Math.max(0,Number(cfg.currencyMultiplier)||0)*(this.isArcanaRingRewardRate?.('normalDungeonGoldRate') ?? 1)));
     r.dungeonGold+=gold;
     if(recovery)this.isLog('遺物回復：'+recovery);
 

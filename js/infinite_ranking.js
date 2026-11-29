@@ -7,6 +7,7 @@
   const api = config.apiUrl.replace(/\/$/, '');
   const pendingKey = 'arsene.infiniteRanking.pending.v1';
   const accountKey = 'arsene.infiniteRanking.registered.v1';
+  const ringCacheKey = 'arsene.infiniteArcanaRing.wallet.v1';
   const debug = game => !!game.localScenario || Object.keys(game.profile?.infiniteScoreDebug || {}).length > 0;
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
@@ -133,6 +134,9 @@
   }).format(ms);
 
   function describe(error) {
+    if (error.message === 'registration_required') return 'ランキングに表示名を登録すると利用できます。';
+    if (error.message === 'insufficient_arcana_points') return 'アルカナptが足りません。';
+    if (error.message === 'stale_ring') return 'リングの情報が更新されました。画面を開き直してください。';
     if (error.message === 'invalid_name') return '表示名は2〜20文字で入力してください。';
     if (error.message === 'game_center_unavailable') return 'このアプリではGame Centerに接続できません。';
     if (error.message === 'sign_in_required' || error.code === 'SIGN_IN_REQUIRED') return 'Game Centerにサインインして、もう一度お試しください。';
@@ -287,6 +291,27 @@
   }
 
   function install(game) {
+    game.arcanaRingAPI = async (kind, previous) => {
+      try {
+        const session = await account(true);
+        if (kind && previous?.owner !== session.nativeId) throw new Error('wrong_account');
+        const data = kind ? {kind, requestId:crypto.randomUUID(), resetCount:previous.resetCount} : undefined;
+        const wallet = await withAccount('/v1/arcana-ring', data, {interactive:true,playerId:session.player.id});
+        const next = {...wallet, owner:session.nativeId};
+        write(ringCacheKey, next);
+        return next;
+      } catch (error) { throw new Error(describe(error)); }
+    };
+    async function restoreRingWallet() {
+      try {
+        const cached = read(ringCacheKey, null), current = await native()?.currentPlayer();
+        const owner = current?.playerId || (cached?.owner ? (await account()).nativeId : null);
+        if (owner && owner === cached?.owner) game.isArcanaRingWallet?.(cached);
+        else if (owner && game.arcanaRingAccount?.owner !== owner) game.arcanaRingAccount = null;
+      } catch { /* A player can open the shop to sign in again. */ }
+    }
+    void restoreRingWallet();
+    window.addEventListener('focus', restoreRingWallet);
     const helpUnlocked = game.helpUnlocked;
     game.helpUnlocked = function(key) {
       return key === 'infiniteRanking' ? !debug(this) && this.isInfiniteScoreUnlocked?.() : helpUnlocked.call(this, key);
@@ -298,7 +323,10 @@
         '登録後に開始し、RETURNで生還した探索の最高到達階が順位に載ります。同じ階では先に記録したプレイヤーが上位です。',
         '日本時間の毎日0時で日次報酬を確定します。月曜0時は同じ順位で週間報酬を確定し、新しい週のランキングが始まります。',
         '週間報酬の標準額は日次の5倍です。現在の配分はランキング画面で確認できます。',
-        '報酬のアルカナポイントは自動で付与され、ランキング画面で残高と履歴を確認できます。'
+        '報酬のアルカナポイントは自動で付与され、ランキング画面で残高と履歴を確認できます。',
+        '異世界メニューのアルカナショップで、10,000アルカナptで或世盗リングに交換できます。リングは無限奏廊のバッグから装備します。',
+        '装備して5勝ごとにリングLvが1上がり、育成ptを獲得します。Lv.1〜5は各1 pt、Lv.6〜10は各2 pt、以降も5 Lvごとに1 ptずつ増えます。',
+        '初期は一部の基礎能力が選べます。リングLvと到達階でOPを順次解放します。全リセットは10,000アルカナptで、育成ptは全て戻ります。'
       ]
     });
     const render = game.renderOtherWorldPanel;
@@ -310,7 +338,16 @@
       button.type = 'button';
       button.innerHTML = '<b>無限奏廊ランキング</b><span>順位・日次報酬・週間報酬</span>';
       button.addEventListener('click', () => open(this));
-      panel.querySelector('.ow-mode-guide')?.before(button);
+      const guide = panel.querySelector('.ow-mode-guide');
+      guide?.before(button);
+      if (this.isOpenArcanaRing) {
+        const shop = document.createElement('button');
+        shop.className = 'ow-ability-link';
+        shop.type = 'button';
+        shop.innerHTML = '<b>アルカナショップ</b><span>或世盗リング・OPツリー</span>';
+        shop.addEventListener('click', () => this.isOpenArcanaRing(true));
+        guide?.before(shop);
+      }
     };
     const begin = game.isBegin;
     game.isBegin = function(...args) {

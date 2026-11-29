@@ -1,4 +1,5 @@
 import { DAY, dayLabel, dayStart, isMonday, weekStart } from './calendar.mjs';
+import { arcanaBalanceSql } from './arcana-ring.mjs';
 
 export const DAILY_POINTS = Object.freeze([1000, 500, 300]);
 const [first, topFive, topTen] = DAILY_POINTS.map(points => points * 5);
@@ -27,7 +28,7 @@ export async function getLeaderboard(db, playerId, now) {
         (a.floor > b.floor OR (a.floor=b.floor AND
           (a.received_at < b.received_at OR (a.received_at=b.received_at AND a.player_id<b.player_id))))) AS place
       FROM weekly_best b WHERE b.week_start = ? AND b.player_id = ?`).bind(week, playerId),
-    db.prepare('SELECT COALESCE(SUM(points), 0) AS points FROM reward_ledger WHERE player_id = ?').bind(playerId),
+    db.prepare(`SELECT ${arcanaBalanceSql} AS points`).bind(playerId),
     db.prepare(`SELECT cutoff, kind, place, points FROM reward_ledger WHERE player_id = ?
       ORDER BY cutoff DESC, kind ASC LIMIT 30`).bind(playerId),
     db.prepare(`SELECT first_points AS first, top_five_points AS topFive, top_ten_points AS topTen

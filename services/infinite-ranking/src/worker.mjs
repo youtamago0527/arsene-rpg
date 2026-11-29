@@ -1,4 +1,5 @@
 import { DAY } from './calendar.mjs';
+import { getArcanaRing, transactArcanaRing } from './arcana-ring.mjs';
 import { digest, readSession, signSession, verifyGameCenter } from './identity.mjs';
 import { acceptScore, getLeaderboard, settleRecent } from './ledger.mjs';
 
@@ -113,6 +114,18 @@ export function createWorker({ clock = Date.now, verifyIdentity = verifyGameCent
     if (!player) return fail('unauthorized', 401);
     if (request.method === 'POST' && path === '/v1/registration') return register(request, env, id);
     if (!player.display_name) return fail('registration_required', 403);
+    if (path === '/v1/arcana-ring') {
+      if (request.method === 'GET') return Response.json(await getArcanaRing(env.DB, id));
+      if (request.method === 'POST') {
+        const { requestId, kind, resetCount } = await readJson(request);
+        if (!isUUID(requestId) || !['purchase', 'reset'].includes(kind) ||
+            (kind === 'reset' && (!Number.isSafeInteger(resetCount) || resetCount < 0))) {
+          return fail('invalid_ring_transaction', 400);
+        }
+        const result = await transactArcanaRing(env.DB, id, requestId, kind, now, resetCount);
+        return result.error ? fail(result.error, 409) : Response.json(result.wallet);
+      }
+    }
     if (request.method === 'GET' && path === '/v1/leaderboard') {
       return Response.json({ ...await getLeaderboard(env.DB, id, now), displayName: player.display_name });
     }
