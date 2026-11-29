@@ -3961,19 +3961,26 @@
       const material = victorious ? this.bossMaterialOffer : null;
       actions.innerHTML = this.resultContinue ? '' : `${material && !material.claimed ? '<button data-result-action="boss-material-ad">広告でドロップをもう1回抽選<small>素材・装備／ドロップ率2倍</small></button>' : ''}`;
       actions.hidden = !actions.innerHTML;
-      if (material && !material.claimed && !material.prompted && !this.resultContinue) {
-        material.prompted = true;
-        setTimeout(() => {
-          if (this.bossMaterialOffer !== material || result.hidden || this.resultContinue || window.arseneQOffer?.isOpen?.()) return;
-          this.showBossMaterialOffer();
-        }, 300);
-      }
+      if (!material || material.claimed || material.prompted || material.promptPending || this.resultContinue) return;
+      material.promptPending = true;
+      const openWhenReady = () => {
+        material.promptPending = false;
+        if (material !== this.bossMaterialOffer || material.claimed || material.prompted ||
+            result.hidden || this.resultContinue || !this.finished || this.profile.flags.lastBattleResult !== 'victory') return;
+        if (window.arseneQOffer?.isOpen?.()) {
+          material.promptPending = true;
+          setTimeout(openWhenReady, 500);
+          return;
+        }
+        this.showBossMaterialOffer();
+      };
+      setTimeout(openWhenReady, 300);
     }
     showBossMaterialOffer() {
       const context = this.bossMaterialOffer;
       if (!context || context.claimed) return false;
       const { enemy, rows } = context;
-      return window.arseneQOffer?.show('bossDrop', {
+      const opened = window.arseneQOffer?.show('bossDrop', {
         title: `${enemy.name} ドロップ追加獲得`,
         copy: '広告を見ると、素材・装備をドロップ率2倍でもう1回抽選する。元の戦利品はそのまま残る。',
         onGrant: () => {
@@ -3993,6 +4000,8 @@
           this.showBossDoubleUpResult(entries);
         }
       }) || false;
+      if (opened) context.prompted = true;
+      return opened;
     }
     showBossDoubleUpResult(entries) {
       document.querySelector('.boss-double-up-modal')?.remove();
