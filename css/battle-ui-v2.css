@@ -1710,3 +1710,23 @@
 #game .command-panel[data-layout="main"]{align-content:start}
 @media(max-width:393px){#game .command-panel{height:110px;min-height:110px}}
 @media(max-height:720px){#game .command-panel{height:105px;min-height:105px}}
+
+.job-discovery-notice {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 11000;
+  width: max-content;
+  max-width: 90vw;
+  box-sizing: border-box;
+  padding: 6px 14px;
+  border: 1px solid #ab8c5e;
+  border-radius: 4px;
+  background: #101323f5;
+  color: #e7dbbf;
+  font-size: 14px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+.job-discovery-notice strong { color: #ffe3a4; }
