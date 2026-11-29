@@ -1293,7 +1293,7 @@
       if (this.systemTab === 'sound') {
         const v = this.audio.getVolumes();
         const row = (id, label, note, badge = '') => `<label class="volume-row"><span><b>${label}</b><small>${note}</small></span><input type="range" min="0" max="100" step="1" value="${v[id]}" data-volume="${id}" aria-label="${label}音量"><output data-volume-value="${id}">${v[id]}%</output>${badge ? `<em>${badge}</em>` : ''}</label>`;
-        body = `<section class="sound-settings"><header><b>サウンド音量</b><span>変更はこの端末へ自動保存されます</span></header>${row('bgm', 'BGM', '戦闘・拠点・ボス戦の音楽')}${row('sfx', '効果音', '攻撃・被弾・決定音')}${row('voice', 'VOICE', '戦闘ボイス用の予約設定', 'COMING SOON')}</section>`;
+        body = `<section class="sound-settings"><header><b>サウンド音量</b><span>変更はこの端末へ自動保存されます</span></header>${row('bgm', 'BGM', '戦闘・拠点・ボス戦の音楽')}${row('sfx', '効果音', '攻撃・被弾・決定音')}${row('voice', 'VOICE', '戦闘ボイス用の予約設定', 'COMING SOON')}<a class="settings-ost-link" href="https://www.youtube.com/playlist?list=PLJ0TRge_x-a0" target="_blank" rel="noopener noreferrer"><span>公式OSTを聴く</span><small>YouTube ↗</small></a></section>`;
       } else if (this.systemTab === 'ad-effects') {
         body = window.arseneQOffer?.adEffectsHTML?.(false) || `<section class="sound-settings"><header><b>広告効果</b><span>現在発動中の効果はありません</span></header></section>`;
       } else if (this.systemTab === 'help') {
