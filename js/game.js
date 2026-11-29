@@ -719,22 +719,34 @@
       if (profile.unlockedJobs.includes('gladiator') || !Object.keys(requirements).every(id => reached[id] && (profile.jobRebirths?.[id] || 0) >= D.jobs.gladiator.unlockCondition.rebirthsPerParent)) return false;
       profile.unlockedJobs.push('gladiator');
       profile.jobs.gladiator ||= { level: 1, exp: 0 };
-      profile.pendingJobDiscovery = 'gladiator';
-      if (profile === this.profile) this.showPendingJobDiscovery();
       return true;
     }
-    showPendingJobDiscovery() {
-      const id = this.profile?.pendingJobDiscovery;
-      if (!id || !D.jobs[id] || typeof document === 'undefined' || !document.body) return;
+    renderJobDiscovery(name) {
+      const menu = document.getElementById('menu-screen');
+      if (!menu) return;
+      menu.querySelector('.job-discovery-notice')?.remove();
+      if (menu.hidden || (name !== 'home' && name !== 'job')) return;
+      const profile = this.profile;
+      const id = profile.unlockedJobs.find(job => D.jobs[job]?.parentJobs && !profile.seenJobDiscoveries?.[job]);
+      if (!id) return;
       const notice = document.createElement('div');
       notice.className = 'job-discovery-notice';
-      notice.setAttribute('role', 'status');
-      const name = document.createElement('strong');
-      name.textContent = D.jobs[id].name;
-      notice.append('隠しジョブ解放　', name);
-      document.body.append(notice);
-      delete this.profile.pendingJobDiscovery;
-      window.setTimeout(() => notice.remove(), 3400);
+      const message = document.createElement('span');
+      message.setAttribute('role', 'status');
+      message.textContent = '新ジョブ解放　' + D.jobs[id].name;
+      const dismiss = document.createElement('button');
+      dismiss.type = 'button';
+      dismiss.textContent = '確認';
+      dismiss.addEventListener('click', () => {
+        notice.remove();
+        if (this.profile !== profile) return;
+        (profile.seenJobDiscoveries ||= {})[id] = true;
+        if (profile.pendingJobDiscovery === id) delete profile.pendingJobDiscovery;
+        this.saveProfile();
+        this.renderJobDiscovery(menu.querySelector('#menu-panel')?.dataset.panel);
+      });
+      notice.append(message, dismiss);
+      menu.append(notice);
     }
     unlockedJobIds() { return this.profile.unlockedJobs ||= [this.profile.currentJob || 'mage']; }
     isJobUnlocked(id) { return this.unlockedJobIds().includes(id); }
@@ -4078,6 +4090,7 @@
     }
     renderMenuSummary() { const t = this.totalStats(), v = this.storedVitals(t), need = this.expNeeded(), workshopUnlocked = !!this.profile.flags.noelFirstEncounterCleared, progress = this.progressState();  $('#menu-hp').textContent = `${v.hp} / ${t.maxHp}`; $('#menu-mp').textContent = `${v.mp} / ${t.maxMp}`; $('#hideout-hp-bar').style.width = `${100 * v.hp / t.maxHp}%`; $('#hideout-mp-bar').style.width = `${100 * v.mp / t.maxMp}%`; $('#menu-gold').textContent = this.profile.gold.toLocaleString('ja-JP'); const mType = this.equippedWeaponType(), mst = this.masteryOf(mType), mNeed = this.masteryExpNeeded(mst.level), expPct = Math.min(100, 100 * mst.exp / mNeed); $('#menu-exp-text').textContent = `${expPct.toFixed(2)}%`; $('#menu-exp-bar').style.width = `${expPct}%`; const mLabel = $('#menu-exp-label'); if (mLabel) mLabel.textContent = `${this.weaponTypeName(mType)} Lv.${mst.level}`; const jid = this.profile.currentJob, jst = this.profile.jobs?.[jid] || {}, jlv = jst.level || 1, jneed = this.jobExpNeeded(jlv), jexp = jst.exp || 0, jpct = jneed ? Math.min(100, 100 * jexp / jneed) : 100; const jexpLabel = $('#menu-jexp-label'), jexpText = $('#menu-jexp-text'), jexpBar = $('#menu-jexp-bar'); if (jexpLabel) jexpLabel.textContent = `${D.jobs[jid]?.name || 'JOB'} Lv.${jlv}`; const mLv = $('#menu-level'); if (mLv) mLv.textContent = `${D.jobs[jid]?.name || 'JOB'} Lv.${jlv}`; if (jexpText) jexpText.textContent = jneed ? `${jpct.toFixed(2)}%` : 'MASTER'; if (jexpBar) jexpBar.style.width = `${jpct}%`; $('#workshop-nav').hidden = !workshopUnlocked; const bossButton = $('#menu-screen [data-menu="boss"]'), bossTitle = bossButton?.querySelector('b'); const d2p = this.dungeon2FloorProgress(), myrthiReady = this.isMyrthiUnlocked() && !this.isBossDefeated('myrthi'); if (myrthiReady) { bossButton.hidden = false; if (bossTitle) bossTitle.textContent = '黒紅の双刃を追う'; bossButton.querySelector('span').textContent = d2p.total ? `MYRTHI // ${d2p.floors} / ${d2p.total} 階 踏破` : `MYRTHI // BATTLE ${d2p.done} / ${d2p.goal}`; } else { bossButton.hidden = !progress.ready; if (bossTitle) bossTitle.textContent = progress.phase === 'noel' ? 'ノエルの反応を追う' : 'ゼナカドの旋律を追う'; bossButton.querySelector('span').textContent = `${progress.bossName} // BATTLE ${Math.min(progress.wins, progress.goal)} / ${progress.goal}`; } const buffEl = $('#hideout-buff'), meal = this.activeMealBuff(); buffEl.classList.toggle('active', !!meal); buffEl.querySelector('strong').textContent = this.mealEffectLabel(meal); buffEl.querySelector('span').textContent = meal ? `効果：${meal.name}／帰還・敗北まで有効` : 'カズのまかないで潜入を強化'; }
     renderMenuPanel(name) {
+      this.renderJobDiscovery(name);
       [...$('#menu-nav').querySelectorAll('button')].forEach(b => b.classList.toggle('active', b.dataset.menu === name)); const panel = $('#menu-panel'); panel.hidden = name === 'home'; panel.dataset.panel = name; panel.classList.toggle('panel-tall', name !== 'home'); panel.scrollTop = 0; if (name === 'home') { panel.innerHTML = ''; return; }
       if (name === 'status') { this.renderStatusPanel(panel); return; }
       if (name === 'items') { this.renderItemsPanel(panel); panel.insertAdjacentHTML('afterbegin', '<button class="panel-home" data-menu="home">拠点へ戻る</button>'); return; }

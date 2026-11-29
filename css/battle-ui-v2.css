@@ -1721,4 +1721,14 @@
   line-height: 1.4;
   pointer-events: none;
 }
-.job-discovery-notice strong { color: #ffe3a4; }
+.job-discovery-notice span { color: #ffe3a4; font-weight: 700; }
+.job-discovery-notice button {
+  margin-inline-start: 10px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #ab8c5e;
+  background: #192034;
+  color: #fff;
+  font: inherit;
+  pointer-events: auto;
+}

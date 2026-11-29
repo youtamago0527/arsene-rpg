@@ -403,7 +403,6 @@
       this.game.profile.openingWatched = true;
       this.game.profile.flags.openingWatched = true;
       this.root.hidden = true;
-      this.game.showPendingJobDiscovery();
       this.game.saveProfile();
       await this.game.showMenu('home');
     }

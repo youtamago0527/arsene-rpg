@@ -66,26 +66,37 @@ assert.equal(game.equippedPassiveList().length, 0);
 assert.equal(game.attackPowerFor('sword', stats, {}), 20);
 console.log('Gladiator job regression passed');
 
-// Migrated saves announce on Continue; live unlocks announce once without pausing combat.
-const notices = [], timers = [];
-context.document = {body:{append(node){notices.push(node);}},createElement(){return {setAttribute(){},append(){},remove(){this.removed=true;}};}};
-context.window.setTimeout = fn => timers.push(fn);
-const eligible = () => {
-  const p = game.freshProfile();
-  for (const id of ['warrior','martialArtist']) p.jobs[id].level = 40;
-  p.jobRebirths = {warrior:2,martialArtist:2};
-  return p;
-};
-const migrated = eligible();
-assert.equal(game.checkGladiatorUnlock(migrated), true);
-assert.equal(notices.length, 0);
-game.profile = migrated;
-game.showPendingJobDiscovery();
-game.showPendingJobDiscovery();
-assert.equal(notices.length, 1);
-game.profile = eligible();
-assert.equal(game.checkGladiatorUnlock(), true);
-assert.equal(game.checkGladiatorUnlock(), false);
-assert.equal(notices.length, 2);
-timers.forEach(fn => fn());
-assert(notices.every(node => node.removed));
+// An auto battle may unlock a job and the player may quit before returning home.
+const makeNode = () => ({
+  children: [], dataset: {},
+  append(...nodes) { for (const node of nodes) { this.children.push(node); node.parent = this; } },
+  remove() { this.parent.children = this.parent.children.filter(node => node !== this); },
+  setAttribute() {},
+  addEventListener(event, handler) { this[event] = handler; }
+});
+const menu = makeNode();
+menu.querySelector = selector => selector === '.job-discovery-notice' ? menu.children[0] : null;
+context.document = {getElementById: () => menu, createElement: makeNode};
+game.saveProfile = () => {};
+const oldSave = JSON.stringify(game.profile);
+game.profile = JSON.parse(oldSave);
+game.profile.unlockedJobs = ['warrior','martialArtist'];
+game.profile.gladiatorRequirements = {warrior:true,martialArtist:true};
+game.profile.jobRebirths = {warrior:2,martialArtist:2};
+assert(game.checkGladiatorUnlock());
+assert.equal(menu.children.length, 0);
+game.profile = JSON.parse(JSON.stringify(game.profile));
+game.renderJobDiscovery('equipment');
+assert.equal(menu.children.length, 0);
+menu.hidden = true;
+game.renderJobDiscovery('home');
+assert.equal(menu.children.length, 0);
+menu.hidden = false;
+game.renderJobDiscovery('home');
+assert.match(menu.children[0].children[0].textContent, /新ジョブ解放.*剣闘士/);
+game.renderJobDiscovery('job');
+assert.equal(menu.children.length, 1);
+menu.children[0].children[1].click();
+game.profile = JSON.parse(JSON.stringify(game.profile));
+game.renderJobDiscovery('home');
+assert.equal(menu.children.length, 0);
