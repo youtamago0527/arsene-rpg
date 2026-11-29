@@ -166,9 +166,21 @@
         <div class="rank-table-head" aria-hidden="true"><span>順位</span><span>プレイヤー</span><span>到達階</span></div>
         <ol aria-label="無限奏廊の順位">${rows.join('') || '<li class="rank-empty">まだ帰還記録がありません。</li>'}</ol>
       </section>
-      <section class="rank-frame"><h3>ランキング報酬</h3><div class="rank-prizes">
-      <article><h4>日次報酬</h4><small>次の締め ${time(data.nextDailyAt)}</small>${tiers({first:1000,topFive:500,topTen:300})}</article>
-      <article><h4>週間報酬</h4><small>次の締め ${time(data.nextWeeklyAt)}</small>${data.weeklyRewards ? tiers(data.weeklyRewards) : '<p>週間報酬の配分は未設定です。</p>'}</article></div></section>
+      <section class="rank-rewards" aria-labelledby="rank-rewards-heading">
+        <h3 id="rank-rewards-heading">ランキング報酬</h3>
+        <div class="rank-prizes">
+          <article class="rank-prize rank-prize-daily">
+            <header><span class="rank-prize-chest" aria-hidden="true"></span><h4>日次報酬</h4></header>
+            <p class="rank-prize-cutoff"><span>次の締め</span><time datetime="${new Date(data.nextDailyAt).toISOString()}">${time(data.nextDailyAt)}</time></p>
+            ${tiers({first:1000,topFive:500,topTen:300})}
+          </article>
+          <article class="rank-prize rank-prize-weekly">
+            <header><span class="rank-prize-chest" aria-hidden="true"></span><h4>週間報酬</h4></header>
+            <p class="rank-prize-cutoff"><span>次の締め</span><time datetime="${new Date(data.nextWeeklyAt).toISOString()}">${time(data.nextWeeklyAt)}</time></p>
+            ${data.weeklyRewards ? tiers(data.weeklyRewards) : '<p class="rank-prize-pending">配分は未設定です。</p>'}
+          </article>
+        </div>
+      </section>
       <section class="rank-frame"><div class="rank-history"><h3>アルカナポイント付与履歴</h3><nav aria-label="付与履歴の期間">${tabs('history',[['daily','日次'],['weekly','週間']],history)}</nav></div>
       <ul>${rewards.join('') || '<li>付与履歴はありません。</li>'}</ul></section>`;
   }

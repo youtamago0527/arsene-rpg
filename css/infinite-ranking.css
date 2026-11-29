@@ -87,26 +87,60 @@
 #is-ranking-dialog ol li:is(.rank-place-1,.rank-place-2,.rank-place-3) .rank-name{
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
   line-height:1.18;font-size:clamp(13px,4.65vw,22px);text-shadow:0 2px 4px #03060c;
+  transform:translateY(var(--rank-line-shift));
 }
 #is-ranking-dialog ol li:is(.rank-place-1,.rank-place-2,.rank-place-3)>strong{
-  font-family:Georgia,serif;font-size:clamp(13px,4.45vw,20px);
+  font-family:Georgia,serif;font-size:clamp(13px,4.45vw,20px);transform:translateY(var(--rank-line-shift));
 }
-.rank-place-1{--rank-plate-y:0%;--rank-number-shift:5px}
-.rank-place-2{--rank-plate-y:50%;--rank-number-shift:2px}
-.rank-place-3{--rank-plate-y:100%;--rank-number-shift:-2px}
+.rank-place-1{--rank-plate-y:0%;--rank-number-shift:5px;--rank-line-shift:4px}
+.rank-place-2{--rank-plate-y:50%;--rank-number-shift:2px;--rank-line-shift:0px}
+.rank-place-3{--rank-plate-y:100%;--rank-number-shift:-2px;--rank-line-shift:-4px}
 .rank-name{overflow-wrap:anywhere;font-family:Georgia,'Hiragino Mincho ProN','Yu Mincho',serif;font-size:1.1em;font-weight:700}
 .rank-name small{display:inline-block;margin-left:5px;color:#ffdd9d;font-size:10px}
 #is-ranking-dialog ol li>strong{text-align:right;font-variant-numeric:tabular-nums;color:#fae0ab}
 #is-ranking-dialog ol li>strong small{margin-left:2px;font-size:10px}
 #is-ranking-dialog ol li.is-rank-me .rank-name{color:#ffe0a8}
 #is-ranking-dialog ol li.rank-empty{display:block;padding:14px 8px;color:var(--rank-muted)}
-.rank-prizes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-.rank-prizes article{border:3px double #8b7456;border-radius:2px;padding:7px;background:linear-gradient(145deg,#192842,#080f20)}
-.rank-prizes small,.rank-prizes p{font-size:11px;color:var(--rank-muted)}
-.is-rank-tiers{margin:6px 0 0}
-.is-rank-tiers div,#is-ranking-dialog ul li{display:flex;justify-content:space-between;gap:5px;padding:3px 0;border-top:1px solid #3e4760}
+#is-ranking-dialog .rank-rewards{margin-top:7px}
+#is-ranking-dialog .rank-rewards h3{
+  display:flex;align-items:center;gap:8px;margin:0 0 10px;text-align:center;letter-spacing:.07em;white-space:nowrap;
+}
+.rank-rewards h3::before,.rank-rewards h3::after{
+  content:"";flex:1;min-width:12px;height:5px;
+  background:linear-gradient(90deg,transparent,#a18252 65%,#ffe2a5);
+  clip-path:polygon(0 50%,90% 40%,94% 0,100% 50%,94% 100%,90% 60%);
+}
+.rank-rewards h3::after{transform:scaleX(-1)}
+.rank-prizes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rank-prize{
+  --rank-prize-line:#9b8d78;--rank-prize-light:#cadbf3;--rank-prize-bg:#293e61;--rank-chest-x:0%;
+  min-width:0;padding:7px;border:3px double var(--rank-prize-line);border-radius:2px;
+  background:radial-gradient(ellipse at 25% 5%,var(--rank-prize-bg),#080e1c 64%),#080e1c;
+  box-shadow:inset 0 0 14px #0009,0 3px 11px #0007;
+}
+.rank-prize-weekly{--rank-prize-line:#b39362;--rank-prize-light:#f9deb0;--rank-prize-bg:#553a37;--rank-chest-x:100%}
+.rank-prize header{
+  display:grid;grid-template-columns:clamp(40px,14vw,72px) minmax(0,1fr);align-items:center;gap:5px;
+  padding-bottom:4px;border-bottom:1px solid var(--rank-prize-line);
+}
+.rank-prize-chest{
+  display:block;aspect-ratio:1;
+  background:url('../assets/ui/infinite-ranking-reward-chests.png') var(--rank-chest-x) center/200% 100% no-repeat;
+  filter:drop-shadow(0 2px 3px #050913);
+}
+#is-ranking-dialog .rank-prize h4{
+  margin:0;color:var(--rank-prize-light);font-size:clamp(12px,3.7vw,20px);letter-spacing:.035em;white-space:nowrap;
+}
+#is-ranking-dialog .rank-prize-cutoff{
+  display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:0 4px;
+  margin:6px 0 3px;font-size:11px;color:var(--rank-muted);
+}
+.rank-prize-cutoff time{color:var(--rank-prize-light);font-variant-numeric:tabular-nums}
+.is-rank-tiers{margin:0}
+.is-rank-tiers div,#is-ranking-dialog ul li{display:flex;justify-content:space-between;gap:5px;padding:4px 0;border-top:1px solid #504754}
 .is-rank-tiers dt,.is-rank-tiers dd{font-size:12px}
-.is-rank-tiers dd{margin:0;color:var(--rank-gold);font-weight:700}
+.is-rank-tiers dd{margin:0;color:var(--rank-gold);font-weight:700;font-variant-numeric:tabular-nums}
+#is-ranking-dialog .rank-prize-pending{margin:0;padding:8px 0;border-top:1px solid #504754;color:var(--rank-muted);font-size:12px}
 .rank-history{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;margin-bottom:7px}
 .rank-history nav button{white-space:nowrap}
 #is-ranking-dialog .rank-registration{padding:16px;display:grid;gap:8px;margin-top:-12px;position:relative;border-color:#b08b55;box-shadow:inset 0 0 21px #060b17}
