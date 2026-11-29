@@ -7,20 +7,17 @@
     '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
   })[char]);
   const format = new Intl.NumberFormat('ja-JP', {maximumFractionDigits:2});
-  const jobIcons = {
-    warrior:'⚔', martialArtist:'拳', mage:'✦', priest:'✚', magicKnight:'♫', guardian:'⛨',
-    dualBlade:'⚔', phantomThief:'◇', ronin:'刀', hunter:'弓', runeLancer:'槍', darkKnight:'✧', gladiator:'⚔'
-  };
+  const jobIconIds = ['warrior','martialArtist','mage','priest','magicKnight','guardian','dualBlade','phantomThief',
+    'ronin','hunter','runeLancer','darkKnight','gladiator'];
   const passiveLabels = {action:'アクティブ', passive:'パッシブ'};
-  const stats = {str:'力', vit:'体力', mag:'魔力', mnd:'精神', agi:'素早さ', dex:'器用さ', luk:'運', maxHp:'最大HP', maxMp:'最大MP'};
+  const stats = {maxHp:'最大HP', maxMp:'最大MP', attack:'攻撃力', defense:'防御力', magicDefense:'魔法防御',
+    str:'力', vit:'体力', mag:'魔力', mnd:'精神', agi:'素早さ', dex:'器用さ', luk:'運'};
+  const handLabels = {rightHand:'右手',leftHand:'左手'};
 
-  const badge = (mark, type = '') => '<span class="jb-icon ' + type + '" aria-hidden="true">' + esc(mark) + '</span>';
-  function abilityBadge(skill, type) {
-    if (!skill) return badge('+', type);
-    if (type === 'passive') return badge('✦', type);
-    if (skill.kind === 'support') return badge('✚', 'support');
-    if (skill.kind === 'physical' || skill.kind === 'weapon') return badge('⚔', 'physical');
-    return badge('✧', type);
+  function jobIcon(id) {
+    const index = jobIconIds.includes(id) ? jobIconIds.indexOf(id) : jobIconIds.length;
+    return '<span class="jb-icon" aria-hidden="true" style="--jb-icon-x:' + ((index % 4) * 100 / 3) +
+      '%;--jb-icon-y:' + (Math.floor(index / 4) * 100 / 3) + '%"></span>';
   }
 
   P.jobOverviewHtml = function (currentId) {
@@ -34,18 +31,24 @@
 
   function compareJobs(game, current, chosen) {
     if (chosen === current) return '';
-    const currentGrowth = game.jobStatBonuses(current), currentLegacy = game.activeJobBonuses(current);
-    const nextGrowth = game.jobStatBonuses(chosen), nextLegacy = game.activeJobBonuses(chosen);
+    const before = game.jobChangeStatsPreview(current), after = game.jobChangeStatsPreview(chosen);
+    if (!before || !after) return '';
+    const nameOf = id => data.items[id]?.name || data.weapons[id]?.name || 'なし';
+    const equipmentChanges = Object.entries(handLabels).filter(([slot]) => before.equipment[slot] !== after.equipment[slot])
+      .map(([slot, label]) => '<li>' + label + ' <span>' + esc(nameOf(before.equipment[slot])) + ' → ' +
+        esc(nameOf(after.equipment[slot])) + '</span></li>').join('');
     const changes = Object.entries(stats).map(([key, label]) => {
-      const before = (currentGrowth[key] || 0) + (currentLegacy[key] || 0);
-      const after = (nextGrowth[key] || 0) + (nextLegacy[key] || 0);
-      return {label, before, after, change:after - before};
-    }).filter(row => row.change).sort((a, b) => Math.abs(b.change) - Math.abs(a.change));
-    if (!changes.length) return '<p class="jb-note">ジョブによる能力補正は同じです。</p>';
-    return '<ul class="jb-comparison" aria-label="ジョブの能力補正の差">' +
-      changes.map(({label,before,after,change}) => '<li><span>' + label + '</span><span>' +
-        format.format(before) + ' → ' + format.format(after) + '</span><strong class="' +
-        (change > 0 ? 'up' : 'down') + '">' + (change > 0 ? '+' : '') + format.format(change) + '</strong></li>').join('') + '</ul>';
+      const from = before.stats[key] || 0, to = after.stats[key] || 0;
+      return {label, from, to, change:to - from};
+    }).filter(row => row.change);
+    const rows = changes.map(({label,from,to,change}) => '<li><span>' + label + '</span><span>' +
+      format.format(from) + '</span><span>' + format.format(to) + '</span><strong class="' +
+      (change > 0 ? 'up' : 'down') + '">' + (change > 0 ? '+' : '') + format.format(change) + '</strong></li>').join('');
+    return '<div class="jb-change-preview"><h3>ジョブ変更後のステータス</h3>' +
+      (rows ? '<ul class="jb-comparison" aria-label="装備を含む能力値の変化"><li class="jb-comparison-head" aria-hidden="true">' +
+        '<span>能力</span><span>現在</span><span>変更後</span><span>差</span></li>' + rows + '</ul>' :
+        '<p class="jb-note">現在と同じステータスです。</p>') +
+      (equipmentChanges ? '<ul class="jb-equipment-changes" aria-label="変更される装備">' + equipmentChanges + '</ul>' : '') + '</div>';
   }
 
   P.jobListHtml = function (_unlocked, currentId) {
@@ -57,7 +60,7 @@
       const weapon = job.weaponSubtype === 'katana' ? '刀' : (job.weaponTypes || []).map(type => this.weaponTypeName(type)).join('・');
       const signature = data.skills[job.signatureSkillId];
       return '<article class="jb-row' + (open ? ' is-open' : '') + '"><button type="button" class="jb-row-button" data-jb-job="' +
-        esc(id) + '" aria-expanded="' + open + '">' + badge(jobIcons[id] || '◆') + '<span class="jb-row-name"><strong>' +
+        esc(id) + '" aria-expanded="' + open + '">' + jobIcon(id) + '<span class="jb-row-name"><strong>' +
         esc(job.name) + '</strong><small>Lv.' + (progress?.level || 1) + '</small></span>' +
         (current ? '<span class="jb-tag">選択中</span>' : '') + '<span aria-hidden="true" class="jb-chevron">' +
         (open ? '⌃' : '›') + '</span></button>' +
@@ -91,7 +94,7 @@
     const {slots, selected} = loadout(this);
     const tiles = slots.map(slot => '<button type="button" class="jb-slot" data-jb-slot="' + slot.key +
       '" aria-pressed="' + (slot === selected) + '">' +
-      abilityBadge(slot.skill, slot.type) + '<span><small>' +
+      '<span><small>' +
       passiveLabels[slot.type] + ' ' + (slot.index + 1) + '</small><strong>' +
       esc(slot.skill?.name || '未装着') + '</strong></span></button>').join('');
     const source = skill => skill.source === 'character' ? 'character' : skill.jobId;
@@ -110,7 +113,7 @@
       const state = picked ? '装着中' : unavailable ? '別枠に装着中' : data.jobs[skill.jobId]?.name;
       const rank = selected.type === 'passive' ? this.passiveEnhancementRank(skill.id) : 0;
       return '<article class="jb-row' + (open ? ' is-open' : '') + '"><button type="button" class="jb-row-button" data-jb-ability="' +
-        esc(skill.id) + '" aria-expanded="' + open + '">' + abilityBadge(skill, selected.type) +
+        esc(skill.id) + '" aria-expanded="' + open + '">' +
         '<span class="jb-row-name"><strong>' + esc(skill.name) + '</strong><small>' + esc(state || passiveLabels[selected.type]) +
         '</small></span>' + (rank ? '<span class="jb-tag">強化 ' + rank + '</span>' : '') + '<span class="jb-chevron" aria-hidden="true">' +
         (open ? '⌃' : '›') + '</span></button>' + (open ? '<div class="jb-inline">' + (effect ? '<p>' + esc(effect) + '</p>' : '') +

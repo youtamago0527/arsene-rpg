@@ -4375,12 +4375,30 @@
       if (enemy?.dungeonId) { this.currentDungeonId = enemy.dungeonId; this.startBossEncounter(key, key); return; }
       this.startBossEncounter();
     }
+    applyJobToProfile(id) {
+      this.profile.currentJob = id;
+      if (id !== 'phantomThief') this.profile.lastNormalJob = id;
+      this.sanitizeLeftHandEquipment();
+      this.sanitizeRightHandEquipment();
+    }
+    jobChangeStatsPreview(id) {
+      if (!D.jobs[id] || !this.isJobUnlocked(id)) return null;
+      // Reuse the same equipment and stat rules without changing the active save or battle.
+      const preview = Object.assign(Object.create(Object.getPrototypeOf(this)), this, {profile:clone(this.profile)});
+      if (id !== preview.profile.currentJob) preview.applyJobToProfile(id);
+      const stats = preview.totalStats();
+      return {
+        stats:{...stats, ...preview.equipmentCombatComparison(preview.profile.equipment, stats)},
+        equipment:{...preview.profile.equipment}
+      };
+    }
+
     switchJobState(id, render = false) {
       if (!D.jobs[id] || id === this.profile.currentJob) return false;
       if (!this.isJobUnlocked(id)) return false;
-      const before = this.totalStats(), vitals = this.storedVitals(before); this.profile.currentJob = id;
-      if (id !== 'phantomThief') this.profile.lastNormalJob = id;
-      this.sanitizeLeftHandEquipment(); this.sanitizeRightHandEquipment(); const after = this.totalStats();
+      const before = this.totalStats(), vitals = this.storedVitals(before);
+      this.applyJobToProfile(id);
+      const after = this.totalStats();
       this.profile.currentVitals = { hp: Math.min(vitals.hp, after.maxHp), mp: Math.min(vitals.mp, after.maxMp) };
       if (this.player) { this.player.stats = after; this.player.hp = Math.min(this.player.hp, after.maxHp); this.player.mp = Math.min(this.player.mp, after.maxMp); }
       this.saveProfile();
@@ -5120,8 +5138,7 @@
       const all = [...combatRows, ...rows.map(([key, value]) => key === 'critBonus' ? `会心率 ${value >= 0 ? '+' : ''}${format(value * rate * 100)}%` : `${statLabels[key] || key.toUpperCase()} ${value >= 0 ? '+' : ''}${format(value * rate)}`), ...effectRows];
       return all.length ? all.join(' / ') + enchStr : '補正なし' + enchStr;
     }
-    equipmentCombatComparison(equipment = this.profile.equipment) {
-      const stats = this.totalStats(equipment);
+    equipmentCombatComparison(equipment = this.profile.equipment, stats = this.totalStats(equipment)) {
       const weaponType = D.weapons[equipment?.rightHand]?.weaponType || this.equippedWeaponType();
       return { attack: Math.round(this.attackPowerFor(weaponType, stats, equipment)), defense: Math.round(this.defensePowerFor('physical', stats, equipment)), magicDefense: Math.round(this.defensePowerFor('magical', stats, equipment)) };
     }
