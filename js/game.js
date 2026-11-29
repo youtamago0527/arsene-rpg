@@ -265,7 +265,7 @@
     }
 
     freshProfile() {
-      const p = D.player; return { version: 19, selectedCharacter: null, playerCharacter: null, prologueCompleted: false, openingWatched: false, level: p.level, exp: p.exp, gold: p.gold, baseStats: clone(p.baseStats), currentVitals: { hp: p.baseStats.maxHp, mp: p.baseStats.maxMp }, equipment: clone(p.equipment), inventory: clone(p.inventory), shopPurchases: {}, premium: { adSkipLicense: false, adSkipTickets: 0, auto3License: false, sweepLicense: false, otherworldTickets: 0 }, musicScores: {}, bossDefeated: { zenacad: false, myrthi: false, versicrell: false, seripes: false }, currentJob: 'mage', lastNormalJob: 'mage', otherWorldReturnJob: null, jobs: { gladiator: { level: 1, exp: 0 }, warrior: { level: 1, exp: 0 }, mage: { level: 1, exp: 0 }, martialArtist: { level: 1, exp: 0 }, priest: { level: 1, exp: 0 }, guardian: { level: 1, exp: 0 }, arcaneMaestro: { level: 1, exp: 0 }, dualBlade: { level: 1, exp: 0 } }, learnedJobSkills: [], learnedCharacterSkills: ['blueNote'], activeSkills: ['blueNote', 'quickSlash'], passiveSlots: [null, null], weaponEnchants: {}, armorEnchants: {}, bossRematchAt: {}, preferredWeaponType: null, unlockedJobs: ['mage'], initialJob: 'mage', jobGrowthGained: {}, phantomGrowthRecords: {}, jobRebirths: {}, jobMastered: [], growthFraction: {}, learnedPassives: [], passiveEnhancements: {}, passiveEnhancedAtRebirth: {}, equippedPassives: [null], ptActionSlots: [null, null], ptPassiveSlots: [null, null], weaponMastery: { sword: { level: 1, exp: 0 }, staff: { level: 1, exp: 0 }, martial: { level: 1, exp: 0 }, shield: { level: 1, exp: 0 } }, learnedWeaponSkills: [], seenEnemies: [], equipmentArchive: [], lockedEquipment: [], collectionRewards: {}, playtest: { startedAt: Date.now(), playMs: 0, battles: 0, weaponUse: { sword: 0, staff: 0, martial: 0, instrument: 0, shield: 0 }, sparkLog: [], hpGrowthCount: 0, hpGrowthTotal: 0, mpGrowthCount: 0, mpGrowthTotal: 0 }, kazuSeenOnce: [], flags: { noelFirstEncounterCleared: false, preNoelBattleWins: 0, postNoelBattleWins: 0, zenakadoDefeated: false, zenakadoScoreClaimed: false, ramenBuffActive: false, taiwanMazesobaUnlocked: false, taiwanMazesobaNew: false, foodSecretMenuUnlocked: false, normalBattleWins: 0, temporaryBossCompleted: false, openingWatched: false, prologueCompleted: false, dungeon2BattleWins: 0, dungeon2NewSeen: false, floorWins: {}, dungeon3BattleWins: 0, dungeon3NewSeen: false, guardianUnlocked: false, shieldUnlocked: false, lastBattleResult: null, consecutiveDefeats: 0, owRestoreJobPending: false }, discoveredMaterials: [], unlockedRecipes: [], newlyUnlockedRecipes: [] };
+      const p = D.player; return { version: 19, selectedCharacter: null, playerCharacter: null, prologueCompleted: false, openingWatched: false, level: p.level, exp: p.exp, gold: p.gold, baseStats: clone(p.baseStats), currentVitals: { hp: p.baseStats.maxHp, mp: p.baseStats.maxMp }, equipment: clone(p.equipment), inventory: clone(p.inventory), shopPurchases: {}, premium: { adSkipLicense: false, adSkipTickets: 0, auto3License: false, sweepLicense: false, otherworldTickets: 0 }, musicScores: {}, bossDefeated: { zenacad: false, myrthi: false, versicrell: false, seripes: false }, currentJob: 'mage', lastNormalJob: 'mage', otherWorldReturnJob: null, jobs: { spiritMonk: { level: 1, exp: 0 }, sage: { level: 1, exp: 0 }, gladiator: { level: 1, exp: 0 }, warrior: { level: 1, exp: 0 }, mage: { level: 1, exp: 0 }, martialArtist: { level: 1, exp: 0 }, priest: { level: 1, exp: 0 }, guardian: { level: 1, exp: 0 }, arcaneMaestro: { level: 1, exp: 0 }, dualBlade: { level: 1, exp: 0 } }, learnedJobSkills: [], learnedCharacterSkills: ['blueNote'], activeSkills: ['blueNote', 'quickSlash'], passiveSlots: [null, null], weaponEnchants: {}, armorEnchants: {}, bossRematchAt: {}, preferredWeaponType: null, unlockedJobs: ['mage'], initialJob: 'mage', jobGrowthGained: {}, phantomGrowthRecords: {}, jobRebirths: {}, jobMastered: [], growthFraction: {}, learnedPassives: [], passiveEnhancements: {}, passiveEnhancedAtRebirth: {}, equippedPassives: [null], ptActionSlots: [null, null], ptPassiveSlots: [null, null], weaponMastery: { sword: { level: 1, exp: 0 }, staff: { level: 1, exp: 0 }, martial: { level: 1, exp: 0 }, shield: { level: 1, exp: 0 } }, learnedWeaponSkills: [], seenEnemies: [], equipmentArchive: [], lockedEquipment: [], collectionRewards: {}, playtest: { startedAt: Date.now(), playMs: 0, battles: 0, weaponUse: { sword: 0, staff: 0, martial: 0, instrument: 0, shield: 0 }, sparkLog: [], hpGrowthCount: 0, hpGrowthTotal: 0, mpGrowthCount: 0, mpGrowthTotal: 0 }, kazuSeenOnce: [], flags: { noelFirstEncounterCleared: false, preNoelBattleWins: 0, postNoelBattleWins: 0, zenakadoDefeated: false, zenakadoScoreClaimed: false, ramenBuffActive: false, taiwanMazesobaUnlocked: false, taiwanMazesobaNew: false, foodSecretMenuUnlocked: false, normalBattleWins: 0, temporaryBossCompleted: false, openingWatched: false, prologueCompleted: false, dungeon2BattleWins: 0, dungeon2NewSeen: false, floorWins: {}, dungeon3BattleWins: 0, dungeon3NewSeen: false, guardianUnlocked: false, shieldUnlocked: false, lastBattleResult: null, consecutiveDefeats: 0, owRestoreJobPending: false }, discoveredMaterials: [], unlockedRecipes: [], newlyUnlockedRecipes: [] };
     }
     loadProfile() {
       try {
@@ -521,7 +521,7 @@
         // 旧Lv/EXP/習得技はそのまま保持し、破壊的な再計算は行わない。
         profile.version = 19;
         this.restoreGladiatorProgress(profile);
-        this.checkGladiatorUnlock(profile);
+        this.checkCompositeJobUnlocks(profile);
         return profile;
       } catch { return this.freshProfile(); }
     }
@@ -671,7 +671,7 @@
     // ══ ジョブ解放 / パッシブ ══════════════════════════════════
     isPlayerContentVisible(def) { return !!def && !def.devOnly && !def.futureOnly; }
     restoreGladiatorProgress(profile) {
-      const parents = D.jobs.gladiator.parentJobs;
+      const parents = [...new Set(Object.values(D.jobs).flatMap(job => job.parentJobs || []))];
       const retained = profile.parentRebirthStats ||= {};
       for (const id of parents) {
         if (retained[id] || !profile.jobRebirths[id]) continue;
@@ -692,8 +692,8 @@
       }
       if (profile.unlockedJobs.includes('gladiator')) {
         // An unlock from the preceding build proves both parents already reached Lv40.
-        profile.gladiatorRequirements = { warrior: true, martialArtist: true };
-        if (!parents.every(id => profile.jobRebirths[id] >= D.jobs.gladiator.unlockCondition.rebirthsPerParent)) {
+        profile.gladiatorRequirements = { ...profile.gladiatorRequirements, warrior: true, martialArtist: true };
+        if (!D.jobs.gladiator.parentJobs.every(id => profile.jobRebirths[id] >= D.jobs.gladiator.unlockCondition.rebirthsPerParent)) {
           profile.unlockedJobs = profile.unlockedJobs.filter(id => id !== 'gladiator');
           for (const key of ['currentJob', 'lastNormalJob', 'otherWorldReturnJob']) {
             if (profile[key] === 'gladiator') profile[key] = profile.initialJob || 'warrior';
@@ -701,16 +701,26 @@
         }
       }
     }
-    checkGladiatorUnlock(profile = this.profile) {
-      const requirements = D.jobs.gladiator.unlockCondition.jobLevels;
+    checkCompositeJobUnlocks(profile = this.profile) {
+      // Keep the existing save key so previous Lv40 milestones survive rebirth.
       const reached = profile.gladiatorRequirements ||= {};
-      for (const [id, level] of Object.entries(requirements)) {
-        if (profile.jobs[id]?.level >= level) reached[id] = true;
+      const unlocked = [];
+      for (const job of Object.values(D.jobs)) {
+        if (!job.parentJobs) continue;
+        const condition = job.unlockCondition;
+        for (const [id, level] of Object.entries(condition.jobLevels)) {
+          if (profile.jobs[id]?.level >= level) reached[id] = true;
+        }
+        if (profile.unlockedJobs.includes(job.id)) continue;
+        if (!job.parentJobs.every(id => reached[id] && (profile.jobRebirths?.[id] || 0) >= condition.rebirthsPerParent)) continue;
+        profile.unlockedJobs.push(job.id);
+        profile.jobs[job.id] ||= { level: 1, exp: 0 };
+        unlocked.push(job.id);
       }
-      if (profile.unlockedJobs.includes('gladiator') || !Object.keys(requirements).every(id => reached[id] && (profile.jobRebirths?.[id] || 0) >= D.jobs.gladiator.unlockCondition.rebirthsPerParent)) return false;
-      profile.unlockedJobs.push('gladiator');
-      profile.jobs.gladiator ||= { level: 1, exp: 0 };
-      return true;
+      return unlocked;
+    }
+    checkGladiatorUnlock(profile = this.profile) {
+      return this.checkCompositeJobUnlocks(profile).includes('gladiator');
     }
     renderJobDiscovery(name) {
       const menu = document.getElementById('menu-screen');
@@ -807,9 +817,9 @@
     // 通常ジョブ=他職パッシブ1枠 / PHANTOM THIEF=2枠
     equippedPassiveKey() {
       if (this.isPhantomThief()) return 'ptPassiveSlots';
-      return this.profile.currentJob === 'gladiator' ? 'gladiatorPassiveSlots' : 'equippedPassives';
+      return D.jobs[this.profile.currentJob]?.parentJobs ? this.profile.currentJob + 'PassiveSlots' : 'equippedPassives';
     }
-    passiveSlotCount() { if (this.profile.currentJob === 'gladiator') return 2; const c = this.gb().passiveSlotCount || {}; return this.isPhantomThief() ? (c.phantomThief ?? 2) : (c.normal ?? 1); }
+    passiveSlotCount() { if (D.jobs[this.profile.currentJob]?.parentJobs) return 2; const c = this.gb().passiveSlotCount || {}; return this.isPhantomThief() ? (c.phantomThief ?? 2) : (c.normal ?? 1); }
     actionSlotCount() { const c = this.gb().actionSlotCount || {}; return this.isPhantomThief() ? (c.phantomThief ?? 2) : (c.normal ?? 0); }
     learnedPassiveIds() { return this.profile.learnedPassives ||= []; }
     // ══ 装備の戦闘能力（攻撃力/防御力/魔法攻撃力/魔法防御力）════
@@ -1168,7 +1178,7 @@
       const key = this.equippedPassiveKey();
       const max = this.passiveSlotCount();
       if (!Number.isInteger(idx) || idx < 0 || idx >= max) return;
-      if (key === 'gladiatorPassiveSlots' && skillId && !this.selectablePassives().some(skill => skill.id === skillId)) return;
+      if (D.jobs[this.profile.currentJob]?.parentJobs && skillId && !this.selectablePassives().some(skill => skill.id === skillId)) return;
       this.profile[key] ||= new Array(max).fill(null);
       while (this.profile[key].length < max) this.profile[key].push(null);
       if (skillId) this.profile[key] = this.profile[key].map(v => v === skillId ? null : v);
@@ -1324,7 +1334,7 @@
     // 習得済みスキル・パッシブ・武器学・MASTER履歴は保持する。
     doRebirth(jobId) {
       const check = this.canRebirth(jobId); if (!check.ok) return check;
-      this.checkGladiatorUnlock();
+      this.checkCompositeJobUnlocks();
       this.profile.inventory.rebirthArcana = Math.max(0, this.arcanaCount() - 1);
       this.markJobMastered(jobId);
       // 転生で通常JOBの保持能力を20%へ圧縮する前に、PHANTOM THIEFが盗んだ最高値を保存する。
@@ -1345,7 +1355,7 @@
       for (const [key, value] of Object.entries(growth)) growth[key] = key === 'critBonus'
         ? Number((Number(value || 0) * retention).toFixed(4))
         : Math.floor(Number(value || 0) * retention);
-      if (D.jobs.gladiator.parentJobs.includes(jobId)) {
+      if (Object.values(D.jobs).some(job => job.parentJobs?.includes(jobId))) {
         this.profile.parentRebirthStats ||= {};
         this.profile.parentRebirthStats[jobId] = { ...growth };
       }
@@ -1353,7 +1363,7 @@
       this.profile.jobs[jobId] = { level: 1, exp: 0 };
       this.profile.jobRebirths ||= {};
       this.profile.jobRebirths[jobId] = this.rebirthCount(jobId) + 1;
-      const gladiatorUnlocked = this.checkGladiatorUnlock();
+      const gladiatorUnlocked = this.checkCompositeJobUnlocks().includes('gladiator');
       // Lv1習得PASSIVEは、転生直後のLv1到達時点で強化される。
       const reinforcedPassives = this.reinforceJobPassives(jobId, 1);
       this.saveProfile(); this.audio.sfx('confirm'); this.renderMenuSummary(); this.renderMenuPanel('job');
@@ -1424,7 +1434,7 @@
     // ══ HELP / 遊び方 ══════════════════════════════════════════
     // 文章は js/help_data.js（window.ARSENE_HELP）側で管理する。
     helpUnlocked(key) {
-      if (key === 'gladiator') return this.isJobUnlocked('gladiator');
+      if (D.jobs[key]?.parentJobs) return this.isJobUnlocked(key);
       const f = this.profile.flags || {};
       if (key === 'workshop') return !!f.noelFirstEncounterCleared;
       if (key === 'magicKnight') return this.isJobUnlocked('magicKnight');
@@ -1722,8 +1732,11 @@
     }    resonanceMultiplier(value = this.player?.resonance || 0) { return (D.guardianBalance?.resonanceTiers || []).find(t => value >= t.min)?.multiplier || 0; }
     jobLearnedActiveSkills(jobId) {
       const sources = D.jobs[jobId]?.parentJobs;
-      if (sources) return [...new Map(sources.flatMap(id => this.jobLearnedActiveSkills(id)).map(skill => [skill.id, skill])).values()];
-      const job = D.jobs[jobId]; if (!this.isPlayerContentVisible(job)) return []; const list = Object.entries(job.skillUnlocks || {}).filter(([lv, id]) => this.jobAbilityLearned(jobId, id, lv)).map(([, id]) => D.skills[id]).filter(s => this.isPlayerContentVisible(s) && s.type !== 'PASSIVE'); const sig = D.skills[job.signatureSkillId]; if (this.isPlayerContentVisible(sig) && sig.type !== 'PASSIVE' && this.jobAbilityLearned(jobId, sig.id, sig.unlockJobLevel || 1) && !list.some(s => s.id === sig.id)) list.unshift(sig); return list; }
+      const job = D.jobs[jobId]; if (!this.isPlayerContentVisible(job)) return []; const list = Object.entries(job.skillUnlocks || {}).filter(([lv, id]) => this.jobAbilityLearned(jobId, id, lv)).map(([, id]) => D.skills[id]).filter(s => this.isPlayerContentVisible(s) && s.type !== 'PASSIVE'); const sig = D.skills[job.signatureSkillId]; if (this.isPlayerContentVisible(sig) && sig.type !== 'PASSIVE' && this.jobAbilityLearned(jobId, sig.id, sig.unlockJobLevel || 1) && !list.some(s => s.id === sig.id)) list.unshift(sig);
+      if (!sources) return list;
+      const inherited = sources.flatMap(id => this.jobLearnedActiveSkills(id));
+      return [...new Map([...list, ...inherited].map(skill => [skill.id, skill])).values()];
+    }
     masteredActions() { return (this.profile.jobMastered || []).map(id => D.skills[D.jobs[id]?.signatureSkillId]).filter(s => this.isPlayerContentVisible(s) && s.type !== 'PASSIVE'); }
     setPhantomAction(idx, skillId) { const max = this.actionSlotCount(); this.profile.ptActionSlots ||= new Array(max).fill(null); while (this.profile.ptActionSlots.length < max) this.profile.ptActionSlots.push(null); if (skillId) this.profile.ptActionSlots = this.profile.ptActionSlots.map(v => v === skillId ? null : v); this.profile.ptActionSlots[idx] = skillId || null; this.saveProfile(); this.audio.sfx('confirm'); if (this.jobUI) this.jobUI.modal = null; this.renderMenuPanel('job'); }
     skillEquipmentReady(skill) { if (skill?.weaponIndependent) return true; if (skill?.requiresBareFists && !this.usesBareFists()) return false; const required = skill?.requiresWeaponSubtype; return !required || this.equippedWeapon()?.weaponSubtype === required; }
@@ -1808,7 +1821,7 @@
     // 武道家が素手のときは拳を握る（JOB特性《無手の型》）。他JOBは従来どおり杖にフォールバック。
     isBareHanded(hand = 'rightHand') { return !D.weapons[this.profile.equipment?.[hand]]; }
     canUseBareFists(jobId = this.profile.currentJob, equipment = this.profile?.equipment) {
-      if (jobId === 'gladiator') return true;
+      if (D.jobs[jobId]?.parentJobs?.includes('martialArtist')) return true;
       if (this.jobHasTrait('bareFists', jobId)) return true;
       return jobId === 'phantomThief' && (this.profile?.preferredWeaponType === 'martial' || D.weapons?.[equipment?.rightHand]?.weaponType === 'martial');
     }
@@ -3088,6 +3101,7 @@
         this.comboDanceHit();
         tEl.classList.add('hit');
         const d = this.damageFor(hitSkill, target, outcome); total += d.value; if (d.critical) criticals++;
+        this.primeEchoHealing(skill, d.value);
         this.refundMpFromSpell(d.value, skill); // 魔導士《魔力還流》
         perHit[target.uid] = (perHit[target.uid] || 0) + d.value;
         if (target.infiniteHp) target.debugDamageTaken = (target.debugDamageTaken || 0) + d.value;
@@ -3098,6 +3112,7 @@
         this.floating(tEl, d.value, d.critical ? 'critical' : d.weak ? 'weak' : 'damage'); if (d.weak && !d.critical) this.floating(tEl, 'WEAK!', 'weak-label'); this.attackImpactFx ? this.attackImpactFx(skill, tEl, d.critical) : this.audio.sfx(d.critical ? 'critical' : 'enemyHit'); this.updateHUD();
         await this.battleSleep(hits > 1 ? 190 : 420); tEl.classList.remove('hit');
       } if (misses && !total) { this.setLog(`${target.name}${target.label}に攻撃を外した！`); ren.classList.remove('attacking','casting'); if (extremeDance) this.player.comboDance = 0; return { anyHit: false }; }
+      if (total > 0) this.applyHealingFist(skill);
       const hitNames = Object.keys(perHit).map(uid => { const e = this.enemies.find(x => x.uid === uid); return e ? `${e.name}${e.label}` : ''; }).filter(Boolean); const targetLabel = skill.randomTarget && hitNames.length > 1 ? hitNames.join('・') : `${target.name}${target.label}`; this.setLog(`${criticals ? `CRITICAL ×${criticals}! ` : ''}${targetLabel}に${total}ダメージ！${hits > 1 ? `（${hits}HIT）` : ''}`); if (skill.kind === 'physical' || skill.kind === 'weapon') { delete this.player.buffs.atkCharge; delete this.player.buffs.magicCharge; } if (skill.kind === 'magical' || skill.damageType === 'magical') delete this.player.buffs.magFocus; ren.classList.remove('attacking', 'casting');
       this.applySkillDebuff(skill, target);
       if (skill.effect?.type === 'selfStrStackAfterHit' && total > 0 && this.player.martialStrStackTurn !== this.turn) {
@@ -3135,7 +3150,7 @@
       }
       if (effect.type === 'hpRecover') {
         const baseHeal = effect.baseHeal ?? effect.base ?? 0, spiritScaling = effect.spiritScaling ?? effect.mndScale ?? 0;
-        const amount = Math.max(1, Math.round((baseHeal + this.player.stats.mnd * spiritScaling + this.player.stats.maxHp * (effect.maxHpRate || 0)) * (1 + this.passiveEffectRate('healUp') + this.equipmentEffectRate('healingPowerPercent')) * this.traitHealMult())), gained = Math.min(this.receivedHealAmount(amount), this.player.stats.maxHp - this.player.hp);
+        const amount = Math.max(1, Math.round((baseHeal + this.player.stats.mnd * spiritScaling + this.player.stats.maxHp * (effect.maxHpRate || 0)) * (1 + this.passiveEffectRate('healUp') + this.equipmentEffectRate('healingPowerPercent')) * this.traitHealMult() * this.consumeEchoHealing())), gained = Math.min(this.receivedHealAmount(amount), this.player.stats.maxHp - this.player.hp);
         this.player.hp += gained; this.audio.sfx('heal'); this.floating(ren, `+${gained}`, 'heal'); this.setLog(`ヒールでHPが${gained}回復！`);
       }
       if (effect.type === 'regenerate') {
@@ -3198,6 +3213,25 @@
     // ══ 魔力還流 ═════════════════════════════════════════════
     // 魔導士のJOB特性。通常攻撃で与えたダメージの一定割合をMPとして取り戻す。
     // 通常攻撃だけが kind==='weapon'。武器技（閃き）は physical/magical なので乗らない。
+    applyHealingFist(skill) {
+      const rate = this.jobTraitRate('healingFist');
+      if (!rate || !(skill.id === 'lotusPalm' || (skill.kind === 'weapon' && this.equippedWeaponType() === 'martial'))) return;
+      const maxHp = this.player.stats.maxHp;
+      const amount = Math.min(maxHp - this.player.hp, this.receivedHealAmount(Math.max(1, Math.floor(maxHp * rate))));
+      if (amount <= 0) return;
+      this.player.hp += amount;
+      this.floating($('#ren'), '+' + amount, 'heal');
+    }
+    primeEchoHealing(skill, damage) {
+      if (skill.kind !== 'magical' || damage <= 0 || this.player.buffs.echoHealing || !this.jobTraitRate('echoHealing')) return;
+      this.player.buffs.echoHealing = true;
+      this.floating($('#ren'), '術の余韻', 'heal');
+    }
+    consumeEchoHealing() {
+      if (!this.player.buffs.echoHealing) return 1;
+      delete this.player.buffs.echoHealing;
+      return 1 + this.jobTraitRate('echoHealing');
+    }
     refundMpFromSpell(damage, skill) {
       const rate = this.jobTraitRate('spellDrainMp'); if (!rate || !damage) return;
       if (skill?.kind !== 'weapon') return;
@@ -3389,6 +3423,7 @@
         this.comboDanceHit();
         el.classList.add('hit');
         const d = this.damageFor(skill, target, outcome); if (target.infiniteHp) target.debugDamageTaken = (target.debugDamageTaken || 0) + d.value; target.hp = target.infiniteHp ? target.stats.maxHp : target.cannotDefeat ? Math.max(1, target.hp - d.value) : Math.max(0, target.hp - d.value);
+        this.primeEchoHealing(skill, d.value);
         this.refundMpFromSpell(d.value, skill); // 魔導士《魔力還流》
         this.recordSeripesHit(target, skill, d.value);
         this.floating(el, d.value, d.critical ? 'critical' : 'damage'); if (d.weak && !d.critical) this.floating(el, 'WEAK!', 'weak-label'); this.attackImpactFx ? this.attackImpactFx(skill, el, d.critical) : this.audio.sfx(d.critical ? 'critical' : 'enemyHit'); this.updateHUD();
@@ -3782,7 +3817,7 @@
       while (progress.level < cap) { const need = this.jobExpNeeded(progress.level); if (!need || progress.exp < need) break; progress.exp -= need; progress.level++; }
       if (progress.level >= cap) { progress.exp = 0; progress.expCarry = 0; this.markJobMastered(jobId); }
       const gainedLevels = progress.level - from;
-      const gladiatorUnlocked = gainedLevels > 0 && this.checkGladiatorUnlock();
+      const gladiatorUnlocked = gainedLevels > 0 && this.checkCompositeJobUnlocks().includes('gladiator');
       // Lv21〜40（限界突破帯）で得た分だけ成長量を2倍にする。1回のEXP付与で20を跨いだ場合も
       // 跨いだ範囲だけ正しく2倍になるよう、通常帯と突破帯の到達レベル数を分けて数える。
       const normalLevels = Math.max(0, Math.min(progress.level, 20) - from);
@@ -4192,8 +4227,9 @@
     }
     jobListHtml(unlocked, currentId) {
       // 未解放JOBはLOCKEDカードも出さず、解放された瞬間に初めて一覧へ追加する。
-      // 上位JOBという区分は廃止。解放済みのJOBはすべて同じ並びに出す。
+      // 複合JOBは、解放済みのものだけを専用欄に表示する。
       const base = [...(D.startingJobIds || []), 'magicKnight', 'guardian', 'dualBlade'].filter(id => this.isJobUnlocked(id));
+      const composites = this.unlockedJobIds().filter(id => D.jobs[id]?.parentJobs);
       const special = ['phantomThief'].filter(id => this.isJobUnlocked(id));
       // 解放判定は profile.unlockedJobs が唯一の情報源。初期ジョブを固定しない。
       const card = id => { const j = D.jobs[id]; if (!j) return ''; const p = this.profile.jobs[id] || { level: 1 }, avail = this.isJobUnlocked(id), isCur = id === currentId; return `<button class="jcard${isCur ? ' cur' : ''}${avail ? '' : ' locked'}" data-job-detail="${id}"><div class="jcard-name">${j.name}</div><div class="jcard-lv">${avail ? `Lv.${p.level}` : 'LOCKED'}</div></button>`; };
@@ -4201,7 +4237,7 @@
       const d1Name = this.getDungeon('dungeon1')?.name || 'ダンジョン1';
       const notice = this.isJobUnlocked('magicKnight') ? '' : `<p class="job-lock-notice">《${d1Name}》をクリアして《魔奏士の証》を入手すると、残りの基本JOBと魔奏士が解放されます。</p>`;
       const specialSec = special.length ? `<section class="jsec"><h4>特殊JOB</h4><div class="jgrid">${special.map(card).join('')}</div></section>` : '';
-      return `${notice}<section class="jsec"><h4>基本JOB</h4><div class="jgrid">${base.map(card).join('')}</div></section>${this.isJobUnlocked('gladiator') ? '<section class="jsec"><h4>上級JOB</h4><div class="jgrid">' + card('gladiator') + '</div></section>' : ''}${specialSec}`;
+      return `${notice}<section class="jsec"><h4>基本JOB</h4><div class="jgrid">${base.map(card).join('')}</div></section>${composites.length ? '<section class="jsec"><h4>複合JOB</h4><div class="jgrid">' + composites.map(card).join('') + '</div></section>' : ''}${specialSec}`;
     }
     jobDetailHtml(jobId, unlocked, currentId) {
       const j = D.jobs[jobId], p = this.profile.jobs[jobId] || { level: 1, exp: 0 }, avail = this.isJobUnlocked(jobId), isCur = jobId === currentId, need = this.jobExpNeeded(p.level), bar = need ? Math.round(100 * p.exp / need) : 100;
@@ -4273,9 +4309,9 @@
       const equipRows = Array.from({ length: slotCount }, (_, i) => { const s = slots[i] ? D.skills[slots[i]] : null; return `<button class="ab-row ab-btn" data-open-modal="passive${i}"><div class="ab-lbl"><small>EQUIP PASSIVE ${slotCount > 1 ? i + 1 : ''}</small><span>他JOBで習得したパッシブ</span></div><div class="ab-val${s ? ' filled' : ''}"><div>${s ? `<b>${s.name}</b><small>${this.passiveCurrentText(s)}</small>` : '<b>────</b><small>未設定</small>'}</div><em>▶</em></div></button>`; }).join('');
       // ACTION ABILITY：PHANTOM THIEF専用。通常ジョブでは非表示だがロジックは保持。
       const actionCount = this.actionSlotCount();
-      if (currentId === 'gladiator') {
+      if (job?.parentJobs) {
         const skills = this.inheritedSkillRows(currentId);
-        return `<div class="abset"><div class="abset-block"><h4 class="abset-h">戦士・武道家の習得技</h4>${skills}</div><div class="abset-block"><h4 class="abset-h">装備パッシブ <span>2枠</span></h4>${equipRows}</div></div>`;
+        return `<div class="abset"><div class="abset-block"><h4 class="abset-h">${job.parentJobs.map(id => D.jobs[id].name).join('・')}と専用技</h4>${skills}</div><div class="abset-block"><h4 class="abset-h">装備パッシブ <span>2枠</span></h4>${equipRows}</div></div>`;
       }
       const actionHtml = actionCount ? `<div class="abset-block"><h4 class="abset-h">ACTION ABILITY <span>PHANTOM THIEF</span></h4>${Array.from({ length: actionCount }, (_, i) => { const id = (this.profile.ptActionSlots || [])[i], s = id ? D.skills[id] : null; return `<button class="ab-row ab-btn" data-open-modal="ptAction${i}"><div class="ab-lbl"><small>ACTION ${i + 1}</small><span>MASTERしたJOBの固有スキル</span></div><div class="ab-val${s ? ' filled' : ''}"><div>${s ? `<b>${s.name}</b><small>${s.effectText || ''}</small>` : '<b>────</b><small>未設定</small>'}</div><em>▶</em></div></button>`; }).join('')}</div>` : '';
       return `<div class="abset">${sigHtml}<div class="abset-block"><h4 class="abset-h">JOB PASSIVE <span>Lv.${levels.join(' / Lv.')} で習得</span></h4><div class="per-list">${jobPassiveRows}</div></div>${actionHtml}<div class="abset-block"><h4 class="abset-h">EQUIP PASSIVE <span>${slotCount}枠</span></h4>${equipRows}</div></div>`;

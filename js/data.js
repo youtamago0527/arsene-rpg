@@ -203,6 +203,8 @@ window.ARSENE_DATA = {
     // ── ジョブLvアップ時の基礎ステータス成長（1Lvごと）───────
     // 初期4職は合計6/Lv（Lv1→20で114ポイント）で統一。偏りでジョブ個性を作る。
     jobGrowthPerLevel: {
+      spiritMonk: { str: 2, agi: 2, mnd: 2 },
+      sage: { mag: 2, mnd: 2, maxMp: 2 },
       gladiator: { str: 2, vit: 2, agi: 2 },
       // どのJOBも合計6/Lvで揃える（Lv1→20で114ポイント）。
       // 器用さを伸ばすのは魔奏士だけ。楽器のダメージと命中に直結する。
@@ -358,6 +360,20 @@ window.ARSENE_DATA = {
     { level: 5, skillId: 'meditation' }
   ],
   jobs: {
+    spiritMonk: {
+      id: 'spiritMonk', name: '拳聖', nameEn: 'SACRED FIST',
+      description: '武道家と僧侶の道を修めた拳士。拳を当てて自分を癒やし、前線に立ち続ける。',
+      parentJobs: ['martialArtist', 'priest'], unlockCondition: { jobLevels: { martialArtist: 40, priest: 40 }, rebirthsPerParent: 2 },
+      growthStats: ['str', 'agi', 'mnd'], skillUnlocks: { 1: 'lotusPalm' }, passiveUnlocks: {},
+      traits: { healingFist: { name: '活脈', rate: .02, rebirthStep: 0, text: '素手・体術の通常攻撃か蓮華掌が命中すると最大HPの2%回復（1行動1回）' } }
+    },
+    sage: {
+      id: 'sage', name: '賢者', nameEn: 'SAGE',
+      description: '魔導士と僧侶の術を修めた使い手。攻撃魔法の余韻を次の回復に生かす。',
+      parentJobs: ['mage', 'priest'], unlockCondition: { jobLevels: { mage: 40, priest: 40 }, rebirthsPerParent: 2 },
+      growthStats: ['mag', 'mnd', 'maxMp'], skillUnlocks: { 1: 'astralHalo' }, passiveUnlocks: {},
+      traits: { echoHealing: { name: '術の余韻', rate: .30, rebirthStep: 0, text: '攻撃魔法でダメージを与えると次の直接HP回復魔法が30%強化（重複なし・戦闘中のみ）' } }
+    },
     gladiator: {
       id: 'gladiator', name: '剣闘士', nameEn: 'GLADIATOR',
       description: '戦士・武道家それぞれでLv40に到達し、2回以上転生すると解放。両職の技を使い、習得したパッシブを2つ選べる。',
@@ -1089,6 +1105,8 @@ window.ARSENE_DATA = {
     blueNote: { id: 'blueNote', name: 'ブルーノート', nameEn: 'BLUE NOTE', source: 'character', unlockLevel: 1, type: 'ACTIVE', kind: 'hybrid', target: 'single', mp: 5, power: 1, strScale: 1.7, magScale: 1.7, agiScale: 0, powerText: '攻撃力×1.7＋魔力×1.7', effectText: '物理攻撃力と魔力の双方を参照', description: '青い魔力を武器へ纏わせて敵を攻撃する。物理攻撃力と魔力の双方を参照してダメージを与える。' },
     blueEcho: { id: 'blueEcho', name: '蒼の残響', nameEn: 'BLUE ECHO', source: 'character', unlockLevel: 3, type: 'PASSIVE', kind: 'passive', target: 'self', mp: 0, powerText: '－', effectText: 'ターン開始時20%で魔力 +10%／2ターン。重複せず残り時間を更新', description: '戦いの中で魔力の波長を捉え、自らの魔力を高める。' },
     meditation: { id: 'meditation', name: '精神集中', nameEn: 'MEDITATION', source: 'character', unlockLevel: 5, type: 'ACTIVE', kind: 'support', target: 'self', mp: 0, cooldown: 3, powerText: '次の魔法攻撃 ×2.5', effect: { type: 'selfMagCharge', rate: 1.5 }, effectText: '次に使う魔法攻撃の威力+150%／クールタイム3ターン', description: '呼吸を整え、魔力を一点へ収束させる。次に使用する魔法攻撃の威力を2.5倍にする。' },
+    lotusPalm: { id: 'lotusPalm', name: '蓮華掌', nameEn: 'LOTUS PALM', source: 'job', jobId: 'spiritMonk', unlockJobLevel: 1, type: 'ACTIVE', kind: 'physical', damageType: 'physical', weaponType: 'martial', target: 'single', mp: 6, power: 1.6, powerText: '体術威力×1.6', effectText: '敵単体に掌打。命中で《活脈》が発動。', description: '呼吸を整え、掌底の一撃とともに気を巡らせる。' },
+    astralHalo: { id: 'astralHalo', name: '星環の光', nameEn: 'ASTRAL HALO', source: 'job', jobId: 'sage', unlockJobLevel: 1, type: 'ACTIVE', kind: 'magical', damageType: 'magical', weaponType: 'staff', target: 'all', mp: 14, power: 1.25, powerText: '魔法威力×1.25／全体', effectText: '敵全体を攻撃。命中で《術の余韻》が宿る。', description: '星を結ぶ光の環を描き、敵陣を包む。' },
     powerCharge: { id: 'powerCharge', name: 'ちからため', nameEn: 'POWER CHARGE', source: 'job', jobId: 'warrior', unlockJobLevel: 1, type: 'ACTIVE', kind: 'support', target: 'self', mp: 0, cooldown: 3, powerText: '次の物理攻撃 ×3.5', effect: { type: 'selfAtkCharge', rate: 2.5 }, effectText: '次に使う物理攻撃の威力+250%／クールタイム3ターン', description: '全身に力を溜める。次に使用する物理攻撃の威力を大きく高める。' },
     // ── 武道家固有技＋体術武器学 ───────────────────────────
     // ばくれつけんだけは装備不問のJOB固有技。震撃以降は体術武器学で習得する。
