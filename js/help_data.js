@@ -208,7 +208,8 @@ window.ARSENE_HELP = [
     id: 'levelCap', title: 'JOBレベル上限', titleEn: 'LEVEL CAP', lockedBy: 'levelCap',
     body: [
       '現在のJOBレベル上限はLv.{jobLevelCap}です。',
-      'Lv21以降は成長量が2倍です。転生はLv20以上でいつでも選べます。'
+      'Lv21以降は成長量が2倍です。転生はLv20以上でいつでも選べます。',
+      '基本・派生の対象ジョブはLv30でパッシブを1つ習得します。習得後は転生しても保持し、パッシブ枠でも使えます。Lv30パッシブの効果量は固定です。'
     ]
   }
 ];
