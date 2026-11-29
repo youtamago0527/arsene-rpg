@@ -146,18 +146,26 @@
     const overall = period === 'overall';
     const me = overall ? data.overallMe : data.me;
     const rows = (overall ? data.overallRows : data.rows).map(row => `<li class="rank-place-${row.place}${row.isMe ? ' is-rank-me' : ''}">
-      <b>${row.place}位</b><span>${escape(row.displayName)}</span><strong>F${row.floor}</strong></li>`);
+      <b aria-label="${row.place}位">${row.place}</b>
+      <span class="rank-name">${escape(row.displayName)}${row.isMe ? '<small>あなた</small>' : ''}</span>
+      <strong>${row.floor}<small>F</small></strong></li>`);
     const tabs = (key, choices, selected) => choices.map(([id,label]) =>
       `<button type="button" data-rank-${key}="${id}" aria-pressed="${id===selected}">${label}</button>`).join('');
     const rewards = data.rewards.filter(row => row.kind === history).map(row =>
       `<li><span>${escape(row.date)} ・ ${row.place}位</span><strong>+${format.format(row.points)} pt</strong></li>`);
-    return `<section class="rank-frame rank-summary">
-      <div class="rank-player"><img src="assets/ui/rank-crest.webp" alt=""><b>${escape(data.displayName)}</b></div>
-      <div><small>現在の順位</small><strong>${me ? me.place+'位':'―'}</strong></div>
-      <div><small>アルカナpt</small><strong>${format.format(data.points)} pt</strong></div>
-      <p>到達階層 <b>${me ? 'F'+me.floor:'―'}</b>　│　 自己ベスト <b>${data.overallMe ? 'F'+data.overallMe.floor:'―'}</b></p></section>
-      <nav aria-label="順位の期間">${tabs('period',[['overall','総合ランキング'],['weekly','週間ランキング']],period)}</nav>
-      <section class="rank-frame"><ol aria-label="無限奏廊の順位">${rows.join('') || '<li>まだ帰還記録がありません。</li>'}</ol></section>
+    return `<section class="rank-frame rank-summary" aria-label="あなたの記録">
+      <div class="rank-player"><img src="assets/ui/rank-crest.webp" alt=""><div><small>あなたの記録</small><b>${escape(data.displayName)}</b></div></div>
+      <dl class="rank-metrics">
+        <div><dt>現在の順位</dt><dd>${me ? me.place+'位':'—'}</dd></div>
+        <div><dt>到達階</dt><dd>${me ? me.floor+'F':'—'}</dd></div>
+        <div><dt>自己ベスト</dt><dd>${data.overallMe ? data.overallMe.floor+'F':'—'}</dd></div>
+        <div><dt>アルカナpt</dt><dd>${format.format(data.points)}</dd></div>
+      </dl></section>
+      <nav class="rank-tabs" aria-label="順位の期間">${tabs('period',[['overall','総合ランキング'],['weekly','週間ランキング']],period)}</nav>
+      <section class="rank-frame rank-table">
+        <div class="rank-table-head" aria-hidden="true"><span>順位</span><span>プレイヤー</span><span>到達階</span></div>
+        <ol aria-label="無限奏廊の順位">${rows.join('') || '<li class="rank-empty">まだ帰還記録がありません。</li>'}</ol>
+      </section>
       <section class="rank-frame"><h3>ランキング報酬</h3><div class="rank-prizes">
       <article><h4>日次報酬</h4><small>次の締め ${time(data.nextDailyAt)}</small>${tiers({first:1000,topFive:500,topTen:300})}</article>
       <article><h4>週間報酬</h4><small>次の締め ${time(data.nextWeeklyAt)}</small>${data.weeklyRewards ? tiers(data.weeklyRewards) : '<p>週間報酬の配分は未設定です。</p>'}</article></div></section>
@@ -170,8 +178,18 @@
   async function loadBoard(game, content, render) {
     const session = await account(true);
     if (!session.player.name) {
-      content.innerHTML = `<form data-is-rank-form><label>ランキングに登録する名前<input placeholder="表示名を入力" autocomplete="off" name="displayName" minlength="2" maxlength="20" required></label>
-        <p>表示名・順位・到達階をランキングに表示します。</p><button type="submit">登録する</button><p data-is-rank-error role="status"></p></form>`;
+      content.innerHTML = `<form class="rank-frame rank-registration" data-is-rank-form>
+        <img class="rank-registration-crest" src="assets/ui/rank-crest.webp" alt="">
+        <h3>ランキングに参加</h3>
+        <p class="rank-registration-intro">登録後に開始し、帰還した探索の到達階が順位に反映されます。</p>
+        <label for="is-rank-display-name">公開する表示名</label>
+        <input id="is-rank-display-name" type="text" name="displayName" placeholder="表示名を入力" autocomplete="off"
+          enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false" minlength="2" maxlength="20"
+          aria-describedby="is-rank-name-guide is-rank-name-error" required>
+        <p id="is-rank-name-guide">2〜20文字。表示名・順位・到達階が公開されます。</p>
+        <p id="is-rank-name-error" data-is-rank-error role="status"></p>
+        <button class="rank-primary" type="submit">登録して参加する</button>
+      </form>`;
       return;
     }
     write(accountKey, session.nativeId);
@@ -186,8 +204,10 @@
     const dialog = document.createElement('dialog');
     dialog.id = 'is-ranking-dialog';
     dialog.setAttribute('aria-labelledby', 'is-ranking-title');
-    dialog.innerHTML = `<header><h2 id="is-ranking-title">無限奏廊ランキング</h2><button data-is-rank-close aria-label="閉じる">×</button></header>
-      <div data-is-rank-content aria-live="polite"></div>`;
+    dialog.innerHTML = `<header class="rank-hero">
+        <h2 id="is-ranking-title">無限奏廊<br>ランキング</h2>
+        <button type="button" data-is-rank-close aria-label="閉じる">×</button>
+      </header><div data-is-rank-content aria-live="polite"></div>`;
     const content = dialog.querySelector('[data-is-rank-content]');
     let board, period = 'overall', history = 'daily';
     const render = data => {
@@ -219,12 +239,18 @@
       if (!form) return;
       event.preventDefault();
       const button = form.querySelector('button'), errorLine = form.querySelector('[data-is-rank-error]');
+      if (button.disabled) return;
+      const displayName = String(new FormData(form).get('displayName') || '').normalize('NFKC').trim();
+      if ([...displayName].length < 2 || [...displayName].length > 20 || /[\p{Cc}\p{Cf}<>]/u.test(displayName)) {
+        errorLine.textContent = describe(new Error('invalid_name'));
+        form.querySelector('input').focus();
+        return;
+      }
+      errorLine.textContent = '';
       button.disabled = true;
       try {
         const session = await account(true);
-        const { player } = await withAccount('/v1/registration', {
-          displayName: new FormData(form).get('displayName')
-        }, { interactive:true, playerId:session.player.id });
+        const { player } = await withAccount('/v1/registration', { displayName }, { interactive:true, playerId:session.player.id });
         if (activeSession?.player.id === player.id) activeSession.player = player;
         await load();
       } catch (error) {
