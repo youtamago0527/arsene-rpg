@@ -12,3 +12,80 @@ assert(score.includes('delete weights.card'), 'legacy route card weight is not r
 assert.match(score, /weights\.encounter=.*cfg\.cardRate/, 'legacy card weight must be folded into encounters to preserve route probabilities');
 assert(score.includes('const showCards=this.isRand()<cfg.cardRate'), 'battle victory enchant-card reward is missing');
 console.log('infinite card source regression: ok');
+
+const vm = require('node:vm');
+const { test } = require('node:test');
+
+function battle({ cardRate, existingStairs = false } = {}) {
+  class Game {}
+  vm.runInNewContext(score, {
+    window: { BattleGame: Game, ARSENE_DATA: { items: {} } },
+    document: { addEventListener() {}, querySelector() { return null; } }
+  });
+
+  const room = { id: 'room' };
+  const stairs = { id: 'previous', stairs: true };
+  const map = { currentId: room.id, nodes: [room, ...(existingStairs ? [stairs] : [])] };
+  const run = { floor: 1, encounterCountOnFloor: 0, dungeonGold: 0, buffs: {}, floorMap: map };
+  const game = Object.assign(new Game(), {
+    battleMode: 'infiniteScore',
+    player: { hp: 50, mp: 30 },
+    audio: { sfx() {} },
+    isRun: () => run,
+    isEffectiveCfg: () => ({ cardRate, currencyMultiplier: 1, stairBaseRate: 100, stairRateIncrease: 0, stairMaxRate: 100 }),
+    isFloorMap: () => map,
+    isMapNode: id => map.nodes.find(node => node.id === id),
+    isRecoverRelicVitals: () => '',
+    isEarnRelicCoins: (_, gold) => gold,
+    isRand: () => .9,
+    totalStats: () => ({ maxHp: 100, maxMp: 100 }),
+    isClearMapRoom() {},
+    isCollectMonsterArcana() {},
+    isLog() {},
+    saveProfile() {},
+    battleSleep: async () => {},
+    isShowCards() { run.pendingCards = [{ id: 'heal', name: '回復' }, { id: 'stairs', name: '階段' }]; },
+    showResult() {},
+    isAfterBattle() {},
+    isStairDistanceLimit: () => 1,
+    isRollStairRelic: () => null,
+    isCreateFloorMap() {},
+    isRenderExplore() {}
+  });
+  return { game, run, room, stairs };
+}
+
+test('selecting healing on a card victory does not also reveal a staircase', async () => {
+  const { game, run, room, stairs } = battle({ cardRate: 1, existingStairs: true });
+  await game.victory();
+  assert.equal(run.pendingCards.length, 2);
+  await game.isApplyCard(0);
+  assert.equal(run.hp, 70);
+  assert.equal(run.floor, 1);
+  assert.equal(room.stairs, undefined);
+  assert.equal(game.isAtStairs(), false);
+  assert.equal(stairs.stairs, true, 'stairs already found in a different room are kept');
+});
+
+test('a card victory does not roll an otherwise guaranteed staircase', async () => {
+  const { game, room } = battle({ cardRate: 1 });
+  await game.victory();
+  assert.equal(room.stairs, undefined);
+  await game.isApplyCard(0);
+  assert.equal(game.isAtStairs(), false);
+});
+
+test('stairs are available through the stair card or a victory without cards', async () => {
+  const withCard = battle({ cardRate: 1 });
+  await withCard.game.victory();
+  await withCard.game.isApplyCard(1);
+  assert.equal(withCard.run.floor, 2);
+  assert.equal(withCard.run.relicDescents, 1);
+
+  const withoutCard = battle({ cardRate: 0 });
+  await withoutCard.game.victory();
+  assert.equal(withoutCard.run.pendingCards, undefined);
+  assert.equal(withoutCard.game.isAtStairs(), true);
+  withoutCard.game.isDescend();
+  assert.equal(withoutCard.run.floor, 2);
+});

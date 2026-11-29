@@ -986,8 +986,9 @@
       if (r.pendingLoot) this.isShowBagFull();
     }
 
-    this.isRollStairs();
     const showCards=this.isRand()<cfg.cardRate;
+    // 階段カードを選ばなかった戦闘から、別抽選の階段へ降りることを防ぐ。
+    if(!showCards)this.isRollStairs();
     this.saveProfile();
     await this.battleSleep(500);
     if(showCards){this.isShowCards();return;}
