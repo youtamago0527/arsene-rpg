@@ -203,6 +203,7 @@ window.ARSENE_DATA = {
     // ── ジョブLvアップ時の基礎ステータス成長（1Lvごと）───────
     // 初期4職は合計6/Lv（Lv1→20で114ポイント）で統一。偏りでジョブ個性を作る。
     jobGrowthPerLevel: {
+      runeBlade: { str: 2, mag: 2, maxMp: 2 },
       spiritMonk: { str: 2, agi: 2, mnd: 2 },
       sage: { mag: 2, mnd: 2, maxMp: 2 },
       gladiator: { str: 2, vit: 2, agi: 2 },
@@ -366,25 +367,32 @@ window.ARSENE_DATA = {
     { level: 5, skillId: 'meditation' }
   ],
   jobs: {
+    runeBlade: {
+      id:'runeBlade', name:'魔剣士', nameEn:'RUNE BLADE', description:'剣に魔力を乗せて戦い、通常の剣撃でMPを取り戻す。',
+      parentJobs:['warrior','mage'], unlockCondition:{jobLevels:{warrior:40,mage:40},rebirthsPerParent:2},
+      growthStats:['str','mag','maxMp'], skillUnlocks:{1:'runeEdge',10:'runeWave'}, passiveUnlocks: { 1: 'p_manaFurnace', 5: 'p_bladeRepose', 10: 'p_criticalFlow', 15: 'p_runeEconomy' },
+      traits:{ magicBlade:{name:'魔力刃', text:'剣の攻撃力に魔力の30%を加算', rate:.30,rebirthStep:0},
+        swordReflux:{name:'吸魔の刃',text:'剣の通常攻撃で与ダメージの2.5%をMPとして回収（会心時は2倍）',rate:.025,rebirthStep:.005,max:.075} }
+    },
     spiritMonk: {
       id: 'spiritMonk', name: '拳聖', nameEn: 'SACRED FIST',
       description: '武道家と僧侶の道を修めた拳士。拳を当てて自分を癒やし、前線に立ち続ける。',
       parentJobs: ['martialArtist', 'priest'], unlockCondition: { jobLevels: { martialArtist: 40, priest: 40 }, rebirthsPerParent: 2 },
-      growthStats: ['str', 'agi', 'mnd'], skillUnlocks: { 1: 'lotusPalm' }, passiveUnlocks: {},
+      growthStats: ['str', 'agi', 'mnd'], skillUnlocks: { 1: 'lotusPalm' }, passiveUnlocks: { 1: 'p_guardClarity', 5: 'p_steadyPalm', 10: 'p_ironBody', 15: 'p_quietMind' },
       traits: { healingFist: { name: '活脈', rate: .02, rebirthStep: 0, text: '防御の次の行動で、素手・体術の通常攻撃か蓮華掌が命中すると最大HPの2%回復（1回）' } }
     },
     sage: {
       id: 'sage', name: '賢者', nameEn: 'SAGE',
       description: '魔導士と僧侶の術を修めた使い手。攻撃魔法の余韻を次の回復に生かす。',
       parentJobs: ['mage', 'priest'], unlockCondition: { jobLevels: { mage: 40, priest: 40 }, rebirthsPerParent: 2 },
-      growthStats: ['mag', 'mnd', 'maxMp'], skillUnlocks: { 1: 'astralHalo' }, passiveUnlocks: {},
+      growthStats: ['mag', 'mnd', 'maxMp'], skillUnlocks: { 1: 'astralHalo' }, passiveUnlocks: { 1: 'p_spellEconomy', 5: 'p_sageRepose', 10: 'p_answerChant', 15: 'p_starReading' },
       traits: { echoHealing: { name: '術の余韻', rate: .30, rebirthStep: 0, text: '攻撃魔法でダメージを与えると次の直接HP回復魔法が30%強化（重複なし・戦闘中のみ）' } }
     },
     gladiator: {
       id: 'gladiator', name: '剣闘士', nameEn: 'GLADIATOR',
       description: '戦士・武道家それぞれでLv40に到達し、2回以上転生すると解放。両職の技を使い、習得したパッシブを2つ選べる。',
       parentJobs: ['warrior', 'martialArtist'], unlockCondition: { jobLevels: { warrior: 40, martialArtist: 40 }, rebirthsPerParent: 2 },
-      growthStats: ['str', 'vit', 'agi'], skillUnlocks: {}, passiveUnlocks: {},
+      growthStats: ['str', 'vit', 'agi'], skillUnlocks: {}, passiveUnlocks: { 1: 'p_battleTempo', 5: 'p_armorRead', 10: 'p_lastDuel', 15: 'p_arenaBody' },
       traits: { swiftPower: { name: '剛速一体', text: '素早さの30%を物理攻撃力に加算', rate: .3, rebirthStep: 0 } }
     },
     warrior: {
@@ -934,6 +942,22 @@ window.ARSENE_DATA = {
     p_vitalAim:    { id: 'p_vitalAim', name: '急所狙い', nameEn: 'VITAL AIM', type: 'PASSIVE', jobId: 'martialArtist', passiveEffect: { type: 'criticalUp', rate: .06, rebirthStep: .02, max: .20 }, effectText: '会心率 +6%', description: '急所を見抜く眼。会心率が上昇する。' },
     p_fortune:     { id: 'p_fortune', name: '幸運', nameEn: 'FORTUNE', type: 'PASSIVE', jobId: 'martialArtist', passiveEffect: { type: 'statPercent', stat: 'luk', rate: .05 }, effectText: '運 +5%', description: '天運を引き寄せる。運が5%上昇する。' },
     p_amplify:     { id: 'p_amplify', name: '魔力増幅', nameEn: 'AMPLIFY', type: 'PASSIVE', jobId: 'mage', passiveEffect: { type: 'statPercent', stat: 'mag', rate: .05 }, effectText: '魔力 +5%', description: '魔力の流れを増幅する。魔力が5%上昇する。' },
+    p_battleTempo: { id:'p_battleTempo', name:'踏み込み', type:'PASSIVE', jobId:'gladiator', passiveEffect:{type:'followThrough', rate:0.1, rebirthStep:0.01, max:0.15}, effectText:'通常攻撃が命中すると次の物理スキルの威力+10%', description:'通常攻撃が命中すると次の物理スキルの威力+10%。' },
+    p_armorRead: { id:'p_armorRead', name:'崩しの型', type:'PASSIVE', jobId:'gladiator', passiveEffect:{type:'physicalSkillPierce', rate:0.08, rebirthStep:0.01, max:0.13}, effectText:'物理スキルが敵の防御力を8%無視', description:'物理スキルが敵の防御力を8%無視。' },
+    p_lastDuel: { id:'p_lastDuel', name:'背水の闘志', type:'PASSIVE', jobId:'gladiator', passiveEffect:{type:'lowHpPhysicalUp', rate:0.12, rebirthStep:0.01, max:0.17}, effectText:'HP50%以下で物理与ダメージ+12%', description:'HP50%以下で物理与ダメージ+12%。' },
+    p_arenaBody: { id:'p_arenaBody', name:'闘士の体幹', type:'PASSIVE', jobId:'gladiator', passiveEffect:{type:'statPercent', stat:'vit', rate:0.1, rebirthStep:0.01, max:0.15}, effectText:'体力+10%', description:'体力+10%。' },
+    p_manaFurnace: { id:'p_manaFurnace', name:'魔力炉', type:'PASSIVE', jobId:'runeBlade', passiveEffect:{type:'statPercent', stat:'maxMp', rate:0.15, rebirthStep:0.01, max:0.2}, effectText:'最大MP+15%', description:'最大MP+15%。' },
+    p_bladeRepose: { id:'p_bladeRepose', name:'納刀の息吹', type:'PASSIVE', jobId:'runeBlade', passiveEffect:{type:'swordVictoryRefund', rate:0.25, rebirthStep:0.01, max:0.30}, effectText:'勝利時に剣技の消費MPを25%回収', description:'この戦闘で剣の武器技・魔力剣に実際に使ったMPの25%が、勝利時に戻る。' },
+    p_criticalFlow: { id:'p_criticalFlow', name:'会心還流', type:'PASSIVE', jobId:'runeBlade', passiveEffect:{type:'swordCritMp', rate:2, rebirthStep:0, max:2}, effectText:'剣の通常攻撃の会心で追加MP+2', description:'剣の通常攻撃の会心で追加MP+2。' },
+    p_runeEconomy: { id:'p_runeEconomy', name:'刃紋の節約', type:'PASSIVE', jobId:'runeBlade', passiveEffect:{type:'swordArtDiscount', rate:0.1, rebirthStep:0.01, max:0.15}, effectText:'剣の武器技・魔力剣の消費MP−10%', description:'剣の武器技・魔力剣の消費MP−10%。' },
+    p_guardClarity: { id:'p_guardClarity', name:'見切り', type:'PASSIVE', jobId:'spiritMonk', passiveEffect:{type:'guardAilmentResist', rate:0.2, rebirthStep:0.01, max:0.25}, effectText:'防御中の状態異常耐性+20%', description:'防御中の状態異常耐性+20%。' },
+    p_steadyPalm: { id:'p_steadyPalm', name:'呼吸合わせ', type:'PASSIVE', jobId:'spiritMonk', passiveEffect:{type:'guardFistAccuracy', rate:0.15, rebirthStep:0.01, max:0.2}, effectText:'《活脈》を狙う攻撃の命中補正+15%', description:'《活脈》を狙う攻撃の命中補正+15%。' },
+    p_ironBody: { id:'p_ironBody', name:'金剛身', type:'PASSIVE', jobId:'spiritMonk', passiveEffect:{type:'statPercent', stat:'maxHp', rate:0.1, rebirthStep:0.01, max:0.15}, effectText:'最大HP+10%', description:'最大HP+10%。' },
+    p_quietMind: { id:'p_quietMind', name:'静心', type:'PASSIVE', jobId:'spiritMonk', passiveEffect:{type:'magicResist', rate:0.08, rebirthStep:0.01, max:0.13}, effectText:'被魔法ダメージ−8%', description:'被魔法ダメージ−8%。' },
+    p_spellEconomy: { id:'p_spellEconomy', name:'術式節約', type:'PASSIVE', jobId:'sage', passiveEffect:{type:'areaSpellDiscount', rate:0.1, rebirthStep:0.01, max:0.15}, effectText:'全体攻撃魔法の消費MP−10%', description:'全体攻撃魔法の消費MP−10%。' },
+    p_sageRepose: { id:'p_sageRepose', name:'戦後瞑想', type:'PASSIVE', jobId:'sage', passiveEffect:{type:'victoryHealing', rate:0.05, rebirthStep:0.01, max:0.10}, effectText:'勝利時に最大HPの5%回復', description:'戦いに勝つと最大HPの5%を回復する。' },
+    p_answerChant: { id:'p_answerChant', name:'返し詠唱', type:'PASSIVE', jobId:'sage', passiveEffect:{type:'healingFollowUp', rate:0.12, rebirthStep:0.01, max:0.17}, effectText:'直接回復でHPを戻すと次の単体攻撃魔法の威力+12%', description:'直接回復でHPを戻すと次の単体攻撃魔法の威力+12%。' },
+    p_starReading: { id:'p_starReading', name:'星読み', type:'PASSIVE', jobId:'sage', passiveEffect:{type:'elementDamageUp', rate:0.08, rebirthStep:0.01, max:0.13}, effectText:'属性攻撃の与ダメージ+8%', description:'属性攻撃の与ダメージ+8%。' },
     p_manaStore:   { id: 'p_manaStore', name: '魔力貯蔵', nameEn: 'MANA STORAGE', type: 'PASSIVE', jobId: 'mage', passiveEffect: { type: 'statPercent', stat: 'maxMp', rate: .10 }, effectText: '最大MP +10%', description: '体内に魔力を蓄える。最大MPが10%上昇する。' },
     p_spellBoost:  { id: 'p_spellBoost', name: '魔法増幅', nameEn: 'SPELL BOOST', type: 'PASSIVE', jobId: 'mage', passiveEffect: { type: 'magicDamageUp', rate: .10, rebirthStep: .03, max: .30 }, effectText: '攻撃魔法ダメージ +10%', description: '攻撃魔法の威力を高める。' },
     // 僧侶Lv1：長く潜って稼ぐ役どころ。戦闘で得るGOLDが増える。
@@ -1111,6 +1135,8 @@ window.ARSENE_DATA = {
     blueNote: { id: 'blueNote', name: 'ブルーノート', nameEn: 'BLUE NOTE', source: 'character', unlockLevel: 1, type: 'ACTIVE', kind: 'hybrid', target: 'single', mp: 5, power: 1, strScale: 1.7, magScale: 1.7, agiScale: 0, powerText: '攻撃力×1.7＋魔力×1.7', effectText: '物理攻撃力と魔力の双方を参照', description: '青い魔力を武器へ纏わせて敵を攻撃する。物理攻撃力と魔力の双方を参照してダメージを与える。' },
     blueEcho: { id: 'blueEcho', name: '蒼の残響', nameEn: 'BLUE ECHO', source: 'character', unlockLevel: 3, type: 'PASSIVE', kind: 'passive', target: 'self', mp: 0, powerText: '－', effectText: 'ターン開始時20%で魔力 +10%／2ターン。重複せず残り時間を更新', description: '戦いの中で魔力の波長を捉え、自らの魔力を高める。' },
     meditation: { id: 'meditation', name: '精神集中', nameEn: 'MEDITATION', source: 'character', unlockLevel: 5, type: 'ACTIVE', kind: 'support', target: 'self', mp: 0, cooldown: 3, powerText: '次の魔法攻撃 ×2.5', effect: { type: 'selfMagCharge', rate: 1.5 }, effectText: '次に使う魔法攻撃の威力+150%／クールタイム3ターン', description: '呼吸を整え、魔力を一点へ収束させる。次に使用する魔法攻撃の威力を2.5倍にする。' },
+    runeEdge: {id:'runeEdge',name:'魔刃一閃',nameEn:'RUNE EDGE',type:'ACTIVE',source:'job',jobId:'runeBlade',unlockJobLevel:1,kind:'physical',damageType:'physical',target:'single',weaponType:'sword',requiresWeaponType:'sword',mp:8,power:1.8,powerText:'剣威力×1.8',effectText:'魔力を乗せた剣で敵単体を斬る。剣装備が必要。'},
+    runeWave: {id:'runeWave',name:'魔刃波',nameEn:'RUNE WAVE',type:'ACTIVE',source:'job',jobId:'runeBlade',unlockJobLevel:10,kind:'physical',damageType:'physical',target:'all',weaponType:'sword',requiresWeaponType:'sword',mp:16,power:1.15,powerText:'剣威力×1.15／全体',effectText:'魔力を乗せた斬撃を敵全体に放つ。剣装備が必要。'},
     lotusPalm: { id: 'lotusPalm', name: '蓮華掌', nameEn: 'LOTUS PALM', source: 'job', jobId: 'spiritMonk', unlockJobLevel: 1, type: 'ACTIVE', kind: 'physical', damageType: 'physical', weaponType: 'martial', target: 'single', mp: 6, power: 1.6, powerText: '体術威力×1.6', effectText: '敵単体に掌打。防御直後の命中で《活脈》が発動。', description: '呼吸を整え、掌底の一撃とともに気を巡らせる。' },
     astralHalo: { id: 'astralHalo', name: '星環の光', nameEn: 'ASTRAL HALO', source: 'job', jobId: 'sage', unlockJobLevel: 1, type: 'ACTIVE', kind: 'magical', damageType: 'magical', weaponType: 'staff', target: 'all', mp: 14, power: 1.25, powerText: '魔法威力×1.25／全体', effectText: '敵全体を攻撃。命中で《術の余韻》が宿る。', description: '星を結ぶ光の環を描き、敵陣を包む。' },
     powerCharge: { id: 'powerCharge', name: 'ちからため', nameEn: 'POWER CHARGE', source: 'job', jobId: 'warrior', unlockJobLevel: 1, type: 'ACTIVE', kind: 'support', target: 'self', mp: 0, cooldown: 3, powerText: '次の物理攻撃 ×3.5', effect: { type: 'selfAtkCharge', rate: 2.5 }, effectText: '次に使う物理攻撃の威力+250%／クールタイム3ターン', description: '全身に力を溜める。次に使用する物理攻撃の威力を大きく高める。' },

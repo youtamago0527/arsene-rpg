@@ -49,7 +49,7 @@ for (const parent of data.jobs.gladiator.parentJobs) {
   assert(game.jobLearnedActiveSkills('gladiator').some(skill => skill.id === data.jobs[parent].signatureSkillId));
 }
 const choices = game.selectablePassives();
-assert(choices.every(s => data.jobs.gladiator.parentJobs.includes(s.jobId)));
+assert(choices.every(s => ['gladiator', ...data.jobs.gladiator.parentJobs].includes(s.jobId)));
 const first = choices.find(s => s.jobId === 'warrior');
 const second = choices.find(s => s.jobId === 'martialArtist');
 game.profile.gladiatorPassiveSlots = [first.id, second.id];

@@ -29,7 +29,7 @@ for (const [id, skill] of [['spiritMonk','lotusPalm'],['sage','astralHalo']]) {
   const acts = game.jobLearnedActiveSkills(id).map(s => s.id);
   assert(acts.includes(skill));
   for (const parent of D.jobs[id].parentJobs) assert(acts.includes(D.jobs[parent].signatureSkillId));
-  assert(game.selectablePassives().every(s => D.jobs[id].parentJobs.includes(s.jobId)));
+  assert(game.selectablePassives().every(s => [id, ...D.jobs[id].parentJobs].includes(s.jobId)));
   assert.equal(game.equippedPassiveKey(), id + 'PassiveSlots');
   game.profile.jobs[id] = {level:12, exp:7};
 }

@@ -207,7 +207,7 @@
     if (!this.enemies.some(e => e.alive) || this.finished || this.player.hp <= 0) return;
     let use = skill;
     if ((skill.mp || 0) > this.player.mp) use = this.basicAttackSkill();
-    else this.player.mp -= (use.mp || 0);
+    else this.spendSkillMp(use, use.mp || 0);
     let idx = targetIndex;
     const aoe = use.target === 'all' || use.randomTarget || use.target === 'self';
     if (!aoe && !this.enemies[idx]?.alive) idx = this.enemies.findIndex(e => e.alive);

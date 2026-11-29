@@ -265,7 +265,7 @@
     }
 
     freshProfile() {
-      const p = D.player; return { version: 19, selectedCharacter: null, playerCharacter: null, prologueCompleted: false, openingWatched: false, level: p.level, exp: p.exp, gold: p.gold, baseStats: clone(p.baseStats), currentVitals: { hp: p.baseStats.maxHp, mp: p.baseStats.maxMp }, equipment: clone(p.equipment), inventory: clone(p.inventory), shopPurchases: {}, premium: { adSkipLicense: false, adSkipTickets: 0, auto3License: false, sweepLicense: false, otherworldTickets: 0 }, musicScores: {}, bossDefeated: { zenacad: false, myrthi: false, versicrell: false, seripes: false }, currentJob: 'mage', lastNormalJob: 'mage', otherWorldReturnJob: null, jobs: { spiritMonk: { level: 1, exp: 0 }, sage: { level: 1, exp: 0 }, gladiator: { level: 1, exp: 0 }, warrior: { level: 1, exp: 0 }, mage: { level: 1, exp: 0 }, martialArtist: { level: 1, exp: 0 }, priest: { level: 1, exp: 0 }, guardian: { level: 1, exp: 0 }, arcaneMaestro: { level: 1, exp: 0 }, dualBlade: { level: 1, exp: 0 } }, learnedJobSkills: [], learnedCharacterSkills: ['blueNote'], activeSkills: ['blueNote', 'quickSlash'], passiveSlots: [null, null], weaponEnchants: {}, armorEnchants: {}, bossRematchAt: {}, preferredWeaponType: null, unlockedJobs: ['mage'], initialJob: 'mage', jobGrowthGained: {}, phantomGrowthRecords: {}, jobRebirths: {}, jobMastered: [], growthFraction: {}, learnedPassives: [], passiveEnhancements: {}, passiveEnhancedAtRebirth: {}, equippedPassives: [null], ptActionSlots: [null, null], ptPassiveSlots: [null, null], weaponMastery: { sword: { level: 1, exp: 0 }, staff: { level: 1, exp: 0 }, martial: { level: 1, exp: 0 }, shield: { level: 1, exp: 0 } }, learnedWeaponSkills: [], seenEnemies: [], equipmentArchive: [], lockedEquipment: [], collectionRewards: {}, playtest: { startedAt: Date.now(), playMs: 0, battles: 0, weaponUse: { sword: 0, staff: 0, martial: 0, instrument: 0, shield: 0 }, sparkLog: [], hpGrowthCount: 0, hpGrowthTotal: 0, mpGrowthCount: 0, mpGrowthTotal: 0 }, kazuSeenOnce: [], flags: { noelFirstEncounterCleared: false, preNoelBattleWins: 0, postNoelBattleWins: 0, zenakadoDefeated: false, zenakadoScoreClaimed: false, ramenBuffActive: false, taiwanMazesobaUnlocked: false, taiwanMazesobaNew: false, foodSecretMenuUnlocked: false, normalBattleWins: 0, temporaryBossCompleted: false, openingWatched: false, prologueCompleted: false, dungeon2BattleWins: 0, dungeon2NewSeen: false, floorWins: {}, dungeon3BattleWins: 0, dungeon3NewSeen: false, guardianUnlocked: false, shieldUnlocked: false, lastBattleResult: null, consecutiveDefeats: 0, owRestoreJobPending: false }, discoveredMaterials: [], unlockedRecipes: [], newlyUnlockedRecipes: [] };
+      const p = D.player; return { version: 19, selectedCharacter: null, playerCharacter: null, prologueCompleted: false, openingWatched: false, level: p.level, exp: p.exp, gold: p.gold, baseStats: clone(p.baseStats), currentVitals: { hp: p.baseStats.maxHp, mp: p.baseStats.maxMp }, equipment: clone(p.equipment), inventory: clone(p.inventory), shopPurchases: {}, premium: { adSkipLicense: false, adSkipTickets: 0, auto3License: false, sweepLicense: false, otherworldTickets: 0 }, musicScores: {}, bossDefeated: { zenacad: false, myrthi: false, versicrell: false, seripes: false }, currentJob: 'mage', lastNormalJob: 'mage', otherWorldReturnJob: null, jobs: { runeBlade: { level: 1, exp: 0 }, spiritMonk: { level: 1, exp: 0 }, sage: { level: 1, exp: 0 }, gladiator: { level: 1, exp: 0 }, warrior: { level: 1, exp: 0 }, mage: { level: 1, exp: 0 }, martialArtist: { level: 1, exp: 0 }, priest: { level: 1, exp: 0 }, guardian: { level: 1, exp: 0 }, arcaneMaestro: { level: 1, exp: 0 }, dualBlade: { level: 1, exp: 0 } }, learnedJobSkills: [], learnedCharacterSkills: ['blueNote'], activeSkills: ['blueNote', 'quickSlash'], passiveSlots: [null, null], weaponEnchants: {}, armorEnchants: {}, bossRematchAt: {}, preferredWeaponType: null, unlockedJobs: ['mage'], initialJob: 'mage', jobGrowthGained: {}, phantomGrowthRecords: {}, jobRebirths: {}, jobMastered: [], growthFraction: {}, learnedPassives: [], passiveEnhancements: {}, passiveEnhancedAtRebirth: {}, equippedPassives: [null], ptActionSlots: [null, null], ptPassiveSlots: [null, null], weaponMastery: { sword: { level: 1, exp: 0 }, staff: { level: 1, exp: 0 }, martial: { level: 1, exp: 0 }, shield: { level: 1, exp: 0 } }, learnedWeaponSkills: [], seenEnemies: [], equipmentArchive: [], lockedEquipment: [], collectionRewards: {}, playtest: { startedAt: Date.now(), playMs: 0, battles: 0, weaponUse: { sword: 0, staff: 0, martial: 0, instrument: 0, shield: 0 }, sparkLog: [], hpGrowthCount: 0, hpGrowthTotal: 0, mpGrowthCount: 0, mpGrowthTotal: 0 }, kazuSeenOnce: [], flags: { noelFirstEncounterCleared: false, preNoelBattleWins: 0, postNoelBattleWins: 0, zenakadoDefeated: false, zenakadoScoreClaimed: false, ramenBuffActive: false, taiwanMazesobaUnlocked: false, taiwanMazesobaNew: false, foodSecretMenuUnlocked: false, normalBattleWins: 0, temporaryBossCompleted: false, openingWatched: false, prologueCompleted: false, dungeon2BattleWins: 0, dungeon2NewSeen: false, floorWins: {}, dungeon3BattleWins: 0, dungeon3NewSeen: false, guardianUnlocked: false, shieldUnlocked: false, lastBattleResult: null, consecutiveDefeats: 0, owRestoreJobPending: false }, discoveredMaterials: [], unlockedRecipes: [], newlyUnlockedRecipes: [] };
     }
     loadProfile() {
       try {
@@ -860,6 +860,7 @@
       const rule = weapon?.scaling ? { ...baseRule, scaling: weapon.scaling, powerKey: weapon.powerKey || baseRule.powerKey, damageType: weapon.damageType || baseRule.damageType } : baseRule;
       let v = 0;
       for (const [stat, rate] of Object.entries(rule.scaling || {})) v += (s[stat] || 0) * rate;
+      if (weaponType === 'sword') v += (s.mag || 0) * this.jobTraitRate('magicBlade');
       if (rule.powerKey === 'attackPower') v += (s.agi || 0) * this.jobTraitRate('swiftPower');
       return v + (this.equipmentCombatStats(equipment)[rule.powerKey] || 0);
     }
@@ -1022,7 +1023,7 @@
     selectablePassives() {
       const parents = D.jobs[this.profile.currentJob]?.parentJobs;
       if (parents) {
-        return parents.flatMap(id => Object.entries(D.jobs[id].passiveUnlocks || {})
+        return [this.profile.currentJob, ...parents].flatMap(id => Object.entries(D.jobs[id].passiveUnlocks || {})
           .filter(([level, skill]) => this.jobAbilityLearned(id, skill, level))
           .map(([, skill]) => D.skills[skill]).filter(skill => this.isPlayerContentVisible(skill)));
       }
@@ -1104,7 +1105,7 @@
       return (this.profile.learnedPassives || []).includes(skillId) || (this.profile.learnedJobSkills || []).includes(skillId);
     }
     // 現在ジョブで永久習得済みのパッシブ（転生後もそのジョブの能力として常時有効）
-    currentJobPassives() { const jobId = this.profile.currentJob, job = D.jobs[jobId]; if (!job) return []; return Object.entries(job.passiveUnlocks || {}).filter(([l, id]) => this.jobAbilityLearned(jobId, id, l)).map(([, id]) => D.skills[id]).filter(Boolean); }
+    currentJobPassives() { const jobId = this.profile.currentJob, job = D.jobs[jobId]; if (!job || job.parentJobs) return []; return Object.entries(job.passiveUnlocks || {}).filter(([l, id]) => this.jobAbilityLearned(jobId, id, l)).map(([, id]) => D.skills[id]).filter(Boolean); }
     // 他ジョブから持ち込んで装備中のパッシブ
     equippedPassiveList() { const slots = this.profile[this.equippedPassiveKey()] || []; return slots.slice(0, this.passiveSlotCount()).map(id => D.skills[id]).filter(s => s?.type === 'PASSIVE'); }
     // 実際に効果を発揮する全パッシブ（現在ジョブ習得分＋装備分、重複除去）
@@ -1154,13 +1155,14 @@
         const base = typeof t === 'number' ? t : (t.rate || 0), cur = this.jobTraitRate(type, jobId);
         const text = (typeof t === 'object' && t.text) ? t.text : type;
         // 転生で伸びた現在値をテキストの中の「30%」などに反映して見せる
-        const label = base ? text.replace(new RegExp(`${Math.round(base * 100)}%`), `${Math.round(cur * 100)}%`) : text;
+        const percent = rate => Number((rate * 100).toFixed(2));
+        const label = base ? text.replace(percent(base) + '%', percent(cur) + '%') : text;
         return {
           key: type, label,
           name: (typeof t === 'object' && t.name) || type,
           nameEn: (typeof t === 'object' && t.nameEn) || '',
           description: (typeof t === 'object' && t.description) || '',
-          base, cur, gain: Math.round((cur - base) * 100)
+          base, cur, gain: percent(cur - base)
         };
       });
     }
@@ -1748,7 +1750,7 @@
     guardStatusResistanceRate() {
       if (this.player?.buffs?.guardUntil !== this.turn) return 0;
       const passive = this.activePassives().find(p => p.passiveEffect?.type === 'guardStance');
-      return passive ? this.passiveRate(passive) : 0;
+      return (passive ? this.passiveRate(passive) : 0) + this.passiveEffectRate('guardAilmentResist');
     }    resonanceMultiplier(value = this.player?.resonance || 0) { return (D.guardianBalance?.resonanceTiers || []).find(t => value >= t.min)?.multiplier || 0; }
     jobLearnedActiveSkills(jobId) {
       const sources = D.jobs[jobId]?.parentJobs;
@@ -1759,7 +1761,7 @@
     }
     masteredActions() { return (this.profile.jobMastered || []).map(id => D.skills[D.jobs[id]?.signatureSkillId]).filter(s => this.isPlayerContentVisible(s) && s.type !== 'PASSIVE'); }
     setPhantomAction(idx, skillId) { const max = this.actionSlotCount(); this.profile.ptActionSlots ||= new Array(max).fill(null); while (this.profile.ptActionSlots.length < max) this.profile.ptActionSlots.push(null); if (skillId) this.profile.ptActionSlots = this.profile.ptActionSlots.map(v => v === skillId ? null : v); this.profile.ptActionSlots[idx] = skillId || null; this.saveProfile(); this.audio.sfx('confirm'); if (this.jobUI) this.jobUI.modal = null; this.renderMenuPanel('job'); }
-    skillEquipmentReady(skill) { if (skill?.weaponIndependent) return true; if (skill?.requiresBareFists && !this.usesBareFists()) return false; const required = skill?.requiresWeaponSubtype; return !required || this.equippedWeapon()?.weaponSubtype === required; }
+    skillEquipmentReady(skill) { if (skill?.weaponIndependent) return true; if (skill?.requiresWeaponType && skill.requiresWeaponType !== this.equippedWeaponType()) return false; if (skill?.requiresBareFists && !this.usesBareFists()) return false; const required = skill?.requiresWeaponSubtype; return !required || this.equippedWeapon()?.weaponSubtype === required; }
     allLearnedPassives() { const ids = [...(this.profile.learnedJobSkills || []), ...(this.profile.learnedCharacterSkills || [])]; return [...new Set(ids)].map(id => D.skills[id]).filter(s => this.isPlayerContentVisible(s) && s.type === 'PASSIVE'); }
     setPassiveSlot(idx, skillId) { this.setEquippedPassive(idx, skillId); }
     syncSkillUnlocks() { const learnedCharacter = new Set(this.profile.learnedCharacterSkills || []), learnedJob = new Set(this.profile.learnedJobSkills || []); (D.characterSkillProgression || []).forEach(entry => { if (this.profile.level >= entry.level) learnedCharacter.add(entry.skillId); }); Object.entries(this.profile.jobs || {}).forEach(([jobId, progress]) => { const job = D.jobs[jobId]; Object.entries(job?.skillUnlocks || {}).forEach(([level, skillId]) => { if (progress.level >= Number(level)) learnedJob.add(skillId); }); }); // 廃止・武器学へ移動した技は旧セーブのJOB技一覧からも取り除く
@@ -2995,7 +2997,7 @@
       if (!this.skillBuffReady(skill)) { this.setLog(`${skill.name}は必要なバフが発動していないため使えない。`); this.clearTargets(); this.showMainCommands(); return; }
       this.lastBattleAction = { type: 'skill', skillId, targetIndex };
       if (skillId === 'resonanceBreak') { const stored = this.player.resonance; skill = { ...skill, resonanceStored: stored, power: this.resonanceMultiplier(stored) }; this.player.resonance = 0; this.flashTitle('RESONANCE BREAK', `${stored.toFixed(1)}% // ×${skill.power}`); }
-      this.locked = true; this.clearTargets(); this.keepAutoControlVisible(); $('#phase-label').textContent = 'ACTION'; await this.beginPlayerTurn(); const setEffects = this.activeSetEffects(), freeMp = skill.kind === 'magical' && skill.mp > 0 && Math.random() < (setEffects.freeMagicMpChance || 0); if (this.skillMpCost(skill) > 0) this.usedMpThisBattle = true; if (!freeMp) this.player.mp -= this.skillMpCost(skill); else this.flashTitle('MAESTRO', 'MP COST 0'); if (skill.cooldown) this.player.cooldowns[skill.id] = this.turn + skill.cooldown; this.persistVitals(); this.updateHUD();
+      this.locked = true; this.clearTargets(); this.keepAutoControlVisible(); $('#phase-label').textContent = 'ACTION'; await this.beginPlayerTurn(); const setEffects = this.activeSetEffects(), freeMp = skill.kind === 'magical' && skill.mp > 0 && Math.random() < (setEffects.freeMagicMpChance || 0); if (this.skillMpCost(skill) > 0) this.usedMpThisBattle = true; if (!freeMp) this.spendSkillMp(skill, this.skillMpCost(skill)); else this.flashTitle('MAESTRO', 'MP COST 0'); if (skill.cooldown) this.player.cooldowns[skill.id] = this.turn + skill.cooldown; this.persistVitals(); this.updateHUD();
       const actors = [{ type: 'player', speed: this.playerCombatStats().agi + roll(0, 4) + (skill.speedBonus || 0), act: () => this.playerActionWithSpark(skill, targetIndex) }]; this.enemies.filter(e => e.alive).forEach(e => actors.push({ type: 'enemy', enemy: e, speed: e.stats.spd + roll(0, 4), act: () => this.enemyAttack(e) })); actors.sort((a, b) => b.speed - a.speed);
       for (const actor of actors) { if (this.finished || this.player.hp <= 0) break; if (actor.type === 'enemy' && !actor.enemy.alive) continue; await actor.act(); await this.battleSleep(300); if (!this.enemies.some(e => e.alive)) { const fallen = this.enemies[0]; if (this.isPendingBossTransform(fallen)) { await this.transformPendingBoss(fallen); return; } if (this.enemies.every(e => e.escaped)) { await this.enemyEncounterEscaped(); return; } await this.victory(); return; } }
       if (this.player.hp <= 0) { await this.defeat(); return; } this.endPlayerTurn(); this.turn++; this.locked = false; this.updateHUD(); this.showMainCommands();
@@ -3028,12 +3030,14 @@
       const buffRate = isMagicSkill ? (this.turn <= (enemy.mdefBuffUntil || 0) ? (enemy.mdefBuffRate || 0) : 0) : (this.turn <= (enemy.defBuffUntil || 0) ? (enemy.defBuffRate || 0) : 0);
       const fortissimo = this.turn <= (enemy.fortissimoUntil || 0) ? (enemy.fortissimoRate || 0) : 0;
       const criticalPierce = critical ? .50 : 0;
-      const effectiveDef = neutral ? 0 : enemyDefStat * (1 + buffRate + fortissimo) * (1 - defDown) * (1 - (skill.ignoreDef || 0)) * (1 - criticalPierce);
+      const skillPierce = skill.kind === 'physical' ? this.passiveEffectRate('physicalSkillPierce') : 0;
+      const effectiveDef = neutral ? 0 : enemyDefStat * (1 + buffRate + fortissimo) * (1 - defDown) * (1 - (skill.ignoreDef || 0)) * (1 - criticalPierce) * (1 - skillPierce);
       let value = skill.kind === 'hybrid' ? (s.str || 0) * skill.strScale + (s.mag || 0) * skill.magScale - effectiveDef : attackPower * power + (s.agi || 0) * (skill.agiScale || 0) - effectiveDef;
       // ちからためは物理攻撃にのみ乗る（杖の通常攻撃は damageType:'magical' なので対象外）
       const isPhysical = skill.kind === 'physical' || (skill.kind === 'weapon' && skill.damageType !== 'magical');
       const charge = isPhysical ? (this.player.buffs?.atkCharge?.rate || 0) : 0;
       if (charge) value *= (1 + charge);
+      if (skill.followUpBonus) value *= (1 + skill.followUpBonus);
       // 精神集中は戦士のちからためと対になる魔法用チャージ。rate:1.5で最終威力は×2.5。
       const magFocus = isMagicSkill ? (this.player.buffs?.magFocus?.rate || 0) : 0;
       if (magFocus) value *= (1 + magFocus);
@@ -3107,9 +3111,19 @@
       const earned = this.grantEnemyReward(target); this.setLog(`${target.name}${target.label}を葬送した！ EXP+${earned.exp} GOLD+${earned.gold}`); await this.battleSleep(380);
       return { anyHit: true, instantDeath: true, total: defeatedHp, chance: result.chance };
     }
-    async playerAction(skill, targetIndex) { const result = await this.playerAttack(skill, targetIndex); if (result?.anyHit) await this.offHandStrike(skill, targetIndex); const setFx = this.activeSetEffects(); const repeatChance = setFx.magicRepeatChance || 0; if (skill.kind === 'magical' && this.enemies.some(e => e.alive) && Math.random() < repeatChance) { this.flashTitle('《独奏曲》', 'CADENZA // ENCORE'); this.setLog('ゼナカドの旋律が魔法を再演する！'); await this.battleSleep(360); await this.playerAttack(skill, targetIndex); } if (this.player.buffs?.damageEcho && (skill.target !== 'self')) delete this.player.buffs.damageEcho; const physRepeatChance = setFx.physicalRepeatChance || 0; if (skill.kind === 'physical' && this.enemies.some(e => e.alive) && Math.random() < physRepeatChance) { this.flashTitle('DEADLY RHYTHM', 'MYRTHI // EXTRA BEAT'); this.setLog('鼓動が刻む追加連撃！'); await this.battleSleep(360); await this.playerAttack(skill, targetIndex); } }
+    async playerAction(skill, targetIndex) {
+      const buffs = this.player.buffs;
+      const charge = skill.kind === 'physical' ? 'followThrough' : skill.kind === 'magical' && skill.target === 'single' ? 'healingFollowUp' : null;
+      if (charge && buffs[charge]) {
+        skill = { ...skill, followUpBonus: buffs[charge] };
+        delete buffs[charge];
+      }
+      const result = await this.playerAttack(skill, targetIndex);
+      if (skill.kind === 'weapon' && result?.anyHit) buffs.followThrough = this.passiveEffectRate('followThrough');
+      if (result?.anyHit) await this.offHandStrike(skill, targetIndex); const setFx = this.activeSetEffects(); const repeatChance = setFx.magicRepeatChance || 0; if (skill.kind === 'magical' && this.enemies.some(e => e.alive) && Math.random() < repeatChance) { this.flashTitle('《独奏曲》', 'CADENZA // ENCORE'); this.setLog('ゼナカドの旋律が魔法を再演する！'); await this.battleSleep(360); await this.playerAttack(skill, targetIndex); } if (this.player.buffs?.damageEcho && (skill.target !== 'self')) delete this.player.buffs.damageEcho; const physRepeatChance = setFx.physicalRepeatChance || 0; if (skill.kind === 'physical' && this.enemies.some(e => e.alive) && Math.random() < physRepeatChance) { this.flashTitle('DEADLY RHYTHM', 'MYRTHI // EXTRA BEAT'); this.setLog('鼓動が刻む追加連撃！'); await this.battleSleep(360); await this.playerAttack(skill, targetIndex); } }
     async playerAttack(skill, targetIndex) {
       const healingFistReady = this.takeGuardedFist(skill);
+      if (healingFistReady) skill = {...skill, accuracyModifier:(skill.accuracyModifier || 0) + this.passiveEffectRate('guardFistAccuracy')};
       if (skill.target === 'self') { await this.applySelfSkill(skill); return { anyHit: false }; }
       if (skill.target === 'all' && !skill.randomTarget) { await this.playerAttackAll(skill); return; }
       let target = this.enemies[targetIndex]; if (!target || !target.alive) target = this.enemies.find(e => e.alive); if (!target) return { anyHit: false }; if (skill.effect?.type === 'instantDeath') return this.resolveInstantDeath(skill, target); const w = this.equippedWeapon(), staffAttack = skill.kind === 'weapon' && skill.damageType === 'magical'; const extremeDance = skill.id === 'battleDance' && this.comboDanceStacks() >= this.comboDanceMax(); const dualDance = skill.id === 'battleDance' && !!this.offHandWeapon(); const dancePowers = skill.id === 'battleDance' ? (dualDance ? skill.hitPowersDual : skill.hitPowersSingle) : null; const actionName = extremeDance ? '戦姫乱舞・極' : skill.name; this.setLog(staffAttack ? `${w.name}に魔力を集める！` : `${actionName}！`); if (skill.kind !== 'weapon') this.flashTitle(actionName, extremeDance ? 'CHAIN DANCE // MAX' : 'QUICK EXECUTION'); this.attackSwingFx ? this.attackSwingFx(skill) : this.audio.sfx(staffAttack ? 'magic' : skill.id === 'quickSlash' ? 'quick' : 'slash');
@@ -3127,7 +3141,7 @@
         tEl.classList.add('hit');
         const d = this.damageFor(hitSkill, target, outcome); total += d.value; if (d.critical) criticals++;
         this.primeEchoHealing(skill, d.value);
-        this.refundMpFromSpell(d.value, skill); // 魔導士《魔力還流》
+        this.refundMpFromSpell(d.value, skill, d.critical); // 魔導士《魔力還流》
         perHit[target.uid] = (perHit[target.uid] || 0) + d.value;
         if (target.infiniteHp) target.debugDamageTaken = (target.debugDamageTaken || 0) + d.value;
         target.hp = target.infiniteHp ? target.stats.maxHp : target.cannotDefeat ? Math.max(1, target.hp - d.value) : Math.max(0, target.hp - d.value);
@@ -3176,7 +3190,9 @@
       if (effect.type === 'hpRecover') {
         const baseHeal = effect.baseHeal ?? effect.base ?? 0, spiritScaling = effect.spiritScaling ?? effect.mndScale ?? 0;
         const amount = Math.max(1, Math.round((baseHeal + this.player.stats.mnd * spiritScaling + this.player.stats.maxHp * (effect.maxHpRate || 0)) * (1 + this.passiveEffectRate('healUp') + this.equipmentEffectRate('healingPowerPercent')) * this.traitHealMult() * this.consumeEchoHealing())), gained = Math.min(amount, this.player.stats.maxHp - this.player.hp);
-        this.player.hp += gained; this.audio.sfx('heal'); this.floating(ren, `+${gained}`, 'heal'); this.setLog(`ヒールでHPが${gained}回復！`);
+        this.player.hp += gained;
+        if (gained > 0) this.player.buffs.healingFollowUp = this.passiveEffectRate('healingFollowUp');
+        this.audio.sfx('heal'); this.floating(ren, `+${gained}`, 'heal'); this.setLog(`ヒールでHPが${gained}回復！`);
       }
       if (effect.type === 'regenerate') {
         this.player.buffs.regenerate = Math.max(this.player.buffs.regenerate || 0, effect.turns + 1); this.player.buffs.regenerateRate = Math.max(this.player.buffs.regenerateRate || 0, effect.maxHpRate ?? .08); this.player.buffs.regenerateChance = Math.max(this.player.buffs.regenerateChance || 0, effect.triggerChance ?? 1);
@@ -3264,18 +3280,23 @@
       delete this.player.buffs.echoHealing;
       return 1 + this.jobTraitRate('echoHealing');
     }
-    refundMpFromSpell(damage, skill) {
-      const rate = this.jobTraitRate('spellDrainMp'); if (!rate || !damage) return;
-      if (skill?.kind !== 'weapon') return;
+    refundMpFromSpell(damage, skill, critical = false) {
+      if (!damage || skill?.kind !== 'weapon') return;
+      const sword = this.equippedWeaponType() === 'sword' && (!skill.weaponType || skill.weaponType === 'sword');
+      const rate = this.jobTraitRate('spellDrainMp') + (sword ? this.jobTraitRate('swordReflux') * (critical ? 2 : 1) : 0);
+      const extra = sword && critical ? this.passiveEffectRate('swordCritMp') : 0;
+      if (!rate && !extra) return;
+      const bladeRecovery = sword && (this.jobTraitRate('swordReflux') > 0 || extra > 0);
+      if (bladeRecovery && this.player.mp >= this.player.stats.maxMp) return;
       // 端数は繰り越す。切り捨てると 1% は 100ダメージ未満で常に 0 になり、
       // 序盤〜中盤はまったく還ってこない特性になってしまう。
-      this.player.mpRefundCarry = (this.player.mpRefundCarry || 0) + damage * rate;
+      this.player.mpRefundCarry = (this.player.mpRefundCarry || 0) + damage * rate + extra;
       const whole = Math.floor(this.player.mpRefundCarry);
       if (whole <= 0) return;
       const room = this.player.stats.maxMp - this.player.mp;
       if (room <= 0) return;                 // 満タンのときは繰越を消費しない
       const gain = Math.min(whole, room);
-      this.player.mpRefundCarry -= gain;     // 実際に得た分だけ減らす（余りは次に繰り越す）
+      this.player.mpRefundCarry -= bladeRecovery ? whole : gain;     // 実際に得た分だけ減らす（余りは次に繰り越す）
       this.player.mp += gain; this.persistVitals(); this.updateHUD();
       this.floating($('#ren'), `MP +${gain}`, 'heal');
     }
@@ -3389,10 +3410,17 @@
     mealPriceFor(id) { const meal = D.foodMenu?.buffs?.[id]; return meal?.priceType === 'goldRate' ? this.mealPrice() : (meal?.price || 0); }
     // 実際に支払う消費MP。戦士《練達》などの割引パッシブを反映する。
     // 割引が乗るのは武器学で覚えた武器技だけ（JOB固有技や魔法には効かない）。
+    isSwordArt(skill) { return skill.weaponType === 'sword' && (skill.source === 'weapon' || skill.jobId === 'runeBlade'); }
+    spendSkillMp(skill, amount) {
+      this.player.mp -= amount;
+      if (amount > 0 && this.isSwordArt(skill)) this.player.swordSkillMpSpent = (this.player.swordSkillMpSpent || 0) + amount;
+    }
     skillMpCost(skill) {
       const base = skill?.mp || 0;
-      if (!base || skill.source !== 'weapon') return base;
-      const cut = this.passiveEffectRate('skillMpDiscount');
+      if (!base) return 0;
+      let cut = skill.source === 'weapon' ? this.passiveEffectRate('skillMpDiscount') : 0;
+      if (this.isSwordArt(skill)) cut += this.passiveEffectRate('swordArtDiscount');
+      if (skill.kind === 'magical' && skill.target === 'all') cut += this.passiveEffectRate('areaSpellDiscount');
       return cut ? Math.max(1, Math.round(base * (1 - cut))) : base;
     }
     skillHpCost(skill) { return skill?.effect?.type === 'hpToMp' ? Math.max(1, Math.ceil(this.player.stats.maxHp * (skill.effect.hpCostRate || 0))) : 0; }
@@ -3452,7 +3480,7 @@
         el.classList.add('hit');
         const d = this.damageFor(skill, target, outcome); if (target.infiniteHp) target.debugDamageTaken = (target.debugDamageTaken || 0) + d.value; target.hp = target.infiniteHp ? target.stats.maxHp : target.cannotDefeat ? Math.max(1, target.hp - d.value) : Math.max(0, target.hp - d.value);
         this.primeEchoHealing(skill, d.value);
-        this.refundMpFromSpell(d.value, skill); // 魔導士《魔力還流》
+        this.refundMpFromSpell(d.value, skill, d.critical); // 魔導士《魔力還流》
         this.recordSeripesHit(target, skill, d.value);
         this.floating(el, d.value, d.critical ? 'critical' : 'damage'); if (d.weak && !d.critical) this.floating(el, 'WEAK!', 'weak-label'); this.attackImpactFx ? this.attackImpactFx(skill, el, d.critical) : this.audio.sfx(d.critical ? 'critical' : 'enemyHit'); this.updateHUD();
         await this.battleSleep(220); el.classList.remove('hit');
@@ -3967,11 +3995,24 @@
         }
       }) || false;
     }
+    restoreVictoryPassives() {
+      const player = this.player;
+      if (!player || player.hp <= 0 || player.victoryPassivesResolved) return false;
+      player.victoryPassivesResolved = true;
+      const healing = Math.round(player.stats.maxHp * this.passiveEffectRate('victoryHealing'));
+      const refund = Math.round((player.swordSkillMpSpent || 0) * this.passiveEffectRate('swordVictoryRefund'));
+      const hp = Math.max(0, Math.min(player.stats.maxHp - player.hp, healing));
+      const mp = Math.max(0, Math.min(player.stats.maxMp - player.mp, refund));
+      if (hp) { player.hp += hp; this.floating($('#ren'), 'HP +' + hp, 'heal'); }
+      if (mp) { player.mp += mp; this.floating($('#ren'), 'MP +' + mp, 'heal'); }
+      return hp > 0 || mp > 0;
+    }
     async victory() {
       if (this.finished) return;
       // 拠点の出入りではなく、戦闘を1回勝ち切った時だけカズの持ち帰り在庫を補充する。
       this.restockKazuTakeout();
       const quick = !!this.quickResolving;
+      this.restoreVictoryPassives();
       this.profile.flags.consecutiveDefeats = 0; this.profile.flags.lastBattleResult = 'victory';
       this.finished = true; this.cleanupBattleTransientUI(); this.pauseAutoBattle(); this.audio.sfx('victory'); this.flashTitle('VICTORY', 'ALL SHADOWS ELIMINATED'); $('#ren').classList.add('victory'); await this.battleSleep(quick ? 120 : 1100);
       this.bossMaterialOffer = null;
@@ -4324,7 +4365,7 @@
       const actionCount = this.actionSlotCount();
       if (job?.parentJobs) {
         const skills = this.inheritedSkillRows(currentId);
-        return `<div class="abset"><div class="abset-block"><h4 class="abset-h">${job.parentJobs.map(id => D.jobs[id].name).join('・')}と専用技</h4>${skills}</div><div class="abset-block"><h4 class="abset-h">装備パッシブ <span>2枠</span></h4>${equipRows}</div></div>`;
+        return `<div class="abset"><div class="abset-block"><h4 class="abset-h">専用パッシブ</h4><div class="per-list">${jobPassiveRows}</div></div><div class="abset-block"><h4 class="abset-h">${job.parentJobs.map(id => D.jobs[id].name).join('・')}と専用技</h4>${skills}</div><div class="abset-block"><h4 class="abset-h">装備パッシブ <span>2枠</span></h4>${equipRows}</div></div>`;
       }
       const actionHtml = actionCount ? `<div class="abset-block"><h4 class="abset-h">ACTION ABILITY <span>PHANTOM THIEF</span></h4>${Array.from({ length: actionCount }, (_, i) => { const id = (this.profile.ptActionSlots || [])[i], s = id ? D.skills[id] : null; return `<button class="ab-row ab-btn" data-open-modal="ptAction${i}"><div class="ab-lbl"><small>ACTION ${i + 1}</small><span>MASTERしたJOBの固有スキル</span></div><div class="ab-val${s ? ' filled' : ''}"><div>${s ? `<b>${s.name}</b><small>${s.effectText || ''}</small>` : '<b>────</b><small>未設定</small>'}</div><em>▶</em></div></button>`; }).join('')}</div>` : '';
       return `<div class="abset">${sigHtml}<div class="abset-block"><h4 class="abset-h">JOB PASSIVE <span>Lv.${levels.join(' / Lv.')} で習得</span></h4><div class="per-list">${jobPassiveRows}</div></div>${actionHtml}<div class="abset-block"><h4 class="abset-h">EQUIP PASSIVE <span>${slotCount}枠</span></h4>${equipRows}</div></div>`;
