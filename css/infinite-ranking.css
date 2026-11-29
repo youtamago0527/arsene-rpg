@@ -1,23 +1,27 @@
 #is-ranking-dialog {
   --rank-gold:#e7c782;
   --rank-muted:#aab7cb;
-  box-sizing:border-box;width:min(536px,calc(100vw - 16px));
+  box-sizing:border-box;width:min(536px,calc(100vw - 6px));
   max-height:calc(var(--app-viewport-height,100dvh) - var(--safe-top,0px) - var(--safe-bottom,0px) - 16px);
-  margin:auto;padding:0;border:1px solid #9c8055;border-radius:2px;color:#f4efe8;
-  background:linear-gradient(#060d19df,#0b1324f7),url('../assets/ui/infinite-ranking-hall.jpg') center/auto 100%;
+  margin:auto;padding:0;border:1px solid #817152;border-radius:2px;color:#f4efe8;
+  background:linear-gradient(#060d199c,#0b1324ed),url('../assets/ui/infinite-ranking-hall.jpg') right top/auto 100%;
   box-shadow:0 18px 56px #01040dc4,inset 0 0 0 3px #23344c;
   font:500 14px/1.55 system-ui,sans-serif;overflow:auto;overscroll-behavior:contain;
 }
 #is-ranking-dialog *{box-sizing:border-box}
 #is-ranking-dialog::backdrop{background:#01040ddb}
 #is-ranking-dialog .rank-hero{
-  position:relative;display:grid;place-items:center;aspect-ratio:2.05;min-height:163px;padding:17% 39px 12%;
-  border-bottom:3px double #a9834d;
-  background:linear-gradient(0deg,#070b16a6,transparent 25%),url('../assets/ui/infinite-ranking-arch.jpg') center/100% 100%;
+  position:relative;display:grid;place-items:center;aspect-ratio:1.59;
+  background:linear-gradient(0deg,#070b16b3,transparent 23%),url('../assets/ui/infinite-ranking-stage.jpg') center/cover;
 }
 #is-ranking-title{
-  margin:0;text-align:center;font:700 clamp(23px,7.5vw,38px)/1.08 Georgia,'Hiragino Mincho ProN','Yu Mincho',serif;
-  letter-spacing:.065em;color:#ffedca;text-shadow:0 2px 0 #8c6d45,0 4px 12px #03060d;
+  position:absolute;top:29%;margin:0;text-align:center;
+  font:700 clamp(28px,9.8vw,49px)/1.03 Georgia,'Hiragino Mincho ProN','Yu Mincho',serif;
+  letter-spacing:.035em;color:#fce9c2;text-shadow:0 1px 0 #a17f4c,0 3px 9px #03060d;
+}
+#is-ranking-title::after{
+  content:"";display:block;width:75%;height:1px;margin:8px auto 0;
+  background:linear-gradient(90deg,transparent,#d7ad68 45%,#ffdfa0 50%,#d7ad68 55%,transparent);
 }
 #is-ranking-dialog button{
   color:#f5ead4;font:inherit;font-weight:700;min-height:44px;padding:7px 12px;
@@ -31,23 +35,27 @@
 #is-ranking-dialog button:focus-visible,#is-ranking-dialog input:focus-visible{outline:2px solid #f9d682;outline-offset:-2px}
 #is-ranking-dialog button[aria-pressed=true]{border-color:#dfbb76;color:#18132a;background:linear-gradient(#e4c593,#a98757)}
 #is-ranking-dialog button:disabled{opacity:.58}
-#is-ranking-dialog [data-is-rank-content]{display:grid;gap:10px;padding:12px}
+#is-ranking-dialog [data-is-rank-content]{display:grid;gap:8px;padding:0 9px 12px}
 #is-ranking-dialog .rank-frame{
   border:3px double #776549;border-radius:3px;background:linear-gradient(145deg,#18263c,#090f1f 60%,#111c30);padding:10px;
 }
 #is-ranking-dialog h3,#is-ranking-dialog h4{margin:0 0 5px;font-family:Georgia,'Hiragino Mincho ProN',serif;color:#ffecc6}
 #is-ranking-dialog h3{font-size:17px}
 #is-ranking-dialog p{margin:5px 0}
-#is-ranking-dialog .rank-summary{padding:8px 10px 7px;margin-top:-5px;position:relative}
-.rank-player{display:flex;align-items:center;gap:10px;margin-bottom:4px}
-.rank-player img,.rank-registration-crest{width:40px;height:36px;object-fit:contain}
-.rank-player small,.rank-player b{display:block;overflow-wrap:anywhere}
-.rank-player small,.rank-metrics dt{font-size:11px;color:var(--rank-muted)}
-.rank-player b{font-size:16px}
-.rank-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;border-top:1px solid #586079;text-align:center}
-.rank-metrics>div{padding:5px 2px 0}
-.rank-metrics>div+div{border-left:1px solid #39435a}
-.rank-metrics dd{margin:0;color:var(--rank-gold);font-size:17px;font-variant-numeric:tabular-nums;font-weight:800;overflow-wrap:anywhere}
+#is-ranking-dialog .rank-summary{
+  display:grid;grid-template-columns:minmax(27%,1.22fr) minmax(0,3fr);align-items:center;padding:5px 6px;
+  margin-top:-13px;position:relative;background:linear-gradient(105deg,#171e35,#080e1b 53%,#1b263b);
+  box-shadow:0 4px 12px #000a,inset 0 0 9px #080a11;
+}
+.rank-player{display:flex;align-items:center;gap:5px;min-width:0}
+.rank-player img,.rank-registration-crest{width:28px;height:33px;object-fit:contain;flex:none}
+.rank-player small,.rank-player b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank-player>div{min-width:0}
+.rank-player small,.rank-metrics dt{font-size:10px;color:var(--rank-muted)}
+.rank-player b{font:700 13px/1.18 Georgia,'Hiragino Mincho ProN',serif}
+.rank-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;text-align:center}
+.rank-metrics>div{padding:0 1px;border-left:1px solid #5c513b}
+.rank-metrics dd{margin:0;color:var(--rank-gold);font:700 17px/1.35 Georgia,serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #is-ranking-dialog nav{display:flex;gap:6px}#is-ranking-dialog nav button{flex:1}
 #is-ranking-dialog .rank-tabs button{
   border:3px double #967956;border-radius:2px;
@@ -60,7 +68,7 @@
 #is-ranking-dialog .rank-table-head,#is-ranking-dialog ol li{
   display:grid;grid-template-columns:45px minmax(0,1fr) 56px;align-items:center;gap:9px;padding:5px 8px;
 }
-.rank-table-head{color:var(--rank-muted);font-size:11px}
+#is-ranking-dialog .rank-table-head{grid-template-columns:29% minmax(0,1fr) 56px;color:var(--rank-muted);font-size:11px;padding-right:8%}
 .rank-table-head>:last-child{text-align:right}
 #is-ranking-dialog ol li{min-height:42px;border-top:1px solid #354058}
 #is-ranking-dialog ol li>b{
@@ -68,29 +76,24 @@
   font:700 15px/1 Georgia,serif;font-variant-numeric:tabular-nums;color:#e0e5f0;
 }
 #is-ranking-dialog ol li:is(.rank-place-1,.rank-place-2,.rank-place-3){
-  grid-template-columns:82px minmax(0,1fr) 56px;position:relative;isolation:isolate;min-height:74px;
-  margin:0 0 4px;padding:0 10px 0 2px;border:0;
-}
-#is-ranking-dialog ol li:is(.rank-place-1,.rank-place-2,.rank-place-3)::before{
-  content:"";position:absolute;inset:9px 0 8px 38px;z-index:-1;pointer-events:none;
-  background:linear-gradient(105deg,var(--rank-metal),#121a2b 35%,var(--rank-metal) 65%,#322b28);
-  clip-path:polygon(0 0,calc(100% - 13px) 0,100% 50%,calc(100% - 13px) 100%,0 100%);
-}
-#is-ranking-dialog ol li:is(.rank-place-1,.rank-place-2,.rank-place-3)::after{
-  content:"";position:absolute;inset:12px 4px 11px 38px;z-index:-1;pointer-events:none;
-  background:linear-gradient(95deg,var(--rank-metal-tint),#080f20 60%,#13213a);
-  box-shadow:inset 0 0 0 1px var(--rank-metal),inset 0 0 13px #030711;
-  clip-path:polygon(0 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,0 100%);
+  grid-template-columns:32% minmax(0,1fr) 18%;min-height:clamp(72px,22vw,112px);
+  gap:3px;margin:0 0 1px;padding:0 9% 0 0;border:0;
+  background:url('../assets/ui/infinite-ranking-plates.png') center var(--rank-plate-y)/100% 300% no-repeat;
 }
 #is-ranking-dialog ol li:is(.rank-place-1,.rank-place-2,.rank-place-3)>b{
-  width:91px;height:74px;justify-self:center;border-radius:0;padding-top:3px;
-  background:url('../assets/ui/infinite-ranking-medals.png') center var(--rank-medal-y)/228px 228px no-repeat;
-  color:#fff1ce;text-shadow:0 2px 2px #000;font-size:25px;
-  filter:drop-shadow(0 2px 2px #060711);
+  justify-self:center;transform:translateY(var(--rank-number-shift));color:#fff0cc;
+  font:700 clamp(25px,7.5vw,37px)/1 Georgia,serif;text-shadow:0 2px 2px #060609,0 4px 5px #150907;
 }
-.rank-place-1{--rank-metal:#d6ad6a;--rank-metal-tint:#5d4329;--rank-medal-y:0px}
-.rank-place-2{--rank-metal:#bdc6d5;--rank-metal-tint:#374659;--rank-medal-y:-77px}
-.rank-place-3{--rank-metal:#bf8c67;--rank-metal-tint:#47302a;--rank-medal-y:-150px}
+#is-ranking-dialog ol li:is(.rank-place-1,.rank-place-2,.rank-place-3) .rank-name{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+  line-height:1.18;font-size:clamp(13px,4.65vw,22px);text-shadow:0 2px 4px #03060c;
+}
+#is-ranking-dialog ol li:is(.rank-place-1,.rank-place-2,.rank-place-3)>strong{
+  font-family:Georgia,serif;font-size:clamp(13px,4.45vw,20px);
+}
+.rank-place-1{--rank-plate-y:0%;--rank-number-shift:5px}
+.rank-place-2{--rank-plate-y:50%;--rank-number-shift:2px}
+.rank-place-3{--rank-plate-y:100%;--rank-number-shift:-2px}
 .rank-name{overflow-wrap:anywhere;font-family:Georgia,'Hiragino Mincho ProN','Yu Mincho',serif;font-size:1.1em;font-weight:700}
 .rank-name small{display:inline-block;margin-left:5px;color:#ffdd9d;font-size:10px}
 #is-ranking-dialog ol li>strong{text-align:right;font-variant-numeric:tabular-nums;color:#fae0ab}
@@ -106,7 +109,7 @@
 .is-rank-tiers dd{margin:0;color:var(--rank-gold);font-weight:700}
 .rank-history{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;margin-bottom:7px}
 .rank-history nav button{white-space:nowrap}
-#is-ranking-dialog .rank-registration{padding:16px;display:grid;gap:8px;border-color:#b08b55;box-shadow:inset 0 0 21px #060b17}
+#is-ranking-dialog .rank-registration{padding:16px;display:grid;gap:8px;margin-top:-12px;position:relative;border-color:#b08b55;box-shadow:inset 0 0 21px #060b17}
 .rank-registration-crest{margin:auto;width:56px;height:51px}
 #is-ranking-dialog .rank-registration h3{text-align:center;margin:0;font-size:22px}
 #is-ranking-dialog .rank-registration-intro{text-align:center;color:var(--rank-muted);margin:0 0 10px}
@@ -121,7 +124,7 @@
 #is-ranking-dialog .rank-primary{color:#181323;background:linear-gradient(#f5dd9e,#c0a16a);border:3px double #674d29;border-radius:2px;margin-top:4px}
 @media(max-width:360px){
   #is-ranking-dialog [data-is-rank-content]{padding:8px}
-  #is-ranking-dialog .rank-hero{min-height:150px}
   #is-ranking-dialog .rank-table-head,#is-ranking-dialog ol li{grid-template-columns:38px minmax(0,1fr) 45px;gap:6px}
-  #is-ranking-dialog ol li:is(.rank-place-1,.rank-place-2,.rank-place-3){grid-template-columns:75px minmax(0,1fr) 45px}
+  .rank-player img{width:25px;height:26px}
+  .rank-player small,.rank-metrics dt{font-size:9px}
 }
