@@ -4042,14 +4042,14 @@
       this.syncSkillUnlocks();
       if (!this.jobUI) this.jobUI = { tab: 'job', detailId: null, modal: null, passiveSlotIdx: null, passiveFilter: 'all' };
       const ui = this.jobUI, unlocked = this.jobSystemUnlocked(), currentId = this.profile.currentJob, curJob = D.jobs[currentId];
-      const titleTab = this.profile.titleSystem?.unlocked ? `<button class="job-tab${ui.tab === 'title' ? ' active' : ''}" data-job-tab="title">TITLE</button>` : '';
+      const titleTab = this.profile.titleSystem?.unlocked ? `<button class="job-tab${ui.tab === 'title' ? ' active' : ''}" data-job-tab="title">称号</button>` : '';
       const otherWorldAbilities = this.owAbilityReturn === true;
       if (otherWorldAbilities) { ui.tab = 'abilitySet'; ui.detailId = null; }
       const tabBar = otherWorldAbilities
-        ? '<div class="job-tabs"><span class="job-tab active">PHANTOM THIEF / ABILITY SET</span></div>'
-        : `<div class="job-tabs"><button class="job-tab${ui.tab === 'job' ? ' active' : ''}" data-job-tab="job">JOB</button><button class="job-tab${ui.tab === 'abilitySet' ? ' active' : ''}" data-job-tab="abilitySet">ABILITY SET</button>${titleTab}</div>`;
+        ? '<div class="job-tabs"><span class="job-tab active">アビリティ</span></div>'
+        : `<div class="job-tabs"><button class="job-tab${ui.tab === 'job' ? ' active' : ''}" data-job-tab="job">ジョブ</button><button class="job-tab${ui.tab === 'abilitySet' ? ' active' : ''}" data-job-tab="abilitySet">アビリティ</button>${titleTab}</div>`;
       // キャラクターLvは廃止済み。現在のJOBとそのLvを出す。
-      const hdr = `<div class="job-hdr"><div class="job-hdr-l"><small>JOB & ABILITY</small><b>${this.playerName()}</b><span>武器学 ${this.weaponTypeName(this.equippedWeaponType())} Lv.${this.masteryOf(this.equippedWeaponType()).level}</span></div><div class="job-hdr-r"><small>現在のJOB</small><strong>${curJob.name} Lv.${this.profile.jobs?.[currentId]?.level || 1}</strong></div></div>`;
+      const hdr = this.jobOverviewHtml?.(currentId) ?? `<div class="job-hdr"><div class="job-hdr-l"><small>JOB & ABILITY</small><b>${this.playerName()}</b><span>武器学 ${this.weaponTypeName(this.equippedWeaponType())} Lv.${this.masteryOf(this.equippedWeaponType()).level}</span></div><div class="job-hdr-r"><small>現在のJOB</small><strong>${curJob.name} Lv.${this.profile.jobs?.[currentId]?.level || 1}</strong></div></div>`;
       let body;
       // 描画中に例外が出ると本文が空のままになり、「タップしても何も起きない」ように見える。
       // 握りつぶさず、画面へ理由を出して一覧へ戻れるようにする。
@@ -4079,7 +4079,7 @@
       if (ui.modal === 'traitDetail') modal = this.traitModalHtml(ui.traitDetailJob, ui.traitDetailKey);
       else if (ui.modal === 'passiveSelect') modal = this.passiveModalHtml(ui.passiveSlotIdx);
       else if (ui.modal === 'actionSelect') modal = this.actionModalHtml(ui.actionSlotIdx);
-      panel.innerHTML = `<div class="jpanel">${hdr}${tabBar}<div class="jpanel-body">${body}</div></div>${modal}`;
+      panel.innerHTML = `<div class="jpanel jb-panel">${hdr}${tabBar}<div class="jpanel-body">${body}</div></div>${modal}`;
     }
     jobListHtml(unlocked, currentId) {
       // 未解放JOBはLOCKEDカードも出さず、解放された瞬間に初めて一覧へ追加する。
