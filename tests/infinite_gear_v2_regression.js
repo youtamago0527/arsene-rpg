@@ -138,8 +138,8 @@ test('additional damage can exceed the final base hit, and recovery carries over
   game.floating=()=>{};
   game.setLog=()=>{};
   const hit=game.owgAdjustDamage(200,{id:'attack'},{hp:500,stats:{maxHp:500}},false);
-  assert.deepEqual(plain(hit),{value:450,additionalDamage:250});
-  assert.equal(statModel.extraDamage(cfg.limits.stat-3,{echoDamageRate:20}),3);
+  assert.deepEqual(plain(hit),{value:450,additionalDamage:250,followUps:[{value:250,weak:false}]});
+  assert.equal(statModel.followUpHits(cfg.limits.stat-3,[sword],()=>1)[0].value,3);
   assert.equal(game.owgRestoreFromDamage('hp',30),0);
   assert.equal(game.owgRestoreFromDamage('hp',4),1);
   assert.equal(game.owgRestoreFromDamage('mp',200),0);
@@ -148,8 +148,37 @@ test('additional damage can exceed the final base hit, and recovery carries over
   assert.equal(game.owgRestoreFromDamage('mp',1_000),0);
 });
 
+test('sound follow-up can roll and transplant on 40F gear, and only its damage receives the weakness multiplier', () => {
+  const option = cfg.ops.find(op => op.key === 'soundFollowUpRate');
+  assert.equal(option.element, 'sound');
+  assert.equal(option.minFloor, 40);
+  assert.deepEqual(plain(option.values), [5,8,12,16]);
+  let seed = 31236556;
+  const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+  const rolled = (part, floor) => Array.from({length:500}, () => roll(6,part,floor,random)).flatMap(g => g.ops);
+  assert.ok(rolled('sword',40).some(op => op.key === option.key));
+  assert.ok(rolled('accessory',40).some(op => op.key === option.key));
+  assert.ok(!rolled('sword',39).some(op => op.key === option.key));
+  assert.ok(!rolled('body',40).some(op => op.key === option.key));
+
+  const attacker = { gearVersion:2, itemId:'owg_v2_sword', obtainedFloor:40, ops:[
+    {key:'soundFollowUpRate',value:16}, {key:'echoDamageRate',value:10}
+  ]};
+  const weakness = element => element === 'sound' ? 1.25 : 1;
+  assert.deepEqual(plain(statModel.followUpHits(100, [attacker], weakness)), [
+    { value:20, element:'sound', weak:true }, { value:10, weak:false }
+  ]);
+  assert.deepEqual(plain(statModel.followUpHits(100, [{...attacker, obtainedFloor:39}], weakness)), [
+    { value:10, weak:false }
+  ]);
+  const candidate = {...attacker, uid:'material', rarity:'epic', tier:3};
+  const target = {...candidate, uid:'target', ops:[{key:'attackPowerRate',value:30}]};
+  assert(statModel.canTransplant(candidate,target,0,0));
+  assert(!statModel.canTransplant(candidate,{...target,obtainedFloor:39},0,0));
+});
+
 test('tactical OPs appear only on their equipment families and keep the listed values', () => {
-  const tactical = cfg.ops.filter(op=>op.values && !op.chance && !op.stats && op.table);
+  const tactical = cfg.ops.filter(op=>op.values && !op.chance && !op.stats && !op.followUp && op.table);
   assert.equal(tactical.length,10);
   let seed=57823;
   const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/2**32);

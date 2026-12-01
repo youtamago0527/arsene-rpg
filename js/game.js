@@ -385,8 +385,12 @@
         // 上限解放時はいったん全JOBのMASTERを解除する。旧セーブにも各段階を一度だけ適用し、
         // 新しい上限へすでに到達済みのJOBだけ、その場でMASTERへ再認定する。
         if (d3Cleared && !profile.flags.jobMasterReset40Applied) { profile.jobMastered = []; profile.flags.jobMasterReset40Applied = true; }
-        if (d5Cleared && !profile.flags.jobMasterReset70Applied) { profile.jobMastered = []; profile.flags.jobMasterReset70Applied = true; }
-        const currentMasterLevel = d5Cleared ? (D.jobLevelCapFinal || 70) : d3Cleared ? (D.jobLevelCapExtended || 40) : (D.jobLevelCap || 20);
+        const currentMasterLevel = this.effectiveJobLevelCap(profile);
+        const resetFlag = `jobMasterReset${currentMasterLevel}Applied`;
+        if (currentMasterLevel > D.jobLevelCapExtended && !profile.flags[resetFlag]) {
+          profile.jobMastered = [];
+          profile.flags[resetFlag] = true;
+        }
         for (const [id, progress] of Object.entries(profile.jobs || {})) {
           if (!D.jobs[id] || this.isNoGrowthJob(id) || D.jobs[id].noGrowth || (progress?.level || 1) < currentMasterLevel) continue;
           if (!profile.jobMastered.includes(id)) profile.jobMastered.push(id);
@@ -1223,10 +1227,15 @@
       for (const [key, value] of Object.entries(growth)) record[key] = Math.max(Number(record[key]) || 0, Number(value) || 0);
     }
     rebirthUnlocked() { return !!this.profile.flags.rebirthUnlocked; }
-    // D3でLv40、D5でLv70へ段階解放。転生の可否は従来通り
+    // ダンジョンクリアでJOB上限を段階解放。転生の可否は従来通り
     // jobLevelCap(20)基準のcanRebirthが見るため、ここを変えても転生条件には影響しない。
     jobLevelCapUnlocked() { return !!this.profile.flags.jobLevelCapUnlocked; }
-    effectiveJobLevelCap() { return this.isBossDefeated('ostina') || this.profile.flags.dungeon5Clear ? (D.jobLevelCapFinal || 70) : this.jobLevelCapUnlocked() ? (D.jobLevelCapExtended || 40) : (D.jobLevelCap || 20); }
+    effectiveJobLevelCap(profile = this.profile) {
+      const { flags = {}, bossDefeated = {} } = profile;
+      const milestone = D.jobCapMilestones.find(({ flag, boss }) => flags[flag] || bossDefeated[boss]);
+      if (milestone) return milestone.cap;
+      return flags.jobLevelCapUnlocked || flags.dungeon3Clear || bossDefeated.seripes ? D.jobLevelCapExtended : D.jobLevelCap;
+    }
     resetJobMasteryForCap(flag) { if (this.profile.flags[flag]) return false; this.profile.jobMastered = []; this.profile.flags[flag] = true; return true; }
     canRebirth(jobId) {
       const lv = this.profile.jobs?.[jobId]?.level || 1, cap = D.jobLevelCap || 20;
@@ -1335,12 +1344,13 @@
     // 文章は js/help_data.js（window.ARSENE_HELP）側で管理する。
     helpUnlocked(key) {
       const f = this.profile.flags || {};
+      if (key === 'd6Corridors') return D.dungeons.some(d => d.id === 'dungeon6') && this.isDungeonUnlocked('dungeon6');
       if (key === 'workshop') return !!f.noelFirstEncounterCleared;
       if (key === 'magicKnight') return this.isJobUnlocked('magicKnight');
       if (key === 'dualBlade') return this.isJobUnlocked('dualBlade');
       if (key === 'guardian') return this.isJobUnlocked('guardian');
       if (key === 'enhance') return (f.dungeon2BattleWins || 0) >= 15;
-      if (key === 'levelCap') return !!f.jobLevelCapUnlocked;
+      if (key === 'levelCap') return this.effectiveJobLevelCap() > D.jobLevelCap;
       if (key === 'levelCapFinal') return this.isBossDefeated('ostina') || !!f.dungeon5Clear;
       if (key === 'rebirth') return this.rebirthUnlocked();
       if (key === 'phantomThief') return this.isJobUnlocked('phantomThief');
@@ -1362,7 +1372,7 @@
         (e.body || []).forEach(line => {
           if (line.startsWith('- ')) { bullets.push(`<li>${line.slice(2)}</li>`); return; }
           if (bullets.length) { parts.push(`<ul>${bullets.join('')}</ul>`); bullets = []; }
-          parts.push(`<p>${line}</p>`);
+          parts.push(`<p>${line.replace('{jobLevelCap}', () => this.effectiveJobLevelCap())}</p>`);
         });
         if (bullets.length) parts.push(`<ul>${bullets.join('')}</ul>`);
         const body = parts.join('');
@@ -1642,7 +1652,13 @@
       [learnedCharacter, learnedJob].forEach(set => set.forEach(id => { if (!D.skills[id]) set.delete(id); })); learnedJob.forEach(id => { if (D.skills[id]?.source === 'weapon') learnedJob.delete(id); }); this.profile.learnedCharacterSkills = [...learnedCharacter]; this.profile.learnedJobSkills = [...learnedJob]; const learnedWeapon = new Set(this.profile.learnedWeaponSkills || []); Object.values(D.skills).filter(skill => skill?.source === 'weapon' && skill.sparkRate == null && skill.requiredWeaponLevel).forEach(skill => { if ((this.profile.weaponMastery?.[skill.weaponType]?.level || 0) >= skill.requiredWeaponLevel) learnedWeapon.add(skill.id); }); this.profile.learnedWeaponSkills = [...learnedWeapon].filter(id => D.skills[id]?.source === 'weapon'); const allowed = new Set(['quickSlash', ...learnedCharacter, ...learnedJob]); this.profile.activeSkills = (this.profile.activeSkills || []).filter(id => allowed.has(id) && D.skills[id]?.type !== 'PASSIVE').slice(0, 4); Object.entries(this.profile.jobs || {}).forEach(([jobId, progress]) => this.reinforceJobPassives(jobId, progress?.level || 1)); }
     learnedActiveSkillIds() { return [...new Set(['quickSlash', ...(this.profile.learnedCharacterSkills || []), ...(this.profile.learnedJobSkills || [])])].filter(id => D.skills[id]?.type !== 'PASSIVE'); }
     characterHasSkill(id) { return (this.profile.learnedCharacterSkills || []).includes(id) || (D.characterSkillProgression || []).some(entry => entry.skillId === id && this.profile.level >= entry.level); }
-    jobExpNeeded(level) { return D.jobExpTable[level] || null; }
+    jobExpNeeded(level) {
+      if (level >= this.effectiveJobLevelCap()) return null;
+      const table = D.jobExpTable;
+      if (table[level]) return table[level];
+      // Beyond the original curve, keep the final absolute JEXP increment per level.
+      return table[69] + (level - 69) * (table[69] - table[68]);
+    }
     // 旧growthテーブル方式のJOB(双刃士など)は元々Lv1〜20分しか値を持たない。
     // Lv21〜40（限界突破帯）は個別に値を足さず、対応するLv1〜20の値を2倍にして自動延長する。
     //
@@ -1653,7 +1669,7 @@
       const job = D.jobs[jobId], level = this.profile.jobs?.[jobId]?.level || 1, bonuses = {};
       for (let lv = 1; lv <= level; lv++) {
         const direct = job?.growth?.[lv];
-        const entry = direct || (lv > 20 ? job?.growth?.[lv - 20] : null);
+        const entry = direct || (lv > 20 ? job?.growth?.[1 + (lv - 1) % 20] : null);
         const scale = direct ? 1 : 2;
         Object.entries(entry || {}).forEach(([key, value]) => bonuses[key] = (bonuses[key] || 0) + value * scale);
       }
@@ -1697,7 +1713,7 @@
       }); return result;
     }
     isBossDefeated(id) { return !!(this.profile.bossDefeated?.[id] || (id === 'zenacad' && this.profile.flags.zenakadoDefeated)); }
-    markBossDefeated(id) { const first = !this.isBossDefeated(id); this.profile.bossDefeated ||= {}; this.profile.bossDefeated[id] = true; if (id === 'zenacad') this.profile.flags.zenakadoDefeated = true; if (first && id === 'ostina') this.resetJobMasteryForCap('jobMasterReset70Applied'); }
+    markBossDefeated(id) { const first = !this.isBossDefeated(id); this.profile.bossDefeated ||= {}; this.profile.bossDefeated[id] = true; if (id === 'zenacad') this.profile.flags.zenakadoDefeated = true; if (first && D.jobCapMilestones.some(tier => tier.boss === id)) this.resetJobMasteryForCap(`jobMasterReset${this.effectiveJobLevelCap()}Applied`); }
     isBossSeriesUnlocked(series) { if (!this.isPlayerContentVisible(series)) return false; const bossId = series?.unlockCondition?.bossDefeated; return !!bossId && this.isBossDefeated(bossId); }
     unlockedBossSeries() { return Object.values(D.bossEquipmentSeries || {}).filter(series => this.isBossSeriesUnlocked(series)); }
     equippedSeriesCount(seriesId, equipment = this.profile.equipment) { return Object.values(equipment).filter(id => id && (D.items[id]?.seriesId === seriesId || this.equipmentDefinition(id)?.seriesId === seriesId)).length; }
@@ -1707,7 +1723,7 @@
     }
     getDungeon(id = this.currentDungeonId) { return (D.dungeons || []).find(d => d.id === id) || (D.dungeons || [])[0]; }
     isDungeonUnlocked(id) { const d = this.getDungeon(id); if (!d) return false; if (!d.unlockCondition) return true; const previousBoss = { dungeon1Clear: 'zenacad', dungeon2Clear: 'myrthi', dungeon3Clear: 'seripes', dungeon4Clear: 'astact', dungeon5Clear: 'ostina' }[d.unlockCondition]; return previousBoss ? this.isBossDefeated(previousBoss) : false; }
-    applyDungeonBackground() { const dungeon = this.getDungeon(), floor = this.activeFloor(this.currentDungeonId); const bg = floor?.background || dungeon?.background || 'assets/bg/dungeon-battle-01.png'; const bf = $('#battlefield'); bf.dataset.dungeon = this.currentDungeonId; bf.dataset.floor = floor?.id || ''; bf.style.backgroundImage = `linear-gradient(#0207134a,#0208171f 58%,#02040b5c),url("${bg}")`; bf.style.backgroundSize = 'auto,cover'; bf.style.backgroundPosition = 'center,center bottom'; bf.style.backgroundRepeat = 'no-repeat,no-repeat'; }
+    applyDungeonBackground(bossBackground) { const dungeon = this.getDungeon(), floor = this.activeFloor(this.currentDungeonId); const bg = bossBackground || floor?.background || dungeon?.background || 'assets/bg/dungeon-battle-01.png'; const bf = $('#battlefield'); bf.dataset.dungeon = this.currentDungeonId; bf.dataset.floor = floor?.id || ''; bf.style.backgroundImage = `linear-gradient(#0207134a,#0208171f 58%,#02040b5c),url("${bg}")`; bf.style.backgroundSize = 'auto,cover'; bf.style.backgroundPosition = 'center,center bottom'; bf.style.backgroundRepeat = 'no-repeat,no-repeat'; }
     // 武道家が素手のときは拳を握る（JOB特性《無手の型》）。他JOBは従来どおり杖にフォールバック。
     isBareHanded(hand = 'rightHand') { return !D.weapons[this.profile.equipment?.[hand]]; }
     canUseBareFists(jobId = this.profile.currentJob, equipment = this.profile?.equipment) {
@@ -1784,7 +1800,7 @@
       const bossStats = this.applyBossOverdriveStats ? this.applyBossOverdriveStats(bossId, baseBossStats) : baseBossStats;
       const bossRuntime = template.id === 'd4MidBoss' ? { form: 1, sparklerPhase: 0, hideUntil: 0, despairTurns: 0, despairStep: 0, hasUsedDespairDays: false } : template.id === 'd5MidBoss' ? { form: 1, phaseTurn: 0, regenTurns: 0, lastNestuaTick: 0 } : {};
       this.enemies = [{ ...template, uid: `${template.id}-boss`, label: '', stats: bossStats, hp: bossStats.maxHp, alive: true, bindResistance: template.bindResistance ?? .35, bindTurns: 0, ...bossRuntime }];
-      this.turn = 1; this.locked = false; this.finished = false; this.resetBattleLog(); this.battleRewards = { exp: 0, gold: 0, drops: {}, levels: [], masteryResults: [], jobResults: [] }; $('#menu-screen').hidden = true; $('#menu-screen').style.display = 'none'; $('#game').hidden = false; $('#game').style.display = 'grid'; $('#result').hidden = true; $('#result').style.display = 'none'; $('#ren').className = 'ren fighter idle'; this.applySetBattleVisual(); this.applyDungeonBackground();
+      this.turn = 1; this.locked = false; this.finished = false; this.resetBattleLog(); this.battleRewards = { exp: 0, gold: 0, drops: {}, levels: [], masteryResults: [], jobResults: [] }; $('#menu-screen').hidden = true; $('#menu-screen').style.display = 'none'; $('#game').hidden = false; $('#game').style.display = 'grid'; $('#result').hidden = true; $('#result').style.display = 'none'; $('#ren').className = 'ren fighter idle'; this.applySetBattleVisual(); this.applyDungeonBackground(template.background);
       const bossArrival = this.battleMode === 'noel'
         ? '忘却の最奥――永遠の裁定者ノエルが姿を現した……。'
         : `${template.title ? `${template.title} ` : ''}${template.name}が立ちはだかった……！`;
@@ -1861,7 +1877,11 @@
       this.flashTitle('SECOND FORM', 'GUITAR AXE // SILVER CIRCLE'); this.setLog('銀環が暴走し、異形の奏者がギターを逆さに構えた！'); await this.battleSleep(900);
       this.turn++; this.locked = false; this.showMainCommands();
     }
-    isPendingBossTransform(enemy) { return !!enemy && ((enemy.form === 1 && ((this.battleMode === 'versicrell' && enemy.id === 'versicrell') || (this.battleMode === 'd4MidBoss' && enemy.id === 'd4MidBoss'))) || (this.battleMode === 'd5MidBoss' && enemy.id === 'd5MidBoss' && enemy.form < 3)); }
+    isPendingBossTransform(enemy) {
+      if (!enemy) return false;
+      if (enemy.id === 'd6MidBoss2' && this.battleMode === enemy.id) return (enemy.form ?? 1) < 3;
+      return ((enemy.form === 1 && ((this.battleMode === 'versicrell' && enemy.id === 'versicrell') || (this.battleMode === 'd4MidBoss' && enemy.id === 'd4MidBoss'))) || (this.battleMode === 'd5MidBoss' && enemy.id === 'd5MidBoss' && enemy.form < 3));
+    }
     async transformFegoria(enemy) {
       this.audio.stopMusic(260);
       const el = document.getElementById(enemy.uid); el?.classList.add('fegoria-transforming');
@@ -1916,7 +1936,32 @@
       this.setLog(nextForm === 2 ? '侵蝕が全身へ広がり、NESTUAの力が増幅した！' : 'NESTUAは巨大な完全異形へ変貌した！');
       await this.battleSleep(900); this.turn++; this.locked = false; this.showMainCommands();
     }
-    async transformPendingBoss(enemy) { if (this.battleMode === 'versicrell') return this.transformVersicrell(enemy); if (this.battleMode === 'd4MidBoss') return this.transformFegoria(enemy); if (this.battleMode === 'd5MidBoss') return this.transformD5MidBoss(enemy); }
+    async transformMiretriol(enemy) {
+      const next = (enemy.form ?? 1) + 1, form = D.enemies[enemy.id]?.[`form${next}`];
+      if (!form) return;
+      this.flashTitle(next === 2 ? 'SECOND FORM' : 'THIRD FORM', 'MIRETRIOL');
+      this.setLog(next === 2 ? '鏡の中の姿が、ミレトリオルの片身を呑み込む。' : '鏡が砕け、ミレトリオルは硝子の獣へと変貌した！');
+      await this.battleSleep(650);
+      const stats = this.applyBossOverdriveStats ? this.applyBossOverdriveStats(enemy.id, { ...form.stats }) : { ...form.stats };
+      Object.assign(enemy, {
+        ...form, stats, hp: stats.maxHp, alive: true, form: next, rolledDrops: null,
+        miretriolStep: 0, miretriolMirror: null, miretriolUmbrella: false, mdefBuffUntil: 0
+      });
+      this.endPlayerTurn();
+      this.turn++;
+      this.playBossMusic(enemy.id, next);
+      this.renderEnemies();
+      this.updateHUD();
+      await this.battleSleep(600);
+      this.locked = false;
+      this.showMainCommands();
+    }
+    async transformPendingBoss(enemy) {
+      if (enemy.id === 'd6MidBoss2') return this.transformMiretriol(enemy);
+      if (this.battleMode === 'versicrell') return this.transformVersicrell(enemy);
+      if (this.battleMode === 'd4MidBoss') return this.transformFegoria(enemy);
+      if (this.battleMode === 'd5MidBoss') return this.transformD5MidBoss(enemy);
+    }
     async nestuaStrike(enemy, name, { magical = false, multiplier = 1, hits = 1, clearBuffs = false, echo = false } = {}) {
       const el = document.getElementById(enemy.uid), ren = $('#ren');
       this.flashTitle(name, magical ? 'DISTORTED JAZZ' : 'CRIMSON RIFF'); this.setLog(`NESTUAの${name}！`);
@@ -2052,10 +2097,14 @@
     makeEnemy(id, index) {
       const t = D.enemies[id], floor = this.activeFloor(this.currentDungeonId), scale = t.ignoreFloorStatScale ? {} : (floor?.enemyScale || {});
       const rateFor = key => scale[key] ?? (key === 'maxHp' ? scale.hp : 1) ?? 1;
-      const stats = Object.fromEntries(Object.entries(t.stats || {}).map(([key, value]) => [key, Math.max(1, Math.round(value * rateFor(key))) ]));
+      const unit = t.statRoundingUnit || 1;
+      const stats = Object.fromEntries(Object.entries(t.stats || {}).map(([key, value]) =>
+        [key, Math.max(1, Math.round((value / unit) * rateFor(key))) * unit]
+      ));
       const rewardRate = scale.rewards || 1;
       const gold = t.gold && typeof t.gold === 'object' ? { min: Math.round(t.gold.min * rewardRate), max: Math.round(t.gold.max * rewardRate) } : t.gold;
-      return { ...t, uid: `enemy-${index}`, label: String.fromCharCode(65 + index), floorId: floor?.id || t.floorId, floorScale: scale, stats, hp: stats.maxHp, exp: Math.round((t.exp || 0) * rewardRate), gold, alive: true, bindResistance: t.bindResistance || 0, bindTurns: 0 };
+      const affinity = floor?.element && t.kind !== 'boss' ? { element: floor.element, weaknesses: floor.weaknesses } : {};
+      return { ...t, ...affinity, uid: `enemy-${index}`, label: String.fromCharCode(65 + index), floorId: floor?.id || t.floorId, floorScale: scale, stats, hp: stats.maxHp, exp: Math.round((t.exp || 0) * rewardRate), gold, alive: true, bindResistance: t.bindResistance || 0, bindTurns: 0 };
     }
     rollEncounter(wins, progression) {
       if (this.currentDungeonId === 'dungeon3') {
@@ -2279,7 +2328,7 @@
       const battleGold = $('#battle-gold'); if (battleGold) { const amount = Math.max(0, this.profile.gold || 0), digits = String(amount).length; battleGold.textContent = amount.toLocaleString('ja-JP'); battleGold.dataset.amountSize = digits >= 9 ? 'tiny' : digits >= 7 ? 'compact' : 'normal'; }
       const p = this.player, expNeed = this.expNeeded(); $('#player-hp').textContent = `${p.hp} / ${p.stats.maxHp}`; $('#player-mp').textContent = `${p.mp} / ${p.stats.maxMp}`; $('#player-hp-bar').style.width = `${100 * p.hp / p.stats.maxHp}%`; $('#player-mp-bar').style.width = `${100 * p.mp / p.stats.maxMp}%`; const expBar = $('#player-exp-bar'), mType = this.equippedWeaponType(), m = this.masteryOf(mType), mNeed = this.masteryExpNeeded(m.level), expPct = Math.min(100, 100 * m.exp / mNeed); if (expBar) { expBar.style.width = `${expPct}%`; $('#player-exp-label').textContent = `${expPct.toFixed(2)}%`; } const mName = $('#player-exp-name'); if (mName) mName.textContent = `${this.weaponTypeName(mType)} Lv.${m.level}`; const jid = this.profile.currentJob, jst = this.profile.jobs?.[jid] || {}, jlv = jst.level || 1, jneed = this.jobExpNeeded(jlv), jexp = jst.exp || 0, jpct = jneed ? Math.min(100, 100 * jexp / jneed) : 100, jexpBar = $('#player-jexp-bar'), jexpName = $('#player-jexp-name'); if (jexpName) jexpName.textContent = `${D.jobs[jid]?.name || 'JOB'} Lv.${jlv}`; if (jexpBar) { jexpBar.style.width = `${jpct}%`; $('#player-jexp-label').textContent = jneed ? `${jpct.toFixed(2)}%` : 'MASTER'; } const jobLabel = $('#player-job-label'); if (jobLabel) jobLabel.textContent = `${D.jobs[jid]?.name || ''} Lv.${jlv}`; $('#turn-label').textContent = String(this.turn).padStart(2, '0');
       const rr = $('#resonance-row'), resonance = Math.min(D.guardianBalance?.resonanceMax || 100, this.player?.resonance || 0); if (rr) { rr.hidden = !this.resonanceEnabled(); rr.classList.toggle('max', resonance >= 100); $('#resonance-bar').style.width = `${resonance}%`; $('#resonance-label').textContent = resonance >= 100 ? 'MAX' : `${resonance.toFixed(1)}%`; }
-      const checkpointLabel = $('#checkpoint-label'), checkpoint = this.battleMode === 'slime' ? this.checkpointState() : null; if (checkpointLabel) { checkpointLabel.hidden = !checkpoint; checkpointLabel.textContent = checkpoint ? `次のセーフゾーンまであと${checkpoint.remaining}戦` : ''; }
+      const checkpointLabel = $('#checkpoint-label'), checkpoint = this.battleMode === 'slime' ? this.checkpointState() : null; if (checkpointLabel) { checkpointLabel.hidden = !checkpoint; checkpointLabel.textContent = checkpoint ? (checkpoint.consecutiveOnly ? `回廊 ${checkpoint.wins} / ${checkpoint.goal}連勝　途中帰還でリセット` : `次のセーフゾーンまであと${checkpoint.remaining}戦`) : ''; }
       this.renderBattleStatuses();
       /* Remote detached enemy HUD update (superseded by the per-enemy foot HUD).
       this.enemies.forEach(e => { const hud = document.getElementById(`${e.uid}-hud`), bar = hud?.querySelector('.enemy-hp-meter i'); if (bar) bar.style.width = `${100 * e.hp / e.stats.maxHp}%`; hud?.classList.toggle('defeated', !e.alive); });
@@ -2370,6 +2419,8 @@
         if (this.turn <= (e.mdefBuffUntil || 0)) chips.push(this.statusChip('MDEF↑', 'buff', '', e.mdefBuffUntil - this.turn + 1 <= 1));
         if (this.turn <= (e.regenUntil || 0)) chips.push(this.statusChip('再生', 'buff', '', e.regenUntil - this.turn + 1 <= 1));
         if (e.repriseStance) chips.push(this.statusChip('反奏'));
+        if (e.miretriolMirror != null) chips.push(this.statusChip('鏡写し', 'buff', '最初に受けた魔法ダメージの一部を次の行動で返す。'));
+        if (e.miretriolUmbrella) chips.push(this.statusChip('大技予告', 'debuff', '次の行動でアンブレラ。防御すると被ダメージを軽減できる。'));
         if (e.id === 'd4MidBoss' && this.turn <= (e.hideUntil || 0)) chips.push(this.statusChip('かくれんぼ', 'buff', `全攻撃への回避率 +${Math.round((e.specialAttacks?.hideAndSeek?.evasionRate ?? .60) * 100)}%`, e.hideUntil - this.turn + 1 <= 1));
         if (e.id === 'd4MidBoss' && (e.despairTurns || 0) > 0) chips.push(this.statusChip(`絶望 ${e.despairTurns}T`, 'debuff', '一切の行動を行わない。', e.despairTurns <= 1));
         strip.innerHTML = chips.join(''); strip.dataset.statusOwner = `${e.name}${e.label || ''}`; strip.dataset.enemyUid = e.uid; strip.tabIndex = 0; strip.setAttribute('role', 'button'); strip.title = 'タップで敵の状態と解析情報を確認'; strip.onclick = event => { event.preventDefault(); event.stopPropagation(); this.showStatusGroup(strip.dataset.statusOwner, strip); };
@@ -2947,14 +2998,32 @@
     applyPlayerHit(target, hit, skill) {
       if (target.infiniteHp) target.debugDamageTaken = (target.debugDamageTaken || 0) + hit.value;
       const previousHp = target.hp;
-      target.hp = target.infiniteHp ? target.stats.maxHp : Math.max(target.cannotDefeat ? 1 : 0, target.hp - hit.value);
+      const followUps = hit.followUps || [];
+      hit.landedFollowUps = followUps.length;
+      if (target.infiniteHp) {
+        target.hp = target.stats.maxHp;
+      } else {
+        const floor = target.cannotDefeat ? 1 : 0;
+        target.hp = Math.max(floor, target.hp - (hit.value - (hit.additionalDamage || 0)));
+        hit.landedFollowUps = 0;
+        for (const followUp of followUps) {
+          if (target.hp <= floor) break;
+          target.hp = Math.max(floor, target.hp - followUp.value);
+          hit.landedFollowUps++;
+        }
+      }
       const actual = previousHp - target.hp;
       if (this.owgRestoreFromDamage?.('hp', actual) > 0) this.persistVitals();
       this.owgAfterLandedHit?.(target, actual, skill);
     }
-    showPlayerHit(element, hit, type = 'damage') {
-      const label = hit.additionalDamage ? `${hit.value - hit.additionalDamage} (+${hit.additionalDamage})` : hit.value;
-      this.floating(element, label, hit.critical ? 'critical' : type);
+    showPlayerHit(element, hit) {
+      const followUps = hit.followUps?.slice(0, hit.landedFollowUps) || [];
+      const base = hit.value - (hit.additionalDamage || 0);
+      const extra = followUps.reduce((sum, followUp) => sum + followUp.value, 0);
+      const label = extra ? `${base} (+${extra}／追撃${followUps.length})` : base;
+      const weak = hit.weak || followUps.some(followUp => followUp.weak);
+      this.floating(element, label, hit.critical ? 'critical' : weak ? 'weak' : 'damage');
+      if (weak) this.floating(element, 'WEAK!', 'weak-label');
     }
     // 閃き演出：画面フラッシュ＋効果音＋カットインを見せてから技を発動する
     async sparkPresentation(skill) {
@@ -3023,9 +3092,10 @@
         perHit[target.uid] = (perHit[target.uid] || 0) + d.value;
         this.applyPlayerHit(target, d, skill);
         this.recordSeripesHit(target, skill, d.value);
+        this.recordMiretriolHit(target, skill, d.value);
         // 撃破した瞬間に見た目も倒す。ここで付けないと「HP0なのに敵が残る」状態になる。
         if (target.hp <= 0) { target.alive = false; tEl.classList.add('defeated'); }
-        this.showPlayerHit(tEl, d, d.weak ? 'weak' : 'damage'); if (d.weak && !d.critical) this.floating(tEl, 'WEAK!', 'weak-label'); this.attackImpactFx ? this.attackImpactFx(skill, tEl, d.critical) : this.audio.sfx(d.critical ? 'critical' : 'enemyHit'); this.updateHUD();
+        this.showPlayerHit(tEl, d); this.attackImpactFx ? this.attackImpactFx(skill, tEl, d.critical) : this.audio.sfx(d.critical ? 'critical' : 'enemyHit'); this.updateHUD();
         await this.battleSleep(hits > 1 ? 190 : 420); tEl.classList.remove('hit');
       } if (misses && !total) { this.setLog(`${target.name}${target.label}に攻撃を外した！`); ren.classList.remove('attacking','casting'); if (extremeDance) this.player.comboDance = 0; return { anyHit: false }; }
       const hitNames = Object.keys(perHit).map(uid => { const e = this.enemies.find(x => x.uid === uid); return e ? `${e.name}${e.label}` : ''; }).filter(Boolean); const targetLabel = skill.randomTarget && hitNames.length > 1 ? hitNames.join('・') : `${target.name}${target.label}`; this.setLog(`${criticals ? `CRITICAL ×${criticals}! ` : ''}${targetLabel}に${total}ダメージ！${hits > 1 ? `（${hits}HIT）` : ''}`); if (skill.kind === 'physical' || skill.kind === 'weapon') { delete this.player.buffs.atkCharge; delete this.player.buffs.magicCharge; } if (skill.kind === 'magical' || skill.damageType === 'magical') delete this.player.buffs.magFocus; ren.classList.remove('attacking', 'casting');
@@ -3107,6 +3177,7 @@
       this.comboDanceHit(pursuitExtra);
       const d = this.damageFor(strike, enemy, outcome);
       this.applyPlayerHit(enemy, d);
+      this.recordMiretriolHit(enemy, strike, d.value);
       el.classList.add('hit');
       this.showPlayerHit(el, d);
       this.audio.playWeaponAttack(lw.weaponType); if (d.critical) this.audio.sfx('criticalHit');
@@ -3166,6 +3237,7 @@
       if (!outcome.hit) { this.triggerEvade('player', enemy, skill, { source: 'counter' }); this.floating(el, 'EVADE', 'miss'); this.setLog(`${enemy.name}${enemy.label}は反撃をかわした！`); await this.battleSleep(260); ren.classList.remove('attacking'); return; }
       const d = this.damageFor(skill, enemy, outcome);
       this.applyPlayerHit(enemy, d);
+      this.recordMiretriolHit(enemy, skill, d.value);
       el.classList.add('hit');
       this.showPlayerHit(el, d);
       this.audio.playWeaponAttack(skill.weaponType || this.equippedWeaponType()); if (d.critical) this.audio.sfx('criticalHit');
@@ -3315,7 +3387,8 @@
         const d = this.damageFor(skill, target, outcome); this.applyPlayerHit(target, d, skill);
         this.refundMpFromSpell(d.value, skill); // 魔導士《魔力還流》
         this.recordSeripesHit(target, skill, d.value);
-        this.showPlayerHit(el, d); if (d.weak && !d.critical) this.floating(el, 'WEAK!', 'weak-label'); this.attackImpactFx ? this.attackImpactFx(skill, el, d.critical) : this.audio.sfx(d.critical ? 'critical' : 'enemyHit'); this.updateHUD();
+        this.recordMiretriolHit(target, skill, d.value);
+        this.showPlayerHit(el, d); this.attackImpactFx ? this.attackImpactFx(skill, el, d.critical) : this.audio.sfx(d.critical ? 'critical' : 'enemyHit'); this.updateHUD();
         await this.battleSleep(220); el.classList.remove('hit');
         // 全体攻撃でも状態異常・弱体は個別に判定する（単体攻撃と同じ規則）
         if (target.hp > 0) this.applySkillDebuff(skill, target);
@@ -3508,6 +3581,44 @@
       if (!outcome.hit) { this.triggerEvade(enemy, 'player', chosen, { source: 'enemyAttack' }); this.floating(ren, 'EVADE', 'miss'); this.setLog(`${this.playerName()}は攻撃をかわした！`); } else { ren.classList.add('hit'); this.audio.sfx('playerHit'); const actual = this.receivePlayerDamage(damage, isMagic ? 'magical' : 'physical'); this.floating(ren, actual, 'enemy-damage'); this.setLog(`${this.playerName()}は${actual}ダメージを受けた！`); } this.updateHUD(); await this.battleSleep(420); el.classList.remove('enemy-attacking'); ren.classList.remove('hit');
       if (outcome.hit) await this.tryCounter(enemy);
     }
+    recordMiretriolHit(enemy, skill, damage) {
+      const magical = skill.kind === 'magical' || skill.damageType === 'magical';
+      if (enemy.miretriolMirror !== 0 || !magical || damage <= 0 || enemy.hp <= 0) return;
+      enemy.miretriolMirror = damage;
+      this.setLog('鏡が魔法の残響を写し取った！');
+    }
+    miretriolAction(enemy) {
+      const a = enemy.attacks;
+      enemy.miretriolStep = (enemy.miretriolStep || 0) + 1;
+      if (enemy.form === 2) {
+        if (enemy.miretriolMirror != null) {
+          const recorded = enemy.miretriolMirror;
+          enemy.miretriolMirror = null;
+          if (!recorded) return a.claws;
+          const reflection = Math.min(recorded * a.mirror.reflectRate, this.player.stats.maxHp * a.mirror.reflectHpCap);
+          return { ...a.mirror, extraDamage: reflection };
+        }
+        enemy.miretriolMirror = 0;
+        this.flashTitle(a.mirror.name, 'MIRROR REFLECTION');
+        this.setLog('《NO insider》 次の行動まで、最初の魔法を鏡に写し取る。');
+        return null;
+      }
+      if (enemy.form === 3) {
+        if (enemy.miretriolUmbrella) {
+          enemy.miretriolUmbrella = false;
+          return a.umbrella;
+        }
+        if (enemy.miretriolStep % 3 === 0) return a.claws;
+        enemy.miretriolUmbrella = true;
+        this.flashTitle(a.umbrella.name, 'GUARD NEXT TURN');
+        this.setLog('鏡片が頭上に集まる。ミレトリオルは次の行動で《アンブレラ》を放つ！');
+        return null;
+      }
+      if (enemy.miretriolStep % 2 === 1) return a.vulgar;
+      enemy.mdefBuffUntil = this.turn + 1;
+      enemy.mdefBuffRate = a.haze.mdefRate;
+      return a.haze;
+    }
     async bossAttack(enemy) {
       if (enemy.id === 'd4MidBoss') { await this.bossAttackFegoria(enemy); return; }
       if (enemy.id === 'd5MidBoss') { await this.bossAttackNestua(enemy); return; }
@@ -3527,8 +3638,16 @@
         this.audio.sfx('critical'); this.floating(ren, damage, 'enemy-damage'); this.setLog(`4ターン目の絶対裁定――${this.playerName()}は膝をついた……`);
         this.updateHUD(); await this.battleSleep(650); el.classList.remove('enemy-attacking'); ren.classList.remove('hit'); return;
       }
-      let r = Math.random(), chosen = enemy.ai[enemy.ai.length - 1], acc = 0;
-      for (const s of enemy.ai) { acc += s.weight; if (r < acc) { chosen = s; break; } }
+      let chosen;
+      if (enemy.id === 'd6MidBoss2') {
+        chosen = this.miretriolAction(enemy);
+        if (!chosen) { this.updateHUD(); await this.battleSleep(420); return; }
+      } else {
+        const rollValue = Math.random();
+        let weight = 0;
+        chosen = enemy.ai[enemy.ai.length - 1];
+        for (const action of enemy.ai) { weight += action.weight; if (rollValue < weight) { chosen = action; break; } }
+      }
       const isMagic = chosen.kind === 'magic', el = document.getElementById(enemy.uid), ren = $('#ren');
       this.setLog(`${enemy.name}の${chosen.name}！`);
       if (isMagic) { this.flashTitle(chosen.name, 'BOSS MAGIC'); this.audio.sfx('dark'); } else { this.flashTitle(chosen.name, 'BOSS STRIKE'); this.audio.sfx('slash'); }
@@ -3537,7 +3656,7 @@
       const defUpBuff = (this.player.buffs?.defUp && this.turn <= this.player.buffs.defUp.until) ? (1 + (this.player.buffs.defUp.rate || 0)) : 1; const attackStat = isMagic ? enemy.stats.mag : enemy.stats.atk;
       const defMul = isMagic ? 1 : defUpBuff * (this.turn <= (this.player.defDownUntil || 0) ? .8 : 1);
       const raw = this.enemyRawDamage(isMagic ? 'magical' : 'physical', attackStat, defMul);
-      let damage = Math.max(1, Math.round(raw + roll(balance.enemyVariance.min, balance.enemyVariance.max)));
+      const damage = Math.max(1, Math.round(raw * (chosen.powerRate ?? 1) + (chosen.extraDamage || 0) + roll(balance.enemyVariance.min, balance.enemyVariance.max)));
       const outcome = this.rollEnemyAttackOutcome(enemy, chosen);
       if (!outcome.hit) { this.triggerEvade(enemy, 'player', chosen, { source: 'bossAttack' }); this.floating(ren, 'EVADE', 'miss'); this.setLog(`${this.playerName()}は${chosen.name}をかわした！`); this.updateHUD(); await this.battleSleep(450); el.classList.remove('enemy-attacking'); return; }
       ren.classList.add('hit');
@@ -3711,7 +3830,7 @@
       if (progress.level >= masterLevel) this.markJobMastered(jobId);
       if (progress.level >= cap) { progress.exp = 0; progress.expCarry = 0; }
       const gainedLevels = progress.level - from;
-      // Lv21〜40（限界突破帯）で得た分だけ成長量を2倍にする。1回のEXP付与で20を跨いだ場合も
+      // Lv21以降（限界突破帯）で得た分だけ成長量を2倍にする。1回のEXP付与で20を跨いだ場合も
       // 跨いだ範囲だけ正しく2倍になるよう、通常帯と突破帯の到達レベル数を分けて数える。
       const normalLevels = Math.max(0, Math.min(progress.level, 20) - from);
       const overLevels = Math.max(0, progress.level - Math.max(from, 20));
@@ -3911,8 +4030,16 @@
         this.showResult('VICTORY', firstClear ? 'NESTUAの異形を崩し、刹那を救い出した。' : 'NESTUAを撃破した！', 'MID BOSS // COMPLETE', `${rewardBlock}${note}`);
         this.offerRepeatBossMaterialDrop(e, firstClear); return;
       }
-      if ((D.dungeons || []).some(dungeon => dungeon.midBossId === this.battleMode)) { const e = D.enemies[this.battleMode], firstClear = !this.isBossDefeated(this.battleMode); this.markBossDefeated(this.battleMode); this.noteBossRematchSnapshot(this.battleMode); this.saveProfile(); const note = firstClear ? `<div class="boss-recipe-unlock"><small>MID BOSS CLEARED</small><b>ROUTE OPEN</b><strong>${e.name} 撃破</strong><span>封鎖された後半ルートが解放された。</span></div>` : ''; this.showResult('VICTORY', `${e.name}を撃破した！`, 'MID BOSS // COMPLETE', `${rewardBlock}${note}`); this.offerRepeatBossMaterialDrop(e, firstClear); return; }
-      if (['astact', 'ostina'].includes(this.battleMode)) { const bossId = this.battleMode, isD4 = bossId === 'astact', dungeonId = isD4 ? 'dungeon4' : 'dungeon5', jobId = isD4 ? 'ronin' : 'hunter', proofId = isD4 ? 'roninProof' : 'hunterProof', scoreId = isD4 ? 'staccato' : 'ostinato', firstClear = !this.isBossDefeated(bossId), firstScore = !this.profile.musicScores?.[scoreId]; this.markBossDefeated(bossId); this.profile.flags[`${dungeonId}Clear`] = true; this.profile.musicScores ||= {}; if (firstScore) this.profile.musicScores[scoreId] = true; if (firstClear) { this.profile.inventory[proofId] = Math.max(1, this.profile.inventory[proofId] || 0); this.profile.unlockedJobs = [...new Set([...(this.profile.unlockedJobs || []), jobId])]; this.profile.jobs[jobId] ||= { level: 1, exp: 0 }; if (!isD4) { this.profile.weaponMastery.bow ||= { level: 1, exp: 0 }; this.profile.inventory.d5HunterBow = Math.max(1, this.profile.inventory.d5HunterBow || 0); } } this.noteBossRematchSnapshot(bossId); this.saveProfile(); const e = D.enemies[bossId], keyItems = firstClear ? [D.items[proofId], !isD4 && D.items.d5HunterBow].filter(Boolean) : [], unlocks = firstClear ? [`NEW JOB　${D.jobs[jobId]?.name || jobId}`, !isD4 ? 'NEW WEAPON MASTERY　弓学' : '刀技は剣武器学を共有'] : []; this.showBossRewardSequence({ title: 'VICTORY', copy: `${e.title || ''}${e.name}を打ち倒した。`, kicker: isD4 ? 'FOURTH MAESTRI DEFEATED' : 'FIFTH MAESTRI DEFEATED', html: rewardBlock }, [firstScore && { title: 'SCORE GET', copy: '盗んだ旋律は、プライベートモードで演奏できる。', kicker: 'PHANTOM SCORE', html: this.scoreGetHTML(scoreId) }, firstClear && { title: 'KEY ITEM GET', copy: '新たなJOBへ至る証を盗み出した。', kicker: 'STOLEN REWARDS', html: this.bossKeyRewardHTML(keyItems, unlocks) }, firstClear && { title: 'JOB TUTORIAL', copy: '解放されたJOBの戦い方を確認する。', kicker: (D.jobs[jobId]?.nameEn || jobId).toUpperCase(), html: this.jobUnlockTutorialHTML(jobId) }]); this.offerRepeatBossMaterialDrop(e, firstClear); return; }
+      if ((D.dungeons || []).some(dungeon => dungeon.midBossId === this.battleMode || dungeon.midBossGates?.some(gate => gate.enemyId === this.battleMode))) { const e = D.enemies[this.battleMode], firstClear = !this.isBossDefeated(this.battleMode); this.markBossDefeated(this.battleMode); this.noteBossRematchSnapshot(this.battleMode); this.saveProfile(); const note = firstClear ? `<div class="boss-recipe-unlock"><small>MID BOSS CLEARED</small><b>ROUTE OPEN</b><strong>${e.name} 撃破</strong><span>封鎖された後半ルートが解放された。</span></div>` : ''; this.showResult('VICTORY', `${e.name}を撃破した！`, 'MID BOSS // COMPLETE', `${rewardBlock}${note}`); this.offerRepeatBossMaterialDrop(e, firstClear); return; }
+      if (this.currentDungeonId === 'dungeon6' && this.battleMode === 'chromatia') {
+        this.markBossDefeated(this.battleMode);
+        this.profile.flags.dungeon6Clear = true;
+        this.noteBossRematchSnapshot(this.battleMode);
+        this.saveProfile();
+        this.showResult('VICTORY', 'クロマティアを撃破した！', 'D6 CLEARED', rewardBlock);
+        return;
+      }
+      if (['astact', 'ostina'].includes(this.battleMode)) { const bossId = this.battleMode, isD4 = bossId === 'astact', dungeonId = isD4 ? 'dungeon4' : 'dungeon5', jobId = isD4 ? 'ronin' : 'hunter', proofId = isD4 ? 'roninProof' : 'hunterProof', scoreId = isD4 ? 'staccato' : 'ostinato', firstClear = !this.isBossDefeated(bossId), firstScore = !this.profile.musicScores?.[scoreId]; this.markBossDefeated(bossId); this.profile.flags[`${dungeonId}Clear`] = true; this.profile.musicScores ||= {}; if (firstScore) this.profile.musicScores[scoreId] = true; if (firstClear) { this.profile.inventory[proofId] = Math.max(1, this.profile.inventory[proofId] || 0); this.profile.unlockedJobs = [...new Set([...(this.profile.unlockedJobs || []), jobId])]; this.profile.jobs[jobId] ||= { level: 1, exp: 0 }; if (!isD4) { this.profile.weaponMastery.bow ||= { level: 1, exp: 0 }; this.profile.inventory.d5HunterBow = Math.max(1, this.profile.inventory.d5HunterBow || 0); } } this.noteBossRematchSnapshot(bossId); this.saveProfile(); const e = D.enemies[bossId], keyItems = firstClear ? [D.items[proofId], !isD4 && D.items.d5HunterBow].filter(Boolean) : [], unlocks = firstClear ? [`NEW JOB　${D.jobs[jobId]?.name || jobId}`, !isD4 ? 'NEW WEAPON MASTERY　弓学' : '刀技は剣武器学を共有', `JOBレベル上限解放　Lv.${this.effectiveJobLevelCap()}`] : []; this.showBossRewardSequence({ title: 'VICTORY', copy: `${e.title || ''}${e.name}を打ち倒した。`, kicker: isD4 ? 'FOURTH MAESTRI DEFEATED' : 'FIFTH MAESTRI DEFEATED', html: rewardBlock }, [firstScore && { title: 'SCORE GET', copy: '盗んだ旋律は、プライベートモードで演奏できる。', kicker: 'PHANTOM SCORE', html: this.scoreGetHTML(scoreId) }, firstClear && { title: 'KEY ITEM GET', copy: '新たなJOBへ至る証を盗み出した。', kicker: 'STOLEN REWARDS', html: this.bossKeyRewardHTML(keyItems, unlocks) }, firstClear && { title: 'JOB TUTORIAL', copy: '解放されたJOBの戦い方を確認する。', kicker: (D.jobs[jobId]?.nameEn || jobId).toUpperCase(), html: this.jobUnlockTutorialHTML(jobId) }]); this.offerRepeatBossMaterialDrop(e, firstClear); return; }
       if (milestone) this.showStagedMilestone(rewardBlock, milestone);
       else await this.showBattleClear(reward, levels, jobResult, { mastery: masteryResult, vitals: vitalResult, sparks });
     }
@@ -3963,7 +4090,7 @@
     }
     handleResultAction(action, target) { if (action === 'hideout') { this.showMenu('home'); return; } if (action === 'boss-material-ad') { this.showBossMaterialOffer(); return; } if (action === 'boss-overdrive') { this.showOverdriveModal?.(this.battleMode); return; } if (action === 'boss-now') { this.startBossByKey(target); return; } if (action === 'next-floor' || action === 'continue-floor') { this.currentDungeonId = this.floorDungeonId(target) || this.currentDungeonId; this.currentFloorId = target; $('#ren').classList.remove('victory'); this.startBattle(); } }
 
-    showMenu(panel = 'home') { if (this.player) this.persistVitals(); if (panel === 'home' && this.profile.flags?.owRestoreJobPending) this.restoreNormalDungeonJob(true); this.cleanupBattleTransientUI(); this.endAutoBattle(); if (panel === 'home' && this.activeMealBuffType()) { this.clearMealBuff(); this.saveProfile(); } const result = $('#result'), game = $('#game'), menu = $('#menu-screen'); result.hidden = true; result.style.display = 'none'; game.hidden = true; game.style.display = 'none'; menu.hidden = false; menu.style.display = 'block'; this.audio.playTrack(this.menuMusic); this.renderMenuSummary(); this.renderHideoutRouteStatus(); this.renderMenuPanel(panel); window.scrollTo({ top: 0, behavior: 'instant' }); if (panel === 'home') setTimeout(() => this.showKazuDialogue(), 600); }
+    showMenu(panel = 'home') { this.roomStreak = null; if (this.player) this.persistVitals(); if (panel === 'home' && this.profile.flags?.owRestoreJobPending) this.restoreNormalDungeonJob(true); this.cleanupBattleTransientUI(); this.endAutoBattle(); if (panel === 'home' && this.activeMealBuffType()) { this.clearMealBuff(); this.saveProfile(); } const result = $('#result'), game = $('#game'), menu = $('#menu-screen'); result.hidden = true; result.style.display = 'none'; game.hidden = true; game.style.display = 'none'; menu.hidden = false; menu.style.display = 'block'; this.audio.playTrack(this.menuMusic); this.renderMenuSummary(); this.renderHideoutRouteStatus(); this.renderMenuPanel(panel); window.scrollTo({ top: 0, behavior: 'instant' }); if (panel === 'home') setTimeout(() => this.showKazuDialogue(), 600); }
     hideoutRouteStatus() {
       const available = (D.dungeons || []).filter(dungeon => this.isDungeonUnlocked(dungeon.id));
       const dungeon = available[available.length - 1] || this.getDungeon('dungeon1');
@@ -4231,11 +4358,11 @@
         const cls = cleared ? 'cleared' : unlocked ? 'open' : 'locked';
         const danger = floor.enemyScale?.hp > 1 ? `<mark>ENEMY ×${floor.enemyScale.hp.toFixed(2)}</mark>` : '';
         const safe = unlocked && !cleared ? this.checkpointState(d.id, floor.id) : null;
-        return `<div class="dungeon-tree-node ${cls}">${index ? '<i class="tree-line"></i>' : ''}<button data-enter-floor="${floor.id}" ${unlocked ? '' : 'disabled'}><span>${index + 1}F</span><div><small>${floor.nameEn || 'FLOOR'} ${unlocked ? danger : ''}</small><b>${unlocked ? floor.name : '???'}</b><em>${unlocked ? (floor.description || '') : (d.midBossId && index >= (d.midBossAfterFloor || 99) && !this.isBossDefeated(d.midBossId) ? '中ボスを撃破すると解放' : '前の階を踏破すると解放')}</em><u><i style="width:${pct}%"></i></u><strong>${cleared ? 'CLEARED' : unlocked ? `BATTLE ${Math.min(wins, goal)} / ${goal}` : 'LOCKED'}</strong>${safe ? `<small class="floor-safe">次のセーフゾーンまであと${safe.remaining}戦</small>` : ''}</div></button></div>`;
+        return `<div class="dungeon-tree-node ${cls}">${index ? '<i class="tree-line"></i>' : ''}<button data-enter-floor="${floor.id}" ${unlocked ? '' : 'disabled'}><span>${index + 1}F</span><div><small>${floor.nameEn || 'FLOOR'} ${unlocked ? danger : ''}</small><b>${unlocked ? floor.name : '???'}</b><em>${unlocked ? (floor.description || '') : (d.midBossId && index >= (d.midBossAfterFloor || 99) && !this.isBossDefeated(d.midBossId) ? '中ボスを撃破すると解放' : '前の階を踏破すると解放')}</em><u><i style="width:${pct}%"></i></u><strong>${cleared ? 'CLEARED' : unlocked ? `BATTLE ${Math.min(wins, goal)} / ${goal}` : 'LOCKED'}</strong>${safe ? `<small class="floor-safe">${safe.consecutiveOnly ? `踏破まであと${safe.remaining}連勝` : `次のセーフゾーンまであと${safe.remaining}戦`}</small>` : ''}</div></button></div>`;
       }) : [];
       const dungeonSafe = !floors.length ? this.checkpointState(d.id, null) : null;
       const floorTree = floors.length ? '' : `<div class="dungeon-tree-node ${midGate ? 'locked' : 'open'}"><button ${midGate ? 'disabled' : `data-enter-dungeon="${d.id}"`}><span>IN</span><div><small>ENTRY POINT</small><b>${midGate ? '銀環に進路を阻まれている' : '潜入開始'}</b><em>${midGate ? '中ボスを撃破するとD3後半へ進める' : (d.description || '怪異の気配を追って潜入する。')}</em><strong>${midGate ? 'MID BOSS REQUIRED' : progress}</strong>${dungeonSafe ? `<small class="floor-safe">次のセーフゾーンまであと${dungeonSafe.remaining}戦</small>` : ''}</div></button></div>`;
-      const midBossNode = midBoss ? (() => { const rm = midBoss.rematch, locked = midBoss.cleared && rm && !rm.ready, status = !midBoss.cleared ? '挑戦可能' : locked ? `再戦まであと ${rm.need - rm.done} 戦` : '再戦可能'; return `<div class="dungeon-tree-node boss ${locked ? 'locked' : 'open'}"><i class="tree-line"></i><button data-boss-challenge="${midBoss.key}" ${locked ? 'disabled' : ''}><span>◉</span><div><small>MID BOSS // ${midBoss.enName}</small><b>${midBoss.name}</b><em>${midBoss.title}</em><strong>${status}</strong></div><figure style="background-image:url('${midBoss.sprite}')"></figure></button></div>`; })() : '';
+      const renderMidBoss = midBoss => midBoss ? (() => { const rm = midBoss.rematch, locked = midBoss.cleared && rm && !rm.ready, status = !midBoss.cleared ? '挑戦可能' : locked ? `再戦まであと ${rm.need - rm.done} 戦` : '再戦可能'; return `<div class="dungeon-tree-node boss ${locked ? 'locked' : 'open'}"><i class="tree-line"></i><button data-boss-challenge="${midBoss.key}" ${locked ? 'disabled' : ''}><span>◉</span><div><small>MID BOSS // ${midBoss.enName}</small><b>${midBoss.name}</b><em>${midBoss.title}</em><strong>${status}</strong></div><figure style="background-image:url('${midBoss.sprite}')"></figure></button></div>`; })() : '';
       const boss = this.dungeonBossEntry(d.id);
       let bossNode = '';
       if (boss) {
@@ -4244,8 +4371,14 @@
         bossNode = `<div class="dungeon-tree-node boss ${locked ? 'locked' : 'open'}"><i class="tree-line"></i><button data-boss-challenge="${boss.key}" ${locked ? 'disabled' : ''}><span>⚠</span><div><small>BOSS // ${boss.enName}</small><b>${boss.name}</b><em>${boss.title || ''}</em><strong>${status}</strong></div><figure style="background-image:url('${boss.sprite || d.thumbnail}')"></figure></button></div>`;
       }
       const midAt = Math.max(0, Math.min(floorNodes.length, d.midBossAfterFloor || floorNodes.length));
-      const routeNodes = floors.length ? `${floorNodes.slice(0, midAt).join('')}${midBossNode}${floorNodes.slice(midAt).join('')}${bossNode}` : `${floorTree}${midBossNode}${bossNode}`;
-      panel.innerHTML = `<button class="panel-home" data-menu="home">拠点へ戻る</button><small>DUNGEON SELECT</small><h2>潜入先を選択</h2><nav class="dungeon-tabs">${tabs}</nav><section class="dungeon-route"><header style="background-image:url('${d.thumbnail}')"><div><small>${d.nameEn || d.enName || d.name}</small><h3>${d.name}</h3><span>推奨 Lv.${d.recommendedLevel}+　//　${progress}</span>${isNew ? '<mark>NEW AREA</mark>' : ''}</div></header><div class="dungeon-tree">${routeNodes}</div></section>`;
+      const midBossNode = renderMidBoss(midBoss);
+      const routeNodes = d.midBossGates ? floorNodes.map((node, index) => {
+        const gate = d.midBossGates.find(g => g.afterFloor === index + 1);
+        if (!gate) return node;
+        const entry = this.dungeonMidBossEntry(d.id, gate);
+        return node + (entry ? renderMidBoss(entry) : `<div class="dungeon-tree-node boss locked"><button disabled><span>◉</span><div><small>MID BOSS</small><b>中ボス${d.midBossGates.indexOf(gate) + 1}</b><em>${this.isFloorCleared(floors[index].id) ? '中ボスデータ準備中' : `${gate.afterFloor}部屋踏破後に挑戦`}</em></div></button></div>`);
+      }).join('') + (bossNode || `<div class="dungeon-tree-node boss locked"><button disabled><span>⚠</span><div><small>AREA BOSS</small><b>${D.enemies[d.bossId]?.name || '最終ボス'}</b><em>${this.allFloorsCleared(d.id) ? 'ボスデータ準備中' : '6部屋踏破後に挑戦'}</em></div></button></div>`) : floors.length ? `${floorNodes.slice(0, midAt).join('')}${midBossNode}${floorNodes.slice(midAt).join('')}${bossNode}` : `${floorTree}${midBossNode}${bossNode}`;
+      panel.innerHTML = `<button class="panel-home" data-menu="home">拠点へ戻る</button><small>DUNGEON SELECT</small><h2>潜入先を選択</h2><nav class="dungeon-tabs">${tabs}</nav><section class="dungeon-route"><header style="background-image:url('${d.thumbnail}')"><div><small>${d.nameEn || d.enName || d.name}</small><h3>${d.name}</h3><span>${d.recommendedLevel ? `推奨 Lv.${d.recommendedLevel}+　//　` : ''}${progress}</span>${isNew ? '<mark>NEW AREA</mark>' : ''}</div></header><div class="dungeon-tree">${routeNodes}</div></section>`;
     }
     // ══ 階層選択ページ ══
     // 「1枚を下へ長くスクロール」ではなく、ダンジョン選択とは別ページとして開く。
@@ -4296,7 +4429,10 @@
     // ダンジョン側に floors があれば階層制。無ければ従来どおり1枚のダンジョン。
     // 進捗は profile.flags.floorWins に階層IDごとの勝利数で持つ。
     floorsOf(dungeonId = this.currentDungeonId) { return this.getDungeon(dungeonId)?.floors || null; }
-    floorWins(floorId) { return (this.profile.flags.floorWins || {})[floorId] || 0; }
+    floorWins(floorId) {
+      const saved = this.profile.flags.floorWins?.[floorId] || 0;
+      return this.roomStreak?.id === floorId ? Math.max(saved, this.roomStreak.wins) : saved;
+    }
     floorDef(floorId) { for (const d of D.dungeons || []) for (const f of d.floors || []) if (f.id === floorId) return f; return null; }
     isFloorCleared(floorId) { const f = this.floorDef(floorId); return !!f && this.floorWins(floorId) >= (f.winsToClear ?? 33); }
     // 1階は常に解放。以降は直前の階をクリアしていれば解放。
@@ -4304,6 +4440,7 @@
       const dungeonId = this.floorDungeonId(floorId), dungeon = this.getDungeon(dungeonId), floors = this.floorsOf(dungeonId) || [];
       const i = floors.findIndex(f => f.id === floorId);
       if (i <= 0) return i === 0;
+      if (dungeon.midBossGates?.some(gate => i >= gate.afterFloor && !this.isBossDefeated(gate.enemyId))) return false;
       if (dungeon?.midBossId && i >= (dungeon.midBossAfterFloor || floors.length) && !this.isBossDefeated(dungeon.midBossId)) return false;
       return this.isFloorCleared(floors[i - 1].id);
     }
@@ -4316,7 +4453,17 @@
       if (chosen && this.isFloorUnlocked(chosen.id)) return chosen;
       return fs.find(f => this.isFloorUnlocked(f.id) && !this.isFloorCleared(f.id)) || fs.filter(f => this.isFloorUnlocked(f.id)).pop() || fs[0];
     }
-    recordFloorWin(floorId) { if (!floorId) return; this.profile.flags.floorWins ||= {}; this.profile.flags.floorWins[floorId] = this.floorWins(floorId) + 1; }
+    recordFloorWin(floorId) {
+      if (!floorId) return;
+      const floor = this.floorDef(floorId), wins = this.floorWins(floorId) + 1;
+      if (floor?.consecutiveOnly) {
+        if (wins > floor.winsToClear) return;
+        if (wins < floor.winsToClear) { this.roomStreak = { id: floorId, wins }; return; }
+        this.roomStreak = null;
+      }
+      this.profile.flags.floorWins ||= {};
+      this.profile.flags.floorWins[floorId] = wins;
+    }
     isDungeonFirstClearComplete(dungeonId = this.currentDungeonId) { const dungeon = this.getDungeon(dungeonId), bossId = dungeon?.bossId || ({ dungeon1: 'zenacad', dungeon2: 'myrthi', dungeon3: 'seripes' })[dungeonId]; return bossId ? this.isBossDefeated(bossId) : false; }
     checkpointState(dungeonId = this.currentDungeonId, floorId = this.currentFloorId) {
       if (this.isDungeonFirstClearComplete(dungeonId)) return null;
@@ -4326,14 +4473,16 @@
       else if (dungeonId === 'dungeon1') { const progress = this.progressState(); if (progress.phase === 'complete') return null; wins = progress.wins; goal = progress.goal; }
       else return null;
       if (wins >= goal) return null;
+      if (floor?.consecutiveOnly) return { wins, goal, saved: 0, nextSafe: goal, remaining: goal - wins, floorId: floor.id, consecutiveOnly: true };
       const nextSafe = Math.min(goal, (Math.floor(wins / 5) + 1) * 5);
       return { wins, goal, saved: Math.floor(wins / 5) * 5, nextSafe, remaining: Math.max(1, nextSafe - wins), floorId: floor?.id || null };
     }
     rollbackToCheckpoint() {
       if (this.battleMode !== 'slime') return null;
       const state = this.checkpointState(); if (!state) return null;
-      const before = state.wins, after = Math.floor(before / 5) * 5;
-      if (state.floorId) { this.profile.flags.floorWins ||= {}; this.profile.flags.floorWins[state.floorId] = after; }
+      const before = state.wins, after = state.saved;
+      if (state.consecutiveOnly) this.roomStreak = null;
+      else if (state.floorId) { this.profile.flags.floorWins ||= {}; this.profile.flags.floorWins[state.floorId] = after; }
       else { const progress = this.progressState(), key = progress.phase === 'noel' ? 'preNoelBattleWins' : 'postNoelBattleWins'; this.profile.flags[key] = after; }
       return before === after ? null : { before, after, lost: before - after, nextBattle: after + 1 };
     }
@@ -4358,6 +4507,7 @@
       }
       const dungeon = this.getDungeon(dungeonId), bossId = dungeon?.bossId;
       if (bossId && D.enemies[bossId]) {
+        if (dungeon.midBossGates && (!D.enemies[bossId].sprite || dungeon.midBossGates.some(gate => !this.isBossDefeated(gate.enemyId)))) return null;
         const cleared = this.isBossDefeated(bossId), ready = this.allFloorsCleared(dungeonId);
         if (!cleared && (!ready || (dungeon.midBossId && !this.isBossDefeated(dungeon.midBossId)))) return null;
         const e = D.enemies[bossId];
@@ -4372,10 +4522,12 @@
       const boss = this.dungeonBossEntry(this.currentDungeonId);
       return boss?.cleared && boss.rematch?.ready ? boss : null;
     }
-    dungeonMidBossEntry(dungeonId) {
-      const dungeon = this.getDungeon(dungeonId), enemyId = dungeon?.midBossId || (dungeonId === 'dungeon3' ? 'versicrell' : null);
+    dungeonMidBossEntry(dungeonId, gateOverride = null) {
+      const dungeon = this.getDungeon(dungeonId);
+      const gateData = gateOverride || dungeon?.midBossGates?.find(gate => !this.isBossDefeated(gate.enemyId));
+      const enemyId = gateData?.enemyId || dungeon?.midBossId || (dungeonId === 'dungeon3' ? 'versicrell' : null);
       if (!enemyId || !D.enemies[enemyId]) return null;
-      const floors = this.floorsOf(dungeonId) || [], gate = dungeon?.midBossAfterFloor || Math.ceil(floors.length / 2);
+      const floors = this.floorsOf(dungeonId) || [], gate = gateData?.afterFloor || dungeon?.midBossAfterFloor || Math.ceil(floors.length / 2);
       const cleared = this.isBossDefeated(enemyId), ready = floors.slice(0, gate).every(floor => this.isFloorCleared(floor.id));
       if (!cleared && !ready) return null;
       // 中ボス再戦は全ダンジョン共通。D6以降もmidBossIdを設定するだけで5戦再戦になる。

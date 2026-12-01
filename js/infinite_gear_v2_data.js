@@ -6,6 +6,12 @@
   // Fixed ranges for action and recovery effects, including on INFINITY equipment.
   const tactical = (key,label,grade,table,values,totalCapPercent) =>
     ({key,label,grade,table,values,totalCapPercent});
+  const elementalFollowUps = [
+    ['fire','炎'], ['ice','氷'], ['thunder','雷'], ['light','光'], ['dark','闇'], ['sound','音']
+  ].map(([element,label])=>({
+    ...op(element+'FollowUpRate',label+'属性の追撃',2),
+    element, followUp:true, repeatable:true, table:'weaponOrAccessory', minFloor:40, values:[5,8,12,16]
+  }));
   const pairValues = [9,12,15,18];
   const combination = (key,label,grade,stats,values=pairValues,details={}) =>
     ({key,label,grade,stats,values,...details});
@@ -71,7 +77,9 @@
       op('bossDamageRate','ボスダメージ',3),op('criticalDamageRate','会心ダメージ',3),
       { ...op('lifeStealRate','HP吸収',3), table:'weapon', chance:.01, values:[1,2,3], totalCapPercent:3 },
       { ...op('hitMpRecoveryRate','被ダメージ時MP回復',3), table:'armor', chance:.0075, values:[.25,.5,.75,1], totalCapPercent:2 },
-      op('echoDamageRate','追加ダメージ',4),op('openingDamageRate','初手ダメージ',4),
+      { ...op('echoDamageRate','追加ダメージ',4), followUp:true, repeatable:true, table:'weaponOrAccessory' },
+      ...elementalFollowUps,
+      op('openingDamageRate','初手ダメージ',4),
       op('executeDamageRate','敵HP30%以下ダメージ',4),op('healthyDamageRate','自身HP90%以上ダメージ',4),
       op('groupDamageRate','敵複数時ダメージ',4),op('mpEfficiencyRate','消費MP効率',4),
       tactical('firstHitWardRate','初撃防壁',3,'armor',[8,12,16,20],30),
