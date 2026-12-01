@@ -45,7 +45,7 @@
     kind: 'boss', bossRank: 'midBoss', form: 1, ignoreFloorStatScale: true,
     background: 'assets/bg/dungeon6/boss-moonlit-conservatory.jpg',
     sprite: art('miretriol-form1'), battleScale: 1.13, music: '音楽系/戦闘用/D6-ミレトリオル-I-GLITTER-HAZE.mp3', stats: formStats(.15, .66),
-    form2: { sprite: art('miretriol-form2'), battleScale: 1.18, music: battleMusic, stats: formStats(.20, .72) },
+    form2: { sprite: art('miretriol-form2'), battleScale: 1.18, music: '音楽系/戦闘用/D6-ミレトリオル-II-DANCING-MIRROR.mp3', stats: formStats(.20, .72) },
     form3: { sprite: art('miretriol-form3'), battleScale: 1.16, music: '音楽系/戦闘用/D6-ミレトリオル-III-PAPER-UMBRELLA.mp3', stats: formStats(.25, .78) },
     attacks: {
       vulgar: { id: 'vulgar', name: 'vulgar', kind: 'physical' },
