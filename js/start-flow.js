@@ -80,12 +80,10 @@
       } else if (scenario === 'infinite-forge-ready') {
         this.game.prepareLocalInfiniteForgeScenario();
       } else if (scenario === 'd6-battle-ready') {
-        const { dungeon, enemies } = window.ARSENE_DATA.futureContent.dungeon6;
+        const dungeon = window.ARSENE_DATA.dungeons.find(entry => entry.id === 'dungeon6');
         this.game.prepareLocalD4Scenario();
         this.game.localScenario.id = scenario;
         this.game.profile.bossDefeated.ostina = true;
-        window.ARSENE_DATA.dungeons.push(dungeon);
-        for (const enemy of enemies) window.ARSENE_DATA.enemies[enemy.id] = enemy;
         this.game.currentDungeonId = dungeon.id;
         this.game.currentFloorId = dungeon.floors[0].id;
         const encounter = params.get('encounter');

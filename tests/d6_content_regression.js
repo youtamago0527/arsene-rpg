@@ -5,21 +5,23 @@ global.window = global;
 global.addEventListener = () => {};
 for (const file of ['data', 'future_data', 'release_content', 'dungeon6_content', 'game']) require('../js/' + file + '.js');
 const d = ARSENE_DATA;
-const { dungeon, enemies } = d.futureContent.dungeon6;
-assert.equal(d.futureContent.releaseFlags.d6Released, false);
-assert.ok(!d.dungeons.includes(dungeon));
-for (const enemy of enemies) {
-  assert.ok(!d.enemies[enemy.id]);
-  d.enemies[enemy.id] = enemy;
-}
-d.dungeons.push(dungeon);
+const dungeon = d.dungeons.find(entry => entry.id === 'dungeon6');
+const enemies = Object.values(d.enemies).filter(enemy => enemy.dungeonId === dungeon.id);
+assert.equal(d.futureContent.releaseFlags.d6Released, true);
+assert.equal(enemies.length, 6);
+assert.ok(enemies.every(enemy => !enemy.devOnly && !enemy.futureOnly && enemy.exp > 0 && enemy.gold.min > 0));
+for (const enemy of enemies) for (const row of enemy.dropTable) assert.ok(d.items[row.itemId] && row.chance > 0);
 const game = Object.create(BattleGame.prototype);
 game.currentDungeonId = dungeon.id;
 game.battleMode = 'slime';
 game.profile = { flags: {}, bossDefeated: {} };
+assert.equal(game.isDungeonUnlocked(dungeon.id), false);
+game.markBossDefeated('ostina');
+assert.equal(game.isDungeonUnlocked(dungeon.id), true);
+assert.equal(game.dungeonBossEntry(dungeon.id), null);
 const d5 = game.getDungeon('dungeon5');
 function compare(actual, reference) {
-  for (const [stat, value] of Object.entries(reference)) assert.equal(actual[stat], value * 30, stat);
+  for (const [stat, value] of Object.entries(reference)) assert.equal(actual[stat], value * 10, stat);
 }
 assert.deepEqual(dungeon.floors.map(f => f.element), ['火', '水', '風', '土', '雷', '光']);
 assert.deepEqual(dungeon.midBossGates.map(g => g.afterFloor), [2, 4]);
@@ -63,6 +65,24 @@ for (const asset of [dungeon.background, dungeon.music, d.enemies.chromatia.musi
   assert.ok(fs.existsSync(path.join(__dirname, '..', asset)), asset);
 }
 
+game.profile.inventory = {};
+assert.ok(game.grantChromatiaClear());
+assert.ok(!game.grantChromatiaClear());
+assert.equal(game.profile.inventory.d6SixlightBrooch, 1);
+assert.ok(game.profile.musicScores.chromatic);
+assert.ok(game.isJobUnlocked('runeLancer'));
+assert.ok(game.isWeaponTypeUnlocked('spear'));
+assert.equal(game.profile.inventory.d6RuneSpear, 1);
+assert.equal(game.profile.inventory.runeLancerProof, 1);
+const cycling = { element: '光' };
+for (const expected of ['闇', '火', '氷', '雷', '光']) {
+  assert.equal(game.advanceChromaticShift(cycling), false);
+  assert.equal(game.advanceChromaticShift(cycling), false);
+  assert.ok(game.advanceChromaticShift(cycling));
+  assert.equal(cycling.element, expected);
+  assert.equal(cycling.weaknesses.length, 1);
+}
+assert.equal(game.effectiveJobLevelCap(), 100);
 const bosses = [d.enemies.d6MidBoss1, d.enemies.d6MidBoss2, d.enemies.chromatia];
 const backgrounds = [dungeon.background, ...bosses.map(boss => boss.background)];
 assert.equal(new Set(backgrounds).size, 4);
@@ -152,4 +172,68 @@ async function testMiretriol() {
   assert.deepEqual(tracks.map(decodeURI), forms.map(form => form.music));
 }
 
-testMiretriol().then(() => console.log('D6: six corridors, both gates and Miretriol three-form battle OK'));
+async function testRuneLancer() {
+  const battle = Object.create(BattleGame.prototype);
+  battle.profile = battle.freshProfile();
+  assert.equal(battle.isJobUnlocked('runeLancer'), false);
+  assert.equal(battle.isWeaponTypeUnlocked('spear'), false);
+  battle.grantChromatiaClear();
+  battle.profile.currentJob = 'runeLancer';
+  battle.profile.equipment.rightHand = 'd6RuneSpear';
+  assert.equal(battle.basicAttackSkill().id, 'runeSpearThrust');
+  assert.ok(!battle.combatSkillList().some(s => s.id === 'fiveRuneStars'));
+  battle.profile.jobs.runeLancer = { level: 20, exp: 123 };
+  battle.profile.weaponMastery.spear = { level: 12, exp: 34 };
+  global.localStorage = { getItem: () => JSON.stringify(battle.profile), setItem() {} };
+  battle.profile = battle.loadProfile();
+  assert.deepEqual(battle.profile.jobs.runeLancer, { level: 20, exp: 123 });
+  assert.deepEqual(battle.profile.weaponMastery.spear, { level: 12, exp: 34 });
+  assert.equal(battle.profile.inventory.d6RuneSpear, 1);
+  const skills = battle.combatSkillList();
+  assert.ok(skills.some(s => s.id === 'fiveRuneStars'));
+  assert.equal(skills.filter(s => s.effect?.type === 'runeTransfer').length, 5);
+  const element = { classList: { add() {}, remove() {} } };
+  global.document = { querySelector: () => element, getElementById: () => element };
+  battle.player = { stats: { maxHp: 200, maxMp: 100, str: 120, mag: 100, agi: 10 }, buffs: {}, hp: 50, mp: 30 };
+  battle.turn = 1;
+  battle.enemies = [{ uid: 'training', name: '標的', label: '', stats: { def: 1, mnd: 1 }, weaknesses: ['闇'], hp: 1000000, alive: true }];
+  battle.audio = { sfx() {} };
+  for (const fn of ['updateHUD','setLog','floating','flashTitle','magicProjectile','battleSleep','showPlayerHit','attackSwingFx','attackImpactFx','persistVitals']) battle[fn] = () => {};
+  battle.rollPlayerAttackOutcome = () => ({ hit: true, critical: false });
+  const hits = [];
+  const original = battle.damageFor.bind(battle);
+  battle.damageFor = (skill, enemy, outcome) => {
+    const result = original(skill, enemy, outcome);
+    assert.ok(Number.isFinite(result.value) && result.value > 0);
+    hits.push([skill.element, result.weak, skill.resonantRate || 0]); return result;
+  };
+  assert.ok(battle.grantWeaponActionExp(battle.basicAttackSkill(), 0).gain > 0);
+  const rng = Math.random;
+  try {
+    Math.random = () => 0;
+    const learned = battle.rollSpark('runeSpearThrust', d.enemies.chromatia);
+    assert.equal(learned.weaponType, 'spear');
+    assert.ok(battle.profile.learnedWeaponSkills.includes(learned.id));
+  } finally { Math.random = rng; }
+  await battle.playerAction(d.skills.runeTransfer_dark, 0);
+  assert.equal(battle.player.runeElement, 'dark');
+  await battle.playerAction(battle.basicAttackSkill(), 0);
+  assert.equal(hits[0][0], 'dark');
+  assert.equal(battle.player.hp, 56);
+  assert.equal(battle.player.mp, 33);
+  hits.length = 0;
+  await battle.playerAction(d.skills.fiveRuneStars, 0);
+  assert.deepEqual(hits.map(h => h[0]), ['fire', 'ice', 'thunder', 'light', 'dark']);
+  assert.deepEqual(hits.map(h => h[1]), [false, false, false, false, true]);
+  assert.ok(hits.every(h => h[2] === .10));
+  assert.equal(battle.player.hp, 62);
+  assert.equal(battle.player.mp, 36);
+  battle.enemies[0].weaknesses = ['音'];
+  await battle.playerAction(d.skills.blazeLance, 0);
+  assert.equal(battle.player.hp, 62);
+  assert.equal(battle.player.mp, 36);
+  battle.profile.equipment.rightHand = 'mageStaff';
+  assert.equal(battle.skillEquipmentReady(d.skills.fiveRuneStars), false);
+}
+
+testMiretriol().then(testRuneLancer).then(() => console.log('D6 corridors, bosses, saved rewards and Rune Lancer combat OK'));

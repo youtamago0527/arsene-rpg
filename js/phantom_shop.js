@@ -121,6 +121,11 @@
       id: 'ostinato-labyrinth', no: '06', title: '月影の迷宮 -Labyrinth-', bpm: '—', length: '4:26',
       genre: 'PHANTOM SCORE', diff: 'PHANTOM', level: '12', accent: '#22d3ee', playable: true,
       scoreId: 'ostinato', audio: '音楽系/隠し音ゲー/月影の迷宮-Labyrinth-.mp3', subtitle: 'OSTINATO'
+    },
+    {
+      id: 'chromatic-reason-to-fade', no: '07', title: '星霞の理由 -Reason to Fade-', bpm: '—', length: '3:27',
+      genre: 'PHANTOM SCORE', diff: 'PHANTOM', level: '13', accent: '#ad83ff', playable: true,
+      scoreId: 'chromatic', audio: '音楽系/戦闘用/星霞の理由 -Reason to Fade-異世界バトルBGM.mp3', subtitle: 'CHROMATIC'
     }
   ];
 
