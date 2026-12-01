@@ -1366,6 +1366,7 @@
       if (key === 'phantomThief') return this.isJobUnlocked('phantomThief');
       if (key === 'infiniteScore') return !!this.isInfiniteScoreUnlocked?.();
       if (key === 'otherWorld') return !!f.otherWorldUnlocked;
+      if (key === 'otherWorldAdvanced') return !!f.otherWorldUnlocked && (this.isBossDefeated('astact') || !!f.dungeon4Clear);
       return true;
     }
     helpSectionHTML() {

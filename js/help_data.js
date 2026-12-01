@@ -151,6 +151,14 @@ window.ARSENE_HELP = [
     ]
   },
   {
+    id: 'otherWorldAdvanced', title: '曜日ダンジョン・上級', titleEn: 'WEEKLY RIFT // ADVANCED', lockedBy: 'otherWorldAdvanced',
+    body: [
+      'D4クリア後に解放される曜日異世界ダンジョンの上級です。',
+      '敵の基礎能力はD5の同格の敵の5倍です。通常戦・BOSS戦とも、勝利ごとに本日のアルカナを4個獲得します。',
+      '通常アイテムの獲得量も初級の4倍になります。'
+    ]
+  },
+  {
     id: 'infiniteScore', title: '無限奏廊と異世界工房', titleEn: 'INFINITE SCORE', lockedBy: 'infiniteScore',
     body: [
       '無限奏廊には装備・アイテムを持ち込めません。ファントムシーフに切り替わって1階から侵入し、探索中に装備を集めます。死亡すると探索中の戦利品を失い、RETURNで生還すると、バッグ内のアルカナすべてと選んだ装備1個を持ち帰れます。持ち帰り枠を増やす遺物で、選べる装備数が増えます。',
