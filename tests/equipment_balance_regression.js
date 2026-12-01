@@ -113,4 +113,34 @@ assert.equal(game.activeSetEffects().agiPercent, 5);
 Object.assign(game.profile.equipment, { feet: 'astact_tabi', accessory: 'astact_magatama' });
 assert.equal(game.activeSetEffects().evadeCounterChance, .25);
 
+// 1.0.9 saves could own the first-clear bow without the unlock flag.
+const legacyHunter = game.freshProfile();
+legacyHunter.bossDefeated.ostina = true;
+legacyHunter.currentJob = 'hunter';
+legacyHunter.unlockedJobs.push('hunter');
+legacyHunter.inventory.d5HunterBow = 1;
+legacyHunter.weaponMastery.bow = { level: 12, exp: 10 };
+delete legacyHunter.flags.bowUnlocked;
+context.localStorage = { getItem: () => JSON.stringify(legacyHunter) };
+game.profile = game.loadProfile();
+assert.equal(game.isWeaponTypeUnlocked('bow'), true);
+assert.equal(game.profile.weaponMastery.bow.level, 12);
+assert.equal(game.profile.inventory.d5HunterBow, 1);
+assert(game.candidatesForSlot('rightHand').includes('d5HunterBow'));
+game.equipSlot = 'rightHand';
+game.equipWeaponType = 'bow';
+game.equipDeltaSummary = () => [];
+const equipmentPanel = {};
+game.renderEquipmentPanel(equipmentPanel);
+assert.match(equipmentPanel.innerHTML, /data-equip-weapon-tab="bow"/);
+assert.match(equipmentPanel.innerHTML, /data-equip-preview="d5HunterBow"/);
+
+delete game.profile.inventory.d5HunterBow;
+game.renderEquipmentPanel(equipmentPanel);
+assert.match(equipmentPanel.innerHTML, /data-equip-weapon-tab="bow"/);
+assert.doesNotMatch(equipmentPanel.innerHTML, /data-equip-preview="d5HunterBow"/);
+
+game.profile = game.freshProfile();
+assert.equal(game.isWeaponTypeUnlocked('bow'), false);
+
 console.log('equipment_balance_regression: PASS');
