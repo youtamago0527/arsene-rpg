@@ -19,7 +19,7 @@ game.battleMode = 'slime';
 game.profile = { flags: {}, bossDefeated: {} };
 const d5 = game.getDungeon('dungeon5');
 function compare(actual, reference) {
-  for (const [stat, value] of Object.entries(reference)) assert.equal(actual[stat], value * 20, stat);
+  for (const [stat, value] of Object.entries(reference)) assert.equal(actual[stat], value * 30, stat);
 }
 assert.deepEqual(dungeon.floors.map(f => f.element), ['火', '水', '風', '土', '雷', '光']);
 assert.deepEqual(dungeon.midBossGates.map(g => g.afterFloor), [2, 4]);
@@ -49,10 +49,7 @@ for (const [i, floor] of dungeon.floors.entries()) {
   const gate = dungeon.midBossGates.find(g => g.afterFloor === i + 1);
   if (gate) {
     assert.ok(!game.isFloorUnlocked(dungeon.floors[i + 1].id));
-    if (!d.enemies[gate.enemyId]) {
-      assert.equal(gate.enemyId, 'd6MidBoss1', 'only the first D6 mid-boss is still a placeholder');
-      d.enemies[gate.enemyId] = { id: gate.enemyId, name: gate.enemyId, dungeonId: dungeon.id };
-    }
+    assert.equal(d.enemies[gate.enemyId].bossRank, 'midBoss');
     assert.equal(game.dungeonMidBossEntry(dungeon.id).key, gate.enemyId);
     game.markBossDefeated(gate.enemyId);
   }
@@ -65,6 +62,24 @@ assert.equal(game.dungeonBossEntry(dungeon.id).key, 'chromatia');
 for (const asset of [dungeon.background, dungeon.music, d.enemies.chromatia.music, ...enemies.map(e => e.sprite)]) {
   assert.ok(fs.existsSync(path.join(__dirname, '..', asset)), asset);
 }
+
+const bosses = [d.enemies.d6MidBoss1, d.enemies.d6MidBoss2, d.enemies.chromatia];
+const backgrounds = [dungeon.background, ...bosses.map(boss => boss.background)];
+assert.equal(new Set(backgrounds).size, 4);
+for (const boss of bosses) {
+  for (const asset of [boss.background, boss.music]) {
+    assert.ok(fs.existsSync(path.join(__dirname, '..', asset)), asset);
+  }
+}
+const battlefield = { dataset: {}, style: {} };
+global.document = { querySelector: selector => selector === '#battlefield' ? battlefield : null };
+for (const boss of bosses) {
+  game.applyDungeonBackground(boss.background);
+  assert.ok(battlefield.style.backgroundImage.includes(boss.background));
+}
+game.applyDungeonBackground();
+assert.ok(battlefield.style.backgroundImage.includes(dungeon.background));
+delete global.document;
 
 const miretriol = d.enemies.d6MidBoss2;
 assert.equal(miretriol.name, 'ミレトリオル');
