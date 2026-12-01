@@ -89,7 +89,9 @@
     ai: (D.enemies[srcId] || {}).ai || [{ id: 'attack', name: '歪んだ一撃', kind: 'physical', weight: 1 }]
   });
   const doubleStats = stats => Object.fromEntries(Object.entries(stats).map(([key, value]) => [key, value * 2]));
-  const advancedStats = stats => Object.fromEntries(Object.entries(stats).map(([key, value]) => [key, value * 8]));
+  const advancedStats = enemyId => Object.fromEntries(
+    Object.entries(D.enemies[enemyId].stats).map(([key, value]) => [key, value * 5])
+  );
   const beginnerStats = {
     slime:  { maxHp: 240, atk: 26, def: 18, mag: 20, mnd: 18, spd: 8 },
     mage:   { maxHp: 225, atk: 20, def: 16, mag: 32, mnd: 22, spd: 12 },
@@ -113,13 +115,13 @@
     ow_mid_bat:    ow('ow_mid_bat',    'hushMoth',      '深歪ハッシュ',   doubleStats(beginnerStats.bat),    'hue-rotate(145deg) saturate(1.8) brightness(1.05)'),
     ow_mid_rat:    ow('ow_mid_rat',    'mutedHound',    '深歪ハウンド',   doubleStats(beginnerStats.rat),    'hue-rotate(320deg) saturate(1.6) contrast(1.1)'),
     ow_mid_bone:   ow('ow_mid_bone',   'silentKnight',  '深歪の静騎士',   doubleStats(beginnerStats.bone),   'hue-rotate(55deg) saturate(1.7) brightness(1.08)'),
-    // 上級：中級の4倍。既存怪異の姿を別の色相へ歪め、編成は毎戦ランダムにする。
-    ow_high_slime:  ow('ow_high_slime',  'reverbSlime',  '極歪リバーブ', advancedStats(beginnerStats.slime),  'hue-rotate(25deg) saturate(2.2) contrast(1.25) brightness(.95)'),
-    ow_high_mage:   ow('ow_high_mage',   'echoWraith',   '極歪の残響霊', advancedStats(beginnerStats.mage),   'hue-rotate(335deg) saturate(2.15) contrast(1.3)'),
-    ow_high_goblin: ow('ow_high_goblin', 'chimeImp',     '極歪チャイム', advancedStats(beginnerStats.goblin), 'hue-rotate(35deg) saturate(2.3) contrast(1.35)'),
-    ow_high_bat:    ow('ow_high_bat',    'hushMoth',     '極歪ハッシュ', advancedStats(beginnerStats.bat),    'hue-rotate(260deg) saturate(2.25) brightness(1.1)'),
-    ow_high_rat:    ow('ow_high_rat',    'mutedHound',   '極歪ハウンド', advancedStats(beginnerStats.rat),    'hue-rotate(75deg) saturate(2.2) contrast(1.28)'),
-    ow_high_bone:   ow('ow_high_bone',   'silentKnight', '極歪の静騎士', advancedStats(beginnerStats.bone),   'hue-rotate(175deg) saturate(2.3) contrast(1.3)'),
+    // 上級：D5の同格の敵の基礎能力の5倍。既存怪異の姿を別の色相へ歪め、編成は毎戦ランダムにする。
+    ow_high_slime:  ow('ow_high_slime',  'reverbSlime',  '極歪リバーブ', advancedStats('venomWeaver'),  'hue-rotate(25deg) saturate(2.2) contrast(1.25) brightness(.95)'),
+    ow_high_mage:   ow('ow_high_mage',   'echoWraith',   '極歪の残響霊', advancedStats('venomWeaver'),   'hue-rotate(335deg) saturate(2.15) contrast(1.3)'),
+    ow_high_goblin: ow('ow_high_goblin', 'chimeImp',     '極歪チャイム', advancedStats('repeatedHunter'), 'hue-rotate(35deg) saturate(2.3) contrast(1.35)'),
+    ow_high_bat:    ow('ow_high_bat',    'hushMoth',     '極歪ハッシュ', advancedStats('venomWeaver'),    'hue-rotate(260deg) saturate(2.25) brightness(1.1)'),
+    ow_high_rat:    ow('ow_high_rat',    'mutedHound',   '極歪ハウンド', advancedStats('repeatedHunter'),    'hue-rotate(75deg) saturate(2.2) contrast(1.28)'),
+    ow_high_bone:   ow('ow_high_bone',   'silentKnight', '極歪の静騎士', advancedStats('repeatedHunter'),   'hue-rotate(175deg) saturate(2.3) contrast(1.3)'),
     ow_warden: {
       id: 'ow_warden', name: '異界の門番', enName: 'RIFT WARDEN', title: '境界に立つ者',
       dungeonId: 'otherWorld', otherWorld: true, isBoss: true,
@@ -155,7 +157,7 @@
       sprite: (D.enemies.d4MidBoss || D.enemies.silenceWarden || {}).sprite || OW_SPRITE,
       spriteFilter: 'hue-rotate(35deg) saturate(2.35) contrast(1.35) brightness(.95)',
       battleScale: Math.max(1.4, (D.enemies.d4MidBoss || D.enemies.silenceWarden || {}).battleScale || 1),
-      stats: advancedStats(beginnerStats.boss), exp: 0, gold: { min: 0, max: 0 }, dropTable: [],
+      stats: advancedStats('ostina'), exp: 0, gold: { min: 0, max: 0 }, dropTable: [],
       ai: (D.enemies.d4MidBoss || D.enemies.silenceWarden || {}).ai || [
         { id: 'attack', name: '極界の一撃', kind: 'physical', weight: .45 },
         { id: 'clubSmash', name: '極層断裂', kind: 'physical', weight: .30 },
@@ -223,7 +225,7 @@
     },
     {
       id: 'otherWorldAdvanced', difficulty: 'advanced', name: '曜日ダンジョン・上級', nameEn: 'WEEKLY RIFT // ADVANCED',
-      description: 'D4クリア後に開く極層。色違い怪異がランダムに出現し、能力は中級の4倍。雑魚戦・BOSS戦とも本日のアルカナを4個獲得。',
+      description: 'D4クリア後に開く極層。色違い怪異がランダムに出現し、能力はD5の同格の敵の基礎能力の5倍。雑魚戦・BOSS戦とも本日のアルカナを4個獲得。',
       unlockBossId: 'astact', battlesPerRun: 10, bossId: 'ow_high_warden', bossArcanaCount: 4, zakoArcanaCount: 4, arcanaDropCount: 4, itemRewardMultiplier: 4,
       encounterProgression: [
         { minWins: 0, count: [1, 2], pool: [{ id: 'ow_high_slime', weight: 1 }, { id: 'ow_high_mage', weight: 1 }, { id: 'ow_high_goblin', weight: 1 }, { id: 'ow_high_bat', weight: 1 }, { id: 'ow_high_rat', weight: 1 }, { id: 'ow_high_bone', weight: 1 }] },

@@ -1345,7 +1345,7 @@
       if (key === 'rebirth') return this.rebirthUnlocked();
       if (key === 'phantomThief') return this.isJobUnlocked('phantomThief');
       if (key === 'otherWorld') return !!f.otherWorldUnlocked;
-      if (key === 'otherWorldAdvanced') return this.isBossDefeated('astact') || !!f.dungeon4Clear;
+      if (key === 'otherWorldAdvanced') return !!f.otherWorldUnlocked && (this.isBossDefeated('astact') || !!f.dungeon4Clear);
       if (key === 'phantomShop') return !!f.phantomShopUnlocked;
       return true;
     }

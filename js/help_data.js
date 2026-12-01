@@ -140,7 +140,7 @@ window.ARSENE_HELP = [
     id: 'otherWorldAdvanced', title: '曜日ダンジョン・上級', titleEn: 'WEEKLY RIFT // ADVANCED', lockedBy: 'otherWorldAdvanced',
     body: [
       'D4クリア後に解放される曜日異世界ダンジョンの上級です。',
-      '敵能力は中級の4倍です。通常戦・BOSS戦とも、勝利ごとに本日のアルカナを4個獲得します。',
+      '敵の基礎能力はD5の同格の敵の5倍です。通常戦・BOSS戦とも、勝利ごとに本日のアルカナを4個獲得します。',
       '通常アイテムの獲得量も初級の4倍になります。'
     ]
   },
