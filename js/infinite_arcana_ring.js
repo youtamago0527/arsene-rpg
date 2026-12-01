@@ -3,7 +3,8 @@
   const D = window.ARSENE_DATA, P = window.BattleGame?.prototype;
   if (!P || !D.infiniteGearV2) return;
 
-  const NAME = '或世盗リング', WINS_PER_LEVEL = 5;
+  const NAME = '或世盗リング';
+  const MAX_LEVEL = 200_001; // Original ceiling of 1,000,000 wins at 5 wins per level.
   const ringImage = '<img class="is-ring-icon" src="assets/ui/infinite-arcana-ring.png" alt="">';
   const catalogue = D.infiniteGearV2.ops;
   const definitions = new Map(catalogue.map(op => [op.key, op]));
@@ -28,7 +29,16 @@
   const optionValue = (op, rank) => rank > 0 ? op.values?.[rank - 1] ?? rank * 2 : 0;
   const costFor = (op, rank) => rank + upgradeTier(op) + (op.stats?.length >= 4 ? 2 : 0);
   const pointsAt = level => Math.ceil(level / 5);
-  const levelOf = wins => 1 + Math.floor(wins / WINS_PER_LEVEL);
+  // From Lv.1 the steps are 5, 7, 9, ... wins. After k level-ups their sum is k * (k + 4).
+  const threshold = k => k * (k + 4);
+  const maxGrowth = threshold(MAX_LEVEL - 1);
+  function growth(state) {
+    const wins = Number.isSafeInteger(state.wins) && state.wins > 0 ? Math.min(state.wins, maxGrowth) : 0;
+    const effective = Math.min(wins + state.legacyWinCredit, maxGrowth);
+    const steps = Math.floor(Math.sqrt(effective + 4)) - 2;
+    const level = steps + 1;
+    return { wins, level, progress: effective - threshold(steps), required: level === MAX_LEVEL ? 0 : 5 + 2 * steps };
+  }
   function totalPoints(level) {
     const whole = Math.floor(level / 5);
     return (5 * whole * (whole + 1)) / 2 + (level % 5) * (whole + 1);
@@ -38,7 +48,13 @@
     const account = this.arcanaRingAccount;
     if (!account?.owned || this.localScenario || Object.keys(this.profile?.infiniteScoreDebug || {}).length) return null;
     const saves = this.profile.infiniteArcanaRing ||= {};
-    const state = saves[account.owner] ||= { wins:0, highestFloor:0, resetCount:account.resetCount, ranks:{} };
+    const state = saves[account.owner] ||= { wins:0, legacyWinCredit:0, highestFloor:0, resetCount:account.resetCount, ranks:{} };
+    if (state.legacyWinCredit === undefined) {
+      // Preserve earned levels and the actual 0–4 wins already made toward the next level.
+      state.wins = safeCount(state.wins);
+      const steps = Math.floor(state.wins / 5);
+      state.legacyWinCredit = threshold(steps) - 5 * steps;
+    }
     if (!Number.isSafeInteger(state.resetCount) || state.resetCount < account.resetCount) {
       state.ranks = {};
       state.resetCount = account.resetCount;
@@ -58,13 +74,13 @@
   P.isArcanaRingTree = function () {
     const state = this.isArcanaRingState();
     if (!state) return null;
-    const wins = safeCount(state.wins), level = levelOf(wins);
+    const current = growth(state);
     let spent = 0;
     for (const op of catalogue) {
       const rank = Math.min(maxRank(op), safeCount(state.ranks[op.key]));
       for (let step = 1; step <= rank; step++) spent += costFor(op, step);
     }
-    return { state, wins, level, remaining: Math.max(0, totalPoints(level) - spent), spent };
+    return { state, ...current, remaining: Math.max(0, totalPoints(current.level) - spent), spent };
   };
 
   function conditions(op, tree) {
@@ -113,19 +129,19 @@
   P.isGrowArcanaRing = function () {
     const run = this.isRun?.();
     if (!this.isEquippedArcanaRing(run) || run.equipment?.accessory) return;
-    const state = this.isArcanaRingState(), before = levelOf(safeCount(state.wins));
-    state.wins = Math.min(1_000_000, safeCount(state.wins) + 1);
+    const state = this.isArcanaRingState(), before = growth(state);
+    if (before.required) state.wins = before.wins + 1;
     state.highestFloor = Math.max(safeCount(state.highestFloor), safeCount(run.floor));
-    const after = levelOf(state.wins);
-    if (after !== before) this.isLog(`${NAME} Lv.${after} ／ 育成pt +${pointsAt(after)}`);
+    const after = growth(state).level;
+    if (after !== before.level) this.isLog(`${NAME} Lv.${after} ／ 育成pt +${pointsAt(after)}`);
   };
 
   P.isArcanaRingProgressHtml = function () {
     const run = this.isRun?.();
     if (!this.isEquippedArcanaRing(run) || run.equipment?.accessory) return '';
-    const { wins, level } = this.isArcanaRingTree(), progress = wins % WINS_PER_LEVEL;
+    const { level, progress, required } = this.isArcanaRingTree();
     return `<div class="xp-cell is-ring-progress"><small>${NAME} Lv.${num(level)}</small>
-      <div class="meter exp is-ring-meter" data-ring-filled="${progress > 0}"><i style="width:${progress * 100 / WINS_PER_LEVEL}%"></i><output>${progress}/${WINS_PER_LEVEL}勝</output></div></div>`;
+      <div class="meter exp is-ring-meter" data-ring-filled="${progress > 0 || !required}"><i style="width:${required ? progress * 100 / required : 100}%"></i><output>${required ? `${progress}/${required}勝` : 'MAX'}</output></div></div>`;
   };
 
   P.isToggleArcanaRing = function () {
@@ -149,8 +165,8 @@
   };
 
   function treeHtml(game, selectedTab) {
-    const { state, level, remaining, wins, spent } = game.isArcanaRingTree();
-    const nextAward = pointsAt(level + 1), progress = wins % WINS_PER_LEVEL;
+    const { state, level, remaining, progress, required, spent } = game.isArcanaRingTree();
+    const nextAward = pointsAt(level + 1);
     const visible = catalogue.filter(op => tabOf(op) === selectedTab);
     const renderNode = op => {
       const rank = Math.min(maxRank(op), safeCount(state.ranks[op.key])), next = rank + 1;
@@ -169,8 +185,8 @@
         <h3>${gate === 1 ? '初期解放' : `リングLv.${gate}`}</h3><div class="is-ring-ops">${nodes.map(renderNode).join('')}</div></section>`;
     }).join('');
     return `<section class="is-ring-growth"><strong>Lv.${num(level)}</strong><span>育成pt <b>${num(remaining)}</b></span>
-      <div aria-hidden="true" class="is-ring-meter" data-ring-filled="${progress > 0}"><i style="width:${progress * 100 / WINS_PER_LEVEL}%"></i></div>
-      <p>次のLvまであと${WINS_PER_LEVEL - progress}勝。Lv.${num(level + 1)}で+${num(nextAward)} pt。</p>
+      <div aria-hidden="true" class="is-ring-meter" data-ring-filled="${progress > 0 || !required}"><i style="width:${required ? progress * 100 / required : 100}%"></i></div>
+      <p>${required ? `次のLvまであと${required - progress}勝。Lv.${num(level + 1)}で+${num(nextAward)} pt。` : 'リングLvは最大です。'}</p>
       <p>Lv.1〜5は各1 pt、Lv.6〜10は各2 pt。以降も5 Lvごとに+1 ptずつ増加。</p></section>
       <nav class="is-ring-tabs" aria-label="OP分類">${tabs.map(([id,label]) =>
         `<button type="button" data-ring-tab="${id}" aria-pressed="${id === selectedTab}">${label}</button>`).join('')}</nav>
