@@ -6,18 +6,21 @@
   const art = file => 'assets/enemy-characters/dungeon6/' + file + '.webp';
   const battleMusic = '音楽系/戦闘用/D6-五光のフーガ.mp3';
   const bossMusic = '音楽系/戦闘用/D6-五光のフーガ-変奏.mp3';
-  const tenfold = stats => Object.fromEntries(Object.entries(stats).map(([key, value]) => [key, value * 10]));
+  const D6_STAT_MULTIPLIER = 20;
+  const scaleD6Stats = stats => Object.fromEntries(
+    Object.entries(stats).map(([key, value]) => [key, value * D6_STAT_MULTIPLIER])
+  );
   const moth = { id: 'prismMoth', name: '彩玻璃の夜蛾', sprite: art('prism-moth'),
-    stats: tenfold(D.enemies.venomWeaver.stats), statRoundingUnit: D.enemies.venomWeaver.statRoundingUnit * 10,
+    stats: scaleD6Stats(D.enemies.venomWeaver.stats), statRoundingUnit: D.enemies.venomWeaver.statRoundingUnit * D6_STAT_MULTIPLIER,
     ai: [{ id: 'soulBolt', name: '分光鱗粉', kind: 'magic', weight: .7 }, { id: 'attack', name: '薄刃の翅', kind: 'physical', weight: .3 }] };
   const hound = { id: 'mirrorHound', name: '黒鏡の猟犬', sprite: art('mirror-hound'),
-    stats: tenfold(D.enemies.repeatedHunter.stats), statRoundingUnit: D.enemies.repeatedHunter.statRoundingUnit * 10,
+    stats: scaleD6Stats(D.enemies.repeatedHunter.stats), statRoundingUnit: D.enemies.repeatedHunter.statRoundingUnit * D6_STAT_MULTIPLIER,
     ai: [{ id: 'ratBite', name: '反照の牙', kind: 'physical', weight: .6 }, { id: 'attack', name: '鏡爪', kind: 'physical', weight: .4 }] };
   const surveyor = { id: 'astralSurveyor', name: '星環の測律機', sprite: art('astral-surveyor'),
-    stats: tenfold(D.enemies.repeatedHunter.stats), statRoundingUnit: D.enemies.repeatedHunter.statRoundingUnit * 10,
+    stats: scaleD6Stats(D.enemies.repeatedHunter.stats), statRoundingUnit: D.enemies.repeatedHunter.statRoundingUnit * D6_STAT_MULTIPLIER,
     ai: [{ id: 'soulBolt', name: '星環照射', kind: 'magic', weight: .55 }, { id: 'attack', name: '振子撃', kind: 'physical', weight: .45 }] };
   const chromatia = Object.assign(D.futureBosses.chromatia, {
-    sprite: art('chromatia'), kind: 'boss', bossRank: 'dungeonBoss', music: bossMusic, ignoreFloorStatScale: true, stats: tenfold(D.enemies.ostina.stats),
+    sprite: art('chromatia'), kind: 'boss', bossRank: 'dungeonBoss', music: bossMusic, ignoreFloorStatScale: true, stats: scaleD6Stats(D.enemies.ostina.stats),
     ai: [{ id: 'soulBolt', name: '五光の変奏', kind: 'magic', weight: .6 }, { id: 'attack', name: '彩律の槍', kind: 'physical', weight: .4 }]
   });
   // Keep the three HP bars collectively below Chromatia's HP as a starting point for playtesting.
