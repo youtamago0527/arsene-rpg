@@ -45,6 +45,7 @@
   let installedVersion = null;
   let publishedVersion = null;
   let remoteNotice = null;
+  let bundledNotice = null;
   let nextCheck = 0;
   let checking;
 
@@ -88,8 +89,14 @@
   }
 
   function selectAnnouncement() {
-    if (!publishedVersion || (remoteNotice && compareVersions(remoteNotice.versionParts, publishedVersion.parts) === 0)) {
-      announcement = remoteNotice;
+    const notices = [remoteNotice, bundledNotice].filter(Boolean);
+    if (!publishedVersion) {
+      announcement = notices.sort((a, b) => compareVersions(b.versionParts, a.versionParts))[0] ?? null;
+      return;
+    }
+    const matchingNotice = notices.find(notice => compareVersions(notice.versionParts, publishedVersion.parts) === 0);
+    if (matchingNotice) {
+      announcement = matchingNotice;
       return;
     }
     const { version, parts } = publishedVersion;
@@ -107,26 +114,29 @@
     if (parts) publishedVersion = { version, parts };
   }
 
-  async function checkRemoteNotice() {
-    const response = await fetch(feed, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(5000) });
+  async function fetchNotice(url, timeout) {
+    const response = await fetch(url, {
+      cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(timeout)
+    });
     if (!response.ok) throw new Error('Update notice unavailable');
-    remoteNotice = parseAnnouncement(await response.json());
+    const notice = parseAnnouncement(await response.json());
+    if (!notice) throw new Error('Invalid update notice');
+    return notice;
   }
 
   function checkNotice() {
     if (checking || Date.now() < nextCheck) return checking;
     checking = (async () => {
-      const [remote, storeVersion] = await Promise.allSettled([checkRemoteNotice(), checkStoreVersion()]);
+      const [remote, storeVersion, bundled] = await Promise.allSettled([
+        fetchNotice(feed, 5000),
+        checkStoreVersion(),
+        bundledNotice ? Promise.resolve(bundledNotice)
+          : fetchNotice(new URL('data/app-update-notice.json', document.baseURI), 2000)
+      ]);
+      if (remote.status === 'fulfilled') remoteNotice = remote.value;
+      if (bundled.status === 'fulfilled') bundledNotice = bundled.value;
       const connected = remote.status === 'fulfilled' || (storeVersion.status === 'fulfilled' && publishedVersion);
       nextCheck = Date.now() + (connected ? 5 : 1) * 60 * 1000;
-      if (remote.status === 'rejected' && !remoteNotice && !publishedVersion) {
-        try {
-          const bundled = await fetch(new URL('data/app-update-notice.json', document.baseURI), {
-            signal: AbortSignal.timeout(2000)
-          });
-          if (bundled.ok) remoteNotice = parseAnnouncement(await bundled.json());
-        } catch {}
-      }
       selectAnnouncement();
       refreshEntry();
       if (dialog.open) refreshUpdateAction();
