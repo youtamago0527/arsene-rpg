@@ -7,7 +7,7 @@
   const tactical = (key,label,grade,table,values,totalCapPercent) =>
     ({key,label,grade,table,values,totalCapPercent});
   const elementalFollowUps = [
-    ['fire','炎'], ['ice','氷'], ['thunder','雷'], ['light','光'], ['dark','闇']
+    ['fire','炎'], ['ice','氷'], ['thunder','雷'], ['light','光'], ['dark','闇'], ['sound','音']
   ].map(([element,label])=>({
     ...op(element+'FollowUpRate',label+'属性の追撃',2),
     element, followUp:true, repeatable:true, table:'weaponOrAccessory', minFloor:40, values:[5,8,12,16]
