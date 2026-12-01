@@ -108,7 +108,7 @@
         const openFloors = e.target.closest('[data-open-floors]');
         if (openFloors) { this.floorSelectDungeonId = openFloors.dataset.openFloors; this.audio.sfx('ui'); this.renderMenuPanel('floor-select'); return; }
         const enterFloor = e.target.closest('[data-enter-floor]');
-        if (enterFloor) { if (enterFloor.disabled) return; this.restoreNormalDungeonJob(); const fid = enterFloor.dataset.enterFloor; this.currentDungeonId = this.floorDungeonId(fid); this.currentFloorId = fid; const cfg = this.getDungeon(this.currentDungeonId); await this.audio.playTrack(cfg?.music || this.battleMusic); this.startBattle(); return; }
+        if (enterFloor) { if (enterFloor.disabled) return; this.restoreNormalDungeonJob(); const fid = enterFloor.dataset.enterFloor; this.currentDungeonId = this.floorDungeonId(fid); this.currentFloorId = fid; const cfg = this.getDungeon(this.currentDungeonId); this.audio.playTrack(cfg?.music || this.battleMusic).catch(error => console.warn("Dungeon music:", error)); this.startBattle(); return; }
         const slotPick = e.target.closest('[data-equip-slot-pick]');
         if (slotPick) { if (slotPick.disabled) return; const s = slotPick.dataset.equipSlotPick; this.equipSlot = this.equipSlot === s ? null : s; this.selectedEquipmentId = null; this.audio.sfx('ui'); this.renderMenuPanel('equipment'); return; }
         const slotClose = e.target.closest('[data-equip-slot-close]');
@@ -375,6 +375,15 @@
           profile.musicScores.staccato = true;
           profile.flags.dungeon4Clear = true;
           profile.flags.astactFirstClearRewardClaimed = true;
+        }
+        if (profile.bossDefeated.chromatia || profile.flags.dungeon6Clear) {
+          profile.jobs.runeLancer = { level: 1, exp: 0, ...saved.jobs?.runeLancer };
+          profile.flags.dungeon6Clear = profile.bossDefeated.chromatia = true;
+          this.ensureChromatiaRewards(profile);
+        } else {
+          profile.unlockedJobs = profile.unlockedJobs.filter(id => id !== 'runeLancer');
+          if (profile.currentJob === 'runeLancer') profile.currentJob = profile.initialJob === 'runeLancer' ? 'mage' : profile.initialJob;
+          profile.flags.spearUnlocked = false;
         }
         if (d5Cleared) {
           profile.inventory.hunterProof = Math.max(1, profile.inventory.hunterProof || 0);
@@ -1344,6 +1353,7 @@
     // 文章は js/help_data.js（window.ARSENE_HELP）側で管理する。
     helpUnlocked(key) {
       const f = this.profile.flags || {};
+      if (key === 'runeLancer') return this.isJobUnlocked('runeLancer');
       if (key === 'd6Corridors') return D.dungeons.some(d => d.id === 'dungeon6') && this.isDungeonUnlocked('dungeon6');
       if (key === 'workshop') return !!f.noelFirstEncounterCleared;
       if (key === 'magicKnight') return this.isJobUnlocked('magicKnight');
@@ -1645,7 +1655,7 @@
     jobLearnedActiveSkills(jobId) { const job = D.jobs[jobId]; if (!this.isPlayerContentVisible(job)) return []; const list = Object.entries(job.skillUnlocks || {}).filter(([lv, id]) => this.jobAbilityLearned(jobId, id, lv)).map(([, id]) => D.skills[id]).filter(s => this.isPlayerContentVisible(s) && s.type !== 'PASSIVE'); const sig = D.skills[job.signatureSkillId]; if (this.isPlayerContentVisible(sig) && sig.type !== 'PASSIVE' && this.jobAbilityLearned(jobId, sig.id, sig.unlockJobLevel || 1) && !list.some(s => s.id === sig.id)) list.unshift(sig); return list; }
     masteredActions() { return (this.profile.jobMastered || []).map(id => D.skills[D.jobs[id]?.signatureSkillId]).filter(s => this.isPlayerContentVisible(s) && s.type !== 'PASSIVE'); }
     setPhantomAction(idx, skillId) { const max = this.actionSlotCount(); this.profile.ptActionSlots ||= new Array(max).fill(null); while (this.profile.ptActionSlots.length < max) this.profile.ptActionSlots.push(null); if (skillId) this.profile.ptActionSlots = this.profile.ptActionSlots.map(v => v === skillId ? null : v); this.profile.ptActionSlots[idx] = skillId || null; this.saveProfile(); this.audio.sfx('confirm'); if (this.jobUI) this.jobUI.modal = null; this.renderMenuPanel('job'); }
-    skillEquipmentReady(skill) { if (skill?.weaponIndependent) return true; if (skill?.requiresBareFists && !this.usesBareFists()) return false; const required = skill?.requiresWeaponSubtype; return !required || this.equippedWeapon()?.weaponSubtype === required; }
+    skillEquipmentReady(skill) { if (skill?.weaponIndependent) return true; if (skill?.requiresBareFists && !this.usesBareFists()) return false; if (skill?.requiresWeaponType && this.equippedWeaponType() !== skill.requiresWeaponType) return false; const required = skill?.requiresWeaponSubtype; return !required || this.equippedWeapon()?.weaponSubtype === required; }
     allLearnedPassives() { const ids = [...(this.profile.learnedJobSkills || []), ...(this.profile.learnedCharacterSkills || [])]; return [...new Set(ids)].map(id => D.skills[id]).filter(s => this.isPlayerContentVisible(s) && s.type === 'PASSIVE'); }
     setPassiveSlot(idx, skillId) { this.setEquippedPassive(idx, skillId); }
     syncSkillUnlocks() { const learnedCharacter = new Set(this.profile.learnedCharacterSkills || []), learnedJob = new Set(this.profile.learnedJobSkills || []); (D.characterSkillProgression || []).forEach(entry => { if (this.profile.level >= entry.level) learnedCharacter.add(entry.skillId); }); Object.entries(this.profile.jobs || {}).forEach(([jobId, progress]) => { const job = D.jobs[jobId]; Object.entries(job?.skillUnlocks || {}).forEach(([level, skillId]) => { if (progress.level >= Number(level)) learnedJob.add(skillId); }); }); // 廃止・武器学へ移動した技は旧セーブのJOB技一覧からも取り除く
@@ -2811,7 +2821,8 @@
     combatSkillList() {
       const jobLv = this.profile.jobs?.[this.profile.currentJob]?.level || 1;
       const conditional = this.conditionalSkillsForJob().filter(({ level }) => jobLv >= level).map(({ skill }) => skill);
-      return [...new Map([...this.availableSkills(), ...conditional].filter(s => s?.id !== 'attack').map(s => [s.id, s])).values()];
+      const transferSkills = (D.jobs[this.profile.currentJob]?.traits?.runeTransfer?.skillIds || []).map(id => D.skills[id]);
+      return [...new Map([...this.availableSkills(), ...conditional, ...transferSkills].filter(s => s?.id !== 'attack').map(s => [s.id, s])).values()];
     }
     cooldownRemaining(skill) { return Math.max(0, (this.player.cooldowns?.[skill.id] || 0) - this.turn); }
     showSkills() { this.showCombinedSkills(); }
@@ -2961,7 +2972,7 @@
       const criticalPierce = critical ? .50 : 0;
       const breach = enemy.owgBreachUntil >= this.turn ? enemy.owgBreachRate : 0;
       const effectiveDef = neutral ? 0 : enemyDefStat * (1 + buffRate + fortissimo) * (1 - defDown) * (1 - (skill.ignoreDef || 0)) * (1 - criticalPierce) * (1 - breach);
-      let value = skill.kind === 'hybrid' ? (s.str || 0) * skill.strScale + (s.mag || 0) * skill.magScale - effectiveDef : attackPower * power + (s.agi || 0) * (skill.agiScale || 0) - effectiveDef;
+      let value = skill.kind === 'hybrid' && skill.weaponType !== 'spear' ? (s.str || 0) * skill.strScale + (s.mag || 0) * skill.magScale - effectiveDef : attackPower * power + (s.agi || 0) * (skill.agiScale || 0) - effectiveDef;
       // ちからためは物理攻撃にのみ乗る（杖の通常攻撃は damageType:'magical' なので対象外）
       const isPhysical = skill.kind === 'physical' || (skill.kind === 'weapon' && skill.damageType !== 'magical');
       const charge = isPhysical ? (this.player.buffs?.atkCharge?.rate || 0) : 0;
@@ -2982,6 +2993,7 @@
       const weakRate = this.elementWeaknessRate(skill, enemy);
       const weak = weakRate > 1;
       if (weak) value *= weakRate;
+      if (skill.resonantRate) value *= 1 + skill.resonantRate;
       // 双刃士《連舞》：命中したHitから段階が上がり、各段階ごとに与ダメージ+2%。
       if (isPhysical) value *= (1 + this.comboDanceDamageRate());
       // 魔奏士《魔力装填》：次の物理攻撃へ魔力依存の追加ダメージ
@@ -3070,24 +3082,47 @@
       const earned = this.grantEnemyReward(target); this.setLog(`${target.name}${target.label}を葬送した！ EXP+${earned.exp} GOLD+${earned.gold}`); await this.battleSleep(380);
       return { anyHit: true, instantDeath: true, total: defeatedHp, chance: result.chance };
     }
-    async playerAction(skill, targetIndex) { const result = await this.playerAttack(skill, targetIndex); if (result?.anyHit) await this.offHandStrike(skill, targetIndex); const setFx = this.activeSetEffects(); const repeatChance = setFx.magicRepeatChance || 0; if (skill.kind === 'magical' && this.enemies.some(e => e.alive) && Math.random() < repeatChance) { this.flashTitle('《独奏曲》', 'CADENZA // ENCORE'); this.setLog('ゼナカドの旋律が魔法を再演する！'); await this.battleSleep(360); await this.playerAttack(skill, targetIndex); } if (this.player.buffs?.damageEcho && (skill.target !== 'self')) delete this.player.buffs.damageEcho; const physRepeatChance = setFx.physicalRepeatChance || 0; if (skill.kind === 'physical' && this.enemies.some(e => e.alive) && Math.random() < physRepeatChance) { this.flashTitle('DEADLY RHYTHM', 'MYRTHI // EXTRA BEAT'); this.setLog('鼓動が刻む追加連撃！'); await this.battleSleep(360); await this.playerAttack(skill, targetIndex); } }
+    runeHitSkill(skill, hit) {
+      const element = skill.hitElements?.[hit] || skill.element ||
+        (skill.weaponType === 'spear' && this.profile.currentJob === 'runeLancer' && this.player.runeElement);
+      return element && element !== skill.element ? { ...skill, element } : skill;
+    }
+    recoverFromWeakAction() {
+      for (const [type, stat, maximum, rateKey] of [
+        ['weakHealHp', 'hp', 'maxHp', 'maxHpRate'], ['weakRecoverMp', 'mp', 'maxMp', 'maxMpRate']
+      ]) {
+        const passive = this.activePassiveByType(type);
+        if (!passive) continue;
+        const max = this.player.stats[maximum];
+        const gain = Math.min(max - this.player[stat], Math.max(1, Math.floor(max * this.passiveRate(passive, rateKey))));
+        if (gain > 0) {
+          this.player[stat] += gain;
+          this.floating($('#ren'), stat.toUpperCase() + ' +' + gain, 'heal');
+        }
+      }
+      this.updateHUD();
+    }
+    async playerAction(skill, targetIndex) { const result = await this.playerAttack(skill, targetIndex); if (result?.weakHit) this.recoverFromWeakAction(); if (result?.anyHit) await this.offHandStrike(skill, targetIndex); const setFx = this.activeSetEffects(); const repeatChance = setFx.magicRepeatChance || 0; if (skill.kind === 'magical' && this.enemies.some(e => e.alive) && Math.random() < repeatChance) { this.flashTitle('《独奏曲》', 'CADENZA // ENCORE'); this.setLog('ゼナカドの旋律が魔法を再演する！'); await this.battleSleep(360); await this.playerAttack(skill, targetIndex); } if (this.player.buffs?.damageEcho && (skill.target !== 'self')) delete this.player.buffs.damageEcho; const physRepeatChance = setFx.physicalRepeatChance || 0; if (skill.kind === 'physical' && this.enemies.some(e => e.alive) && Math.random() < physRepeatChance) { this.flashTitle('DEADLY RHYTHM', 'MYRTHI // EXTRA BEAT'); this.setLog('鼓動が刻む追加連撃！'); await this.battleSleep(360); await this.playerAttack(skill, targetIndex); } }
     async playerAttack(skill, targetIndex) {
       if (skill.target === 'self') { await this.applySelfSkill(skill); return { anyHit: false }; }
-      if (skill.target === 'all' && !skill.randomTarget) { await this.playerAttackAll(skill); return; }
+      if (skill.target === 'all' && !skill.randomTarget) { return this.playerAttackAll(skill); }
       let target = this.enemies[targetIndex]; if (!target || !target.alive) target = this.enemies.find(e => e.alive); if (!target) return { anyHit: false }; if (skill.effect?.type === 'instantDeath') return this.resolveInstantDeath(skill, target); const w = this.equippedWeapon(), staffAttack = skill.kind === 'weapon' && skill.damageType === 'magical'; const extremeDance = skill.id === 'battleDance' && this.comboDanceStacks() >= this.comboDanceMax(); const dualDance = skill.id === 'battleDance' && !!this.offHandWeapon(); const dancePowers = skill.id === 'battleDance' ? (dualDance ? skill.hitPowersDual : skill.hitPowersSingle) : null; const actionName = extremeDance ? '戦姫乱舞・極' : skill.name; this.setLog(staffAttack ? `${w.name}に魔力を集める！` : `${actionName}！`); if (skill.kind !== 'weapon') this.flashTitle(actionName, extremeDance ? 'CHAIN DANCE // MAX' : 'QUICK EXECUTION'); this.attackSwingFx ? this.attackSwingFx(skill) : this.audio.sfx(staffAttack ? 'magic' : skill.id === 'quickSlash' ? 'quick' : 'slash');
-      const ren = $('#ren'), el = document.getElementById(target.uid), hits = dancePowers?.length || skill.hits || 1; ren.classList.add(staffAttack || skill.kind === 'magical' || skill.kind === 'hybrid' ? 'casting' : 'attacking'); if (staffAttack || skill.kind === 'magical' || skill.kind === 'hybrid') { if (staffAttack) this.flashTitle('MAGIC SHOT', w.name); await this.battleSleep(220); await this.magicProjectile(el, skill); } else await this.battleSleep(220); let total = 0, criticals = 0, misses = 0; const perHit = {};
+      const ren = $('#ren'), el = document.getElementById(target.uid), hits = dancePowers?.length || skill.hits || 1; ren.classList.add(staffAttack || skill.kind === 'magical' || skill.kind === 'hybrid' ? 'casting' : 'attacking'); if (staffAttack || skill.kind === 'magical' || skill.kind === 'hybrid') { if (staffAttack) this.flashTitle('MAGIC SHOT', w.name); await this.battleSleep(220); await this.magicProjectile(el, skill); } else await this.battleSleep(220); let total = 0, criticals = 0, misses = 0, weakHit = false; const perHit = {};
+      const resonantRate = this.passiveEffectRate('weakActionDamage');
+      const resonates = resonantRate > 0 && Array.from({ length: hits }, (_, i) => this.runeHitSkill(skill, i)).some(s => this.elementWeaknessRate(s, target) > 1);
       for (let hit = 0; hit < hits; hit++) {
         // randomTarget の技はヒットごとに生存敵から対象を抽選し直す（撃破済みへ無駄撃ちしない）
         if (skill.randomTarget) { const alive = this.enemies.filter(e => e.alive && e.hp > 0); if (!alive.length) break; target = alive[Math.floor(Math.random() * alive.length)]; }
         if (!target || target.hp <= 0) break;
         const tEl = document.getElementById(target.uid);
         // 1Hitごとに「会心（必中）→通常命中」の順で独立判定する。
-        const hitSkill = dancePowers ? { ...skill, power: dancePowers[hit] * (extremeDance && hit === hits - 1 ? 1.5 : 1) } : skill;
+        let hitSkill = dancePowers ? { ...skill, power: dancePowers[hit] * (extremeDance && hit === hits - 1 ? 1.5 : 1) } : this.runeHitSkill(skill, hit);
+        if (resonates) hitSkill = { ...hitSkill, resonantRate };
         const outcome = this.rollPlayerAttackOutcome(hitSkill, target);
         if (!outcome.hit) { misses++; this.comboDanceMiss(); this.triggerEvade('player', target, hitSkill, { hitIndex: hit, source: 'playerAttack' }); this.floating(tEl, 'EVADE', 'miss'); await this.battleSleep(hits > 1 ? 170 : 320); continue; }
         this.comboDanceHit();
         tEl.classList.add('hit');
-        const d = this.damageFor(hitSkill, target, outcome); total += d.value; if (d.critical) criticals++;
+        const d = this.damageFor(hitSkill, target, outcome); total += d.value; weakHit ||= d.weak; if (d.critical) criticals++;
         this.refundMpFromSpell(d.value, skill); // 魔導士《魔力還流》
         perHit[target.uid] = (perHit[target.uid] || 0) + d.value;
         this.applyPlayerHit(target, d, skill);
@@ -3124,11 +3159,16 @@
       }
       if (extremeDance) { this.player.comboDance = 0; this.floating($('#ren'), '連舞 0', 'miss'); this.updateHUD(); }
       if (defeated.length) await this.battleSleep(600);
-      return { anyHit: total > 0, total, criticals, misses };
+      return { anyHit: total > 0, total, criticals, misses, weakHit };
     }
     async applySelfSkill(skill) {
       this.flashTitle(skill.name, skill.nameEn || 'SELF SKILL');
       const effect = skill.effect || {}, ren = $('#ren'); ren.classList.add('casting'); await this.battleSleep(260);
+      if (effect.type === 'runeTransfer') {
+        this.player.runeElement = effect.element;
+        this.setLog(skill.name + '！ この戦闘中、無属性の槍攻撃に属性が宿る。');
+        this.floating(ren, D.elementWeakness.labels[effect.element][0] + '紋', 'heal');
+      }
       if (effect.type === 'mpRecover') {
         const amount = Math.max(1, Math.ceil(this.player.stats.maxMp * effect.maxMpRate)), gained = Math.min(amount, this.player.stats.maxMp - this.player.mp);
         this.player.mp += gained; this.audio.sfx('heal'); this.floating(ren, `MP +${gained}`, 'heal'); this.setLog(`精神集中でMPが${gained}回復！`);
@@ -3375,7 +3415,10 @@
       }
     }
     async playerAttackAll(skill) {
+      let weakHit = false;
       const targets = this.enemies.filter(e => e.alive); if (!targets.length) return;
+      const resonantRate = this.passiveEffectRate('weakActionDamage');
+      if (resonantRate && targets.some(t => this.elementWeaknessRate(skill, t) > 1)) skill = { ...skill, resonantRate };
       this.setLog(`${skill.name}！`); this.flashTitle(skill.name, 'AREA MAGIC'); this.audio.sfx('magic');
       const ren = $('#ren'); ren.classList.add('casting');
       for (const target of targets) {
@@ -3384,7 +3427,7 @@
         if (!outcome.hit) { this.comboDanceMiss(); this.triggerEvade('player', target, skill, { source: 'playerAttackAll' }); this.floating(el, 'EVADE', 'miss'); await this.battleSleep(180); continue; }
         this.comboDanceHit();
         el.classList.add('hit');
-        const d = this.damageFor(skill, target, outcome); this.applyPlayerHit(target, d, skill);
+        const d = this.damageFor(skill, target, outcome); weakHit ||= d.weak; this.applyPlayerHit(target, d, skill);
         this.refundMpFromSpell(d.value, skill); // 魔導士《魔力還流》
         this.recordSeripesHit(target, skill, d.value);
         this.recordMiretriolHit(target, skill, d.value);
@@ -3403,6 +3446,7 @@
       }
       ren.classList.remove('casting'); const defeatedNames = targets.filter(t => !t.alive).map(t => `${t.name}${t.label}`);
       this.setLog(defeatedNames.length ? `${defeatedNames.join('、')}を撃破！` : `${skill.name}が敵全体を襲う！`); await this.battleSleep(400);
+      return { weakHit };
     }
     async magicProjectile(targetEl) { const field = $('#battlefield').getBoundingClientRect(), weapon = $('#weapon-layer'), sprite = $('#ren .ren-sprite'), weaponRect = weapon?.getBoundingClientRect(), from = weaponRect && weaponRect.width > 0 && weaponRect.height > 0 ? weaponRect : sprite.getBoundingClientRect(), to = targetEl.getBoundingClientRect(), orb = document.createElement('i'), sx = from.right - field.left, sy = from.top - field.top + from.height * .22, ex = to.left - field.left + to.width * .48, ey = to.top - field.top + to.height * .58; orb.className = 'magic-projectile'; orb.style.left = `${sx}px`; orb.style.top = `${sy}px`; orb.style.setProperty('--shot-x', `${ex - sx}px`); orb.style.setProperty('--shot-y', `${ey - sy}px`); $('#battlefield').appendChild(orb); await this.battleSleep(460); orb.remove(); }
     receivePlayerDamage(amount, type = 'physical') {
@@ -3587,6 +3631,17 @@
       enemy.miretriolMirror = damage;
       this.setLog('鏡が魔法の残響を写し取った！');
     }
+    advanceChromaticShift(enemy) {
+      enemy.chromaticActions = (enemy.chromaticActions || 0) + 1;
+      if (enemy.chromaticActions % 3) return false;
+      const forms = D.skills.chromaticShift.effect.elements;
+      const current = forms.findIndex(element => D.elementWeakness.labels[element].includes(enemy.element));
+      const next = forms[(current + 1) % forms.length];
+      const weaknesses = { fire: '氷', ice: '火', thunder: '氷', light: '闇', dark: '光' };
+      enemy.element = D.elementWeakness.labels[next][0];
+      enemy.weaknesses = [weaknesses[next]];
+      return true;
+    }
     miretriolAction(enemy) {
       const a = enemy.attacks;
       enemy.miretriolStep = (enemy.miretriolStep || 0) + 1;
@@ -3637,6 +3692,11 @@
         const damage = this.player.hp; this.player.hp = 0; this.persistVitals();
         this.audio.sfx('critical'); this.floating(ren, damage, 'enemy-damage'); this.setLog(`4ターン目の絶対裁定――${this.playerName()}は膝をついた……`);
         this.updateHUD(); await this.battleSleep(650); el.classList.remove('enemy-attacking'); ren.classList.remove('hit'); return;
+      }
+      if (enemy.id === 'chromatia' && this.advanceChromaticShift(enemy)) {
+        this.flashTitle('彩律転調', 'CHROMATIC SHIFT');
+        this.setLog('クロマティアは' + enemy.element + '属性に転調した！ 弱点：' + enemy.weaknesses[0]);
+        this.updateHUD(); await this.battleSleep(420); return;
       }
       let chosen;
       if (enemy.id === 'd6MidBoss2') {
@@ -4032,11 +4092,15 @@
       }
       if ((D.dungeons || []).some(dungeon => dungeon.midBossId === this.battleMode || dungeon.midBossGates?.some(gate => gate.enemyId === this.battleMode))) { const e = D.enemies[this.battleMode], firstClear = !this.isBossDefeated(this.battleMode); this.markBossDefeated(this.battleMode); this.noteBossRematchSnapshot(this.battleMode); this.saveProfile(); const note = firstClear ? `<div class="boss-recipe-unlock"><small>MID BOSS CLEARED</small><b>ROUTE OPEN</b><strong>${e.name} 撃破</strong><span>封鎖された後半ルートが解放された。</span></div>` : ''; this.showResult('VICTORY', `${e.name}を撃破した！`, 'MID BOSS // COMPLETE', `${rewardBlock}${note}`); this.offerRepeatBossMaterialDrop(e, firstClear); return; }
       if (this.currentDungeonId === 'dungeon6' && this.battleMode === 'chromatia') {
-        this.markBossDefeated(this.battleMode);
-        this.profile.flags.dungeon6Clear = true;
+        const firstReward = this.grantChromatiaClear();
         this.noteBossRematchSnapshot(this.battleMode);
         this.saveProfile();
-        this.showResult('VICTORY', 'クロマティアを撃破した！', 'D6 CLEARED', rewardBlock);
+        this.showBossRewardSequence({ title: 'VICTORY', copy: 'クロマティアを撃破した！', kicker: 'D6 CLEARED', html: rewardBlock }, [
+          firstReward && { title: 'SCORE GET', copy: '星霞の理由をプライベートモードで演奏できる。', kicker: 'CHROMATIC', html: this.scoreGetHTML('chromatic') },
+          firstReward && { title: '六光のブローチ', copy: '六つの回廊を踏破した証を手に入れた。', kicker: 'FIRST CLEAR', html: this.bossKeyRewardHTML([D.items.d6SixlightBrooch, D.items.runeLancerProof, D.items.d6RuneSpear], ['紋槍士・槍学 解放', 'JOBレベル上限解放　Lv.100']) },
+          firstReward && { title: '紋槍士 解放', copy: '槍に魔紋を転写して弱点を突こう。', kicker: 'RUNE LANCER', html: this.jobUnlockTutorialHTML('runeLancer') }
+        ]);
+        this.offerRepeatBossMaterialDrop(D.enemies.chromatia, firstReward);
         return;
       }
       if (['astact', 'ostina'].includes(this.battleMode)) { const bossId = this.battleMode, isD4 = bossId === 'astact', dungeonId = isD4 ? 'dungeon4' : 'dungeon5', jobId = isD4 ? 'ronin' : 'hunter', proofId = isD4 ? 'roninProof' : 'hunterProof', scoreId = isD4 ? 'staccato' : 'ostinato', firstClear = !this.isBossDefeated(bossId), firstScore = !this.profile.musicScores?.[scoreId]; this.markBossDefeated(bossId); this.profile.flags[`${dungeonId}Clear`] = true; this.profile.musicScores ||= {}; if (firstScore) this.profile.musicScores[scoreId] = true; if (firstClear) { this.profile.inventory[proofId] = Math.max(1, this.profile.inventory[proofId] || 0); this.profile.unlockedJobs = [...new Set([...(this.profile.unlockedJobs || []), jobId])]; this.profile.jobs[jobId] ||= { level: 1, exp: 0 }; if (!isD4) { this.profile.weaponMastery.bow ||= { level: 1, exp: 0 }; this.profile.inventory.d5HunterBow = Math.max(1, this.profile.inventory.d5HunterBow || 0); } } this.noteBossRematchSnapshot(bossId); this.saveProfile(); const e = D.enemies[bossId], keyItems = firstClear ? [D.items[proofId], !isD4 && D.items.d5HunterBow].filter(Boolean) : [], unlocks = firstClear ? [`NEW JOB　${D.jobs[jobId]?.name || jobId}`, !isD4 ? 'NEW WEAPON MASTERY　弓学' : '刀技は剣武器学を共有', `JOBレベル上限解放　Lv.${this.effectiveJobLevelCap()}`] : []; this.showBossRewardSequence({ title: 'VICTORY', copy: `${e.title || ''}${e.name}を打ち倒した。`, kicker: isD4 ? 'FOURTH MAESTRI DEFEATED' : 'FIFTH MAESTRI DEFEATED', html: rewardBlock }, [firstScore && { title: 'SCORE GET', copy: '盗んだ旋律は、プライベートモードで演奏できる。', kicker: 'PHANTOM SCORE', html: this.scoreGetHTML(scoreId) }, firstClear && { title: 'KEY ITEM GET', copy: '新たなJOBへ至る証を盗み出した。', kicker: 'STOLEN REWARDS', html: this.bossKeyRewardHTML(keyItems, unlocks) }, firstClear && { title: 'JOB TUTORIAL', copy: '解放されたJOBの戦い方を確認する。', kicker: (D.jobs[jobId]?.nameEn || jobId).toUpperCase(), html: this.jobUnlockTutorialHTML(jobId) }]); this.offerRepeatBossMaterialDrop(e, firstClear); return; }
@@ -4343,7 +4407,7 @@
     renderDungeonSelect(panel) {
       panel.hidden = false;
       const available = (D.dungeons || []).filter(d => this.isDungeonUnlocked(d.id));
-      const newDungeonIds = ['dungeon2', 'dungeon3', 'dungeon4', 'dungeon5'].filter(id => this.isDungeonUnlocked(id) && !this.profile.flags[`${id}NewSeen`]);
+      const newDungeonIds = ['dungeon2', 'dungeon3', 'dungeon4', 'dungeon5', 'dungeon6'].filter(id => this.isDungeonUnlocked(id) && !this.profile.flags[`${id}NewSeen`]);
       newDungeonIds.forEach(id => { this.profile.flags[`${id}NewSeen`] = true; });
       if (newDungeonIds.length) this.saveProfile();
       if (!available.some(d => d.id === this.dungeonSelectId)) this.dungeonSelectId = available.at(-1)?.id || 'dungeon1';
@@ -4358,7 +4422,7 @@
         const cls = cleared ? 'cleared' : unlocked ? 'open' : 'locked';
         const danger = floor.enemyScale?.hp > 1 ? `<mark>ENEMY ×${floor.enemyScale.hp.toFixed(2)}</mark>` : '';
         const safe = unlocked && !cleared ? this.checkpointState(d.id, floor.id) : null;
-        return `<div class="dungeon-tree-node ${cls}">${index ? '<i class="tree-line"></i>' : ''}<button data-enter-floor="${floor.id}" ${unlocked ? '' : 'disabled'}><span>${index + 1}F</span><div><small>${floor.nameEn || 'FLOOR'} ${unlocked ? danger : ''}</small><b>${unlocked ? floor.name : '???'}</b><em>${unlocked ? (floor.description || '') : (d.midBossId && index >= (d.midBossAfterFloor || 99) && !this.isBossDefeated(d.midBossId) ? '中ボスを撃破すると解放' : '前の階を踏破すると解放')}</em><u><i style="width:${pct}%"></i></u><strong>${cleared ? 'CLEARED' : unlocked ? `BATTLE ${Math.min(wins, goal)} / ${goal}` : 'LOCKED'}</strong>${safe ? `<small class="floor-safe">${safe.consecutiveOnly ? `踏破まであと${safe.remaining}連勝` : `次のセーフゾーンまであと${safe.remaining}戦`}</small>` : ''}</div></button></div>`;
+        return `<div class="dungeon-tree-node ${cls}">${index ? '<i class="tree-line"></i>' : ''}<button data-enter-floor="${floor.id}" ${unlocked ? '' : 'disabled'}><span>${index + 1}F</span><div><small>${floor.nameEn || 'FLOOR'} ${unlocked ? danger : ''}</small><b>${unlocked ? floor.name : '???'}</b><em>${unlocked ? (floor.description || '') : ((d.midBossId && index >= (d.midBossAfterFloor || 99) && !this.isBossDefeated(d.midBossId)) || d.midBossGates?.some(gate => index >= gate.afterFloor && !this.isBossDefeated(gate.enemyId)) ? '中ボスを撃破すると解放' : '前の階を踏破すると解放')}</em><u><i style="width:${pct}%"></i></u><strong>${cleared ? 'CLEARED' : unlocked ? `BATTLE ${Math.min(wins, goal)} / ${goal}` : 'LOCKED'}</strong>${safe ? `<small class="floor-safe">${safe.consecutiveOnly ? `踏破まであと${safe.remaining}連勝` : `次のセーフゾーンまであと${safe.remaining}戦`}</small>` : ''}</div></button></div>`;
       }) : [];
       const dungeonSafe = !floors.length ? this.checkpointState(d.id, null) : null;
       const floorTree = floors.length ? '' : `<div class="dungeon-tree-node ${midGate ? 'locked' : 'open'}"><button ${midGate ? 'disabled' : `data-enter-dungeon="${d.id}"`}><span>IN</span><div><small>ENTRY POINT</small><b>${midGate ? '銀環に進路を阻まれている' : '潜入開始'}</b><em>${midGate ? '中ボスを撃破するとD3後半へ進める' : (d.description || '怪異の気配を追って潜入する。')}</em><strong>${midGate ? 'MID BOSS REQUIRED' : progress}</strong>${dungeonSafe ? `<small class="floor-safe">次のセーフゾーンまであと${dungeonSafe.remaining}戦</small>` : ''}</div></button></div>`;
@@ -4489,6 +4553,34 @@
     rematchCounter(key) { if (key === 'zenakado') return this.profile.flags.postNoelBattleWins || 0; const enemyId = key === 'zenakado' ? 'zenacad' : key, dungeonId = D.enemies[enemyId]?.dungeonId || (key === 'myrthi' ? 'dungeon2' : key === 'seripes' ? 'dungeon3' : null); return dungeonId ? (this.profile.flags[`${dungeonId}BattleWins`] || 0) : 0; }
     rematchProgress(key) { const need = D.settings?.bossRematchWins ?? 5, snap = this.profile.bossRematchAt?.[key] ?? 0, done = Math.max(0, this.rematchCounter(key) - snap); return { done: Math.min(done, need), need, ready: done >= need }; }
     noteBossRematchSnapshot(key) { this.profile.bossRematchAt ||= {}; this.profile.bossRematchAt[key] = this.rematchCounter(key); }
+    ensureRuneLancerRewards(p) {
+      p.flags.spearUnlocked = true;
+      p.unlockedJobs = [...new Set([...(p.unlockedJobs || []), 'runeLancer'])];
+      (p.jobs ||= {}).runeLancer ||= { level: 1, exp: 0 };
+      (p.weaponMastery ||= {}).spear ||= { level: 1, exp: 0 };
+      p.inventory.runeLancerProof = Math.max(1, p.inventory.runeLancerProof || 0);
+      if (!p.flags.chromatiaSpearClaimed) {
+        p.inventory.d6RuneSpear = Math.max(1, p.inventory.d6RuneSpear || 0);
+        p.equipmentArchive = [...new Set([...(p.equipmentArchive || []), 'd6RuneSpear'])];
+        p.flags.chromatiaSpearClaimed = true;
+      }
+    }
+    grantChromatiaClear() {
+      const p = this.profile;
+      this.markBossDefeated('chromatia');
+      p.flags.dungeon6Clear = true;
+      return this.ensureChromatiaRewards(p);
+    }
+    ensureChromatiaRewards(p) {
+      p.musicScores ||= {};
+      p.musicScores.chromatic = true;
+      this.ensureRuneLancerRewards(p);
+      if (p.flags.chromatiaFirstClearRewardClaimed) return false;
+      p.inventory.d6SixlightBrooch = (p.inventory.d6SixlightBrooch || 0) + 1;
+      p.equipmentArchive = [...new Set([...(p.equipmentArchive || []), 'd6SixlightBrooch'])];
+      p.flags.chromatiaFirstClearRewardClaimed = true;
+      return true;
+    }
     dungeonBossEntry(dungeonId) {
       const make = (key, enemyId, fallbackName, enName, fallbackTitle, cleared) => { const e = D.enemies[enemyId], rm = cleared ? this.rematchProgress(key) : null; return { key, name: e?.name || fallbackName, enName, title: e?.title || fallbackTitle, sprite: e?.sprite, cleared, rematch: rm }; };
       if (dungeonId === 'dungeon3') {
@@ -4951,7 +5043,8 @@
       return [
         { id: 'dungeon1', label: 'D1' },
         { id: 'dungeon2', label: 'D2' },
-        { id: 'dungeon3', label: 'D3' }
+        { id: 'dungeon3', label: 'D3' },
+        ...(D.dungeons || []).filter(d => /^dungeon[456]$/.test(d.id) && this.isDungeonUnlocked(d.id)).map(d => ({ id: d.id, label: 'D' + d.id.slice(7) }))
       ];
     }
     // その敵がどのダンジョンのものか。dungeonId が無い旧データは出現表から逆引きする。
@@ -4975,7 +5068,7 @@
       // ボスは出現表からの逆引きに頼らず、所属ダンジョンを一意に固定する。
       const bossDungeon = { zenakado: 'dungeon1', noelFirstEncounter: 'dungeon1', myrthi: 'dungeon2', seripes: 'dungeon3' };
       const all = Object.values(D.enemies).filter(e => e.id !== 'noelFirstEncounter' && (bossDungeon[e.id] || this.enemyDungeonId(e)) === dungeonId);
-      return [...all].sort((a, b) => (bossIds.has(a.id) ? 1 : 0) - (bossIds.has(b.id) ? 1 : 0) || (a.stats?.maxHp || 0) - (b.stats?.maxHp || 0));
+      return [...all].sort((a, b) => Number(bossIds.has(a.id) || a.kind === 'boss') - Number(bossIds.has(b.id) || b.kind === 'boss') || (a.stats?.maxHp || 0) - (b.stats?.maxHp || 0));
     }
     archiveCompletionPct(dungeonId) {
       const list = this.archiveEnemyList(dungeonId);
@@ -5045,7 +5138,7 @@
         if (this.isArchiveHidden(e)) {
           return `<details class="ar-card ar-tree ar-hidden"><summary><i aria-hidden="true"></i><b>？？？</b><small>未確認</small><em aria-hidden="true">＋</em></summary><div class="ar-detail"><p class="ar-nodrop">正体が判明していません。</p></div></details>`;
         }
-        const isBoss = bossIds.has(e.id);
+        const isBoss = bossIds.has(e.id) || e.kind === 'boss';
         const gold = e.gold ? `${e.gold.min}〜${e.gold.max}` : '—';
         return `<details class="ar-card ar-tree${isBoss ? ' ar-boss' : ''}">
           <summary><i aria-hidden="true"></i><b>${e.name}</b><small>${isBoss ? 'BOSS' : (e.role || (e.element ? `属性 ${e.element}` : ''))}</small><em aria-hidden="true">＋</em></summary>

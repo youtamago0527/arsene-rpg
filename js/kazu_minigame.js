@@ -13,6 +13,7 @@
     rhythm: { itemId: 'arcanaGale', name: '疾風のアルカナ', stat: '素早さ' },
     reprise: { itemId: 'arcanaGuard', name: '堅牢のアルカナ', stat: '体力' },
     staccato: { itemId: 'arcanaLuck', name: '幸運のアルカナ', stat: '運' },
+    chromatic: { itemId: 'arcanaSpirit', name: '精神のアルカナ', stat: '精神' },
     ostinato: { itemId: 'arcanaDext', name: '巧緻のアルカナ', stat: '器用さ' }
   };
 
