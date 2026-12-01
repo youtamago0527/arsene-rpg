@@ -5,8 +5,8 @@
   const background = 'assets/bg/dungeon6/chromatic-observatory.webp';
   const art = file => 'assets/enemy-characters/dungeon6/' + file + '.webp';
   const battleMusic = '音楽系/戦闘用/D6-五光のフーガ.mp3';
-  const bossMusic = '音楽系/戦闘用/D6-五光のフーガ-変奏.mp3';
-  const D6_STAT_MULTIPLIER = 20;
+  const bossMusic = '音楽系/戦闘用/D6-六光の審判.mp3';
+  const D6_STAT_MULTIPLIER = 30;
   const scaleD6Stats = stats => Object.fromEntries(
     Object.entries(stats).map(([key, value]) => [key, value * D6_STAT_MULTIPLIER])
   );
@@ -21,14 +21,29 @@
     ai: [{ id: 'soulBolt', name: '星環照射', kind: 'magic', weight: .55 }, { id: 'attack', name: '振子撃', kind: 'physical', weight: .45 }] };
   const chromatia = Object.assign(D.futureBosses.chromatia, {
     sprite: art('chromatia'), kind: 'boss', bossRank: 'dungeonBoss', music: bossMusic, ignoreFloorStatScale: true, stats: scaleD6Stats(D.enemies.ostina.stats),
+    background: 'assets/bg/dungeon6/boss-celestial-orrery.jpg',
     ai: [{ id: 'soulBolt', name: '五光の変奏', kind: 'magic', weight: .6 }, { id: 'attack', name: '彩律の槍', kind: 'physical', weight: .4 }]
   });
   // Keep the three HP bars collectively below Chromatia's HP as a starting point for playtesting.
   const formStats = (hpRate, statRate) => Object.fromEntries(Object.entries(chromatia.stats)
     .map(([key, value]) => [key, Math.round(value * (key === 'maxHp' ? hpRate : statRate))]));
+  const valga = {
+    id: 'd6MidBoss1', name: '鎖殻のヴァルガ', nameEn: 'VALGA',
+    kind: 'boss', bossRank: 'midBoss', ignoreFloorStatScale: true,
+    sprite: 'assets/enemy-characters/dungeon6/d6-midboss-01.png',
+    background: 'assets/bg/dungeon6/boss-drowned-chamber.jpg',
+    music: '音楽系/戦闘用/D6-水底の鎖.mp3',
+    stats: formStats(.35, .60), element: '水', weaknesses: ['雷'],
+    ai: [
+      { id: 'ratBite', name: '鎖殻の強襲', kind: 'physical', weight: .5 },
+      { id: 'attack', name: '断ち切る大鋏', kind: 'physical', weight: .3 },
+      { id: 'soulBolt', name: '深水の震動', kind: 'magic', weight: .2 }
+    ]
+  };
   const miretriol = {
     id: 'd6MidBoss2', name: 'ミレトリオル', nameEn: 'MIRETRIOL',
     kind: 'boss', bossRank: 'midBoss', form: 1, ignoreFloorStatScale: true,
+    background: 'assets/bg/dungeon6/boss-moonlit-conservatory.jpg',
     sprite: art('miretriol-form1'), battleScale: 1.13, music: '音楽系/戦闘用/D6-ミレトリオル-I-GLITTER-HAZE.mp3', stats: formStats(.15, .66),
     form2: { sprite: art('miretriol-form2'), battleScale: 1.18, music: battleMusic, stats: formStats(.20, .72) },
     form3: { sprite: art('miretriol-form3'), battleScale: 1.16, music: '音楽系/戦闘用/D6-ミレトリオル-III-PAPER-UMBRELLA.mp3', stats: formStats(.25, .78) },
@@ -40,7 +55,7 @@
       umbrella: { id: 'umbrella', name: 'アンブレラ', kind: 'magic', powerRate: 1.65, unavoidable: true }
     }
   };
-  const enemies = [moth, hound, surveyor, chromatia, miretriol];
+  const enemies = [moth, hound, surveyor, valga, miretriol, chromatia];
   for (const enemy of enemies) Object.assign(enemy, { dungeonId: 'dungeon6', devOnly: true, futureOnly: true, exp: 0, gold: 0, dropTable: [] });
   const rooms = [
     ['火', '氷', moth, hound], ['水', '雷', hound, moth],
