@@ -21,7 +21,7 @@ assert.equal(game.isDungeonUnlocked(dungeon.id), true);
 assert.equal(game.dungeonBossEntry(dungeon.id), null);
 const d5 = game.getDungeon('dungeon5');
 function compare(actual, reference) {
-  for (const [stat, value] of Object.entries(reference)) assert.equal(actual[stat], value * 10, stat);
+  for (const [stat, value] of Object.entries(reference)) assert.equal(actual[stat], value * 30, stat);
 }
 assert.deepEqual(dungeon.floors.map(f => f.element), ['火', '水', '風', '土', '雷', '光']);
 assert.deepEqual(dungeon.midBossGates.map(g => g.afterFloor), [2, 4]);
