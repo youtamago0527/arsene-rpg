@@ -20,21 +20,30 @@
   const surveyor = { id: 'astralSurveyor', name: '星環の測律機', sprite: art('astral-surveyor'),
     stats: scaleD6Stats(D.enemies.repeatedHunter.stats), statRoundingUnit: (D.enemies.repeatedHunter.statRoundingUnit ?? 1) * D6_STAT_MULTIPLIER,
     ai: [{ id: 'soulBolt', name: '星環照射', kind: 'magic', weight: .55 }, { id: 'attack', name: '振子撃', kind: 'physical', weight: .45 }] };
+  const stageMultiplier = stage => 20 ** (stage - 1);
+  const bossBaseStats = scaleD6Stats(D.enemies.ostina.stats);
+  function bossStats(stage, hpRate = 1, statRate = 1) {
+    return Object.fromEntries(Object.entries(bossBaseStats).map(([stat, base]) =>
+      [stat, Math.round(base * (stat === 'maxHp' ? hpRate : statRate)) * stageMultiplier(stage)]));
+  }
+  function corridorScale(index, stats) {
+    const multiplier = stageMultiplier(index + 1);
+    const scale = Object.fromEntries(Object.keys(stats).map(stat => [stat === 'maxHp' ? 'hp' : stat, multiplier]));
+    scale.rewards = d5.floors[Math.floor(index / 2)].enemyScale.rewards;
+    return scale;
+  }
   const chromatia = { ...D.futureBosses.chromatia, devOnly: false, futureOnly: false, contentState: 'released', balanceState: 'released',
-    sprite: art('chromatia'), kind: 'boss', bossRank: 'dungeonBoss', music: bossMusic, ignoreFloorStatScale: true, stats: scaleD6Stats(D.enemies.ostina.stats),
+    sprite: art('chromatia'), kind: 'boss', bossRank: 'dungeonBoss', music: bossMusic, ignoreFloorStatScale: true, stats: bossStats(6),
     background: 'assets/bg/dungeon6/boss-celestial-orrery.jpg', element: '光', weaknesses: ['闇'],
     ai: [{ id: 'soulBolt', name: '五光の変奏', kind: 'magic', weight: .6 }, { id: 'attack', name: '彩律の槍', kind: 'physical', weight: .4 }]
   };
-  // Keep the three HP bars collectively below Chromatia's HP as a starting point for playtesting.
-  const formStats = (hpRate, statRate) => Object.fromEntries(Object.entries(chromatia.stats)
-    .map(([key, value]) => [key, Math.round(value * (key === 'maxHp' ? hpRate : statRate))]));
   const valga = {
     id: 'd6MidBoss1', name: '鎖殻のヴァルガ', nameEn: 'VALGA',
     kind: 'boss', bossRank: 'midBoss', ignoreFloorStatScale: true,
     sprite: 'assets/enemy-characters/dungeon6/d6-midboss-01.png',
     background: 'assets/bg/dungeon6/boss-drowned-chamber.jpg',
     music: '音楽系/戦闘用/D6-水底の鎖.mp3',
-    stats: formStats(.35, .60), element: '水', weaknesses: ['雷'],
+    stats: bossStats(2, .35, .60), element: '水', weaknesses: ['雷'],
     ai: [
       { id: 'ratBite', name: '鎖殻の強襲', kind: 'physical', weight: .5 },
       { id: 'attack', name: '断ち切る大鋏', kind: 'physical', weight: .3 },
@@ -45,9 +54,9 @@
     id: 'd6MidBoss2', name: 'ミレトリオル', nameEn: 'MIRETRIOL',
     kind: 'boss', bossRank: 'midBoss', form: 1, ignoreFloorStatScale: true,
     background: 'assets/bg/dungeon6/boss-moonlit-conservatory.jpg',
-    sprite: art('miretriol-form1'), battleScale: 1.13, element: '光', weaknesses: ['音'], music: '音楽系/戦闘用/D6-ミレトリオル-I-GLITTER-HAZE.mp3', stats: formStats(.15, .66),
-    form2: { sprite: art('miretriol-form2'), battleScale: 1.18, element: '雷', weaknesses: ['氷'], music: '音楽系/戦闘用/D6-ミレトリオル-II-DANCING-MIRROR.mp3', stats: formStats(.20, .72) },
-    form3: { sprite: art('miretriol-form3'), battleScale: 1.16, element: '闇', weaknesses: ['光'], music: '音楽系/戦闘用/D6-ミレトリオル-III-PAPER-UMBRELLA.mp3', stats: formStats(.25, .78) },
+    sprite: art('miretriol-form1'), battleScale: 1.13, element: '光', weaknesses: ['音'], music: '音楽系/戦闘用/D6-ミレトリオル-I-GLITTER-HAZE.mp3', stats: bossStats(4, .15, .66),
+    form2: { sprite: art('miretriol-form2'), battleScale: 1.18, element: '雷', weaknesses: ['氷'], music: '音楽系/戦闘用/D6-ミレトリオル-II-DANCING-MIRROR.mp3', stats: bossStats(4, .20, .72) },
+    form3: { sprite: art('miretriol-form3'), battleScale: 1.16, element: '闇', weaknesses: ['光'], music: '音楽系/戦闘用/D6-ミレトリオル-III-PAPER-UMBRELLA.mp3', stats: bossStats(4, .25, .78) },
     attacks: {
       vulgar: { id: 'vulgar', name: 'vulgar', kind: 'physical' },
       haze: { id: 'glitterHaze', name: 'glitter haze', kind: 'magic', powerRate: .80, mdefRate: .35 },
@@ -107,7 +116,7 @@
     floors: rooms.map(([element, weakness, main, secondary], index) => ({
       id: 'd6f' + (index + 1), name: element + 'の回廊', element, weaknesses: [weakness], background, thumbnail: background, materials: [shard, core],
       description: '敵の属性：' + element + ' ／ 弱点：' + weakness + '。10連勝で踏破。途中セーブなし。',
-      consecutiveOnly: true, winsToClear: 10, enemyScale: { ...d5.floors[Math.floor(index / 2)].enemyScale },
+      consecutiveOnly: true, winsToClear: 10, enemyScale: corridorScale(index, main.stats),
       encounterProgression: [{ minWins: 0, count: [2, 3], pool: [{ id: main.id, weight: 6 }, { id: secondary.id, weight: 4 }] }]
     }))
   };
