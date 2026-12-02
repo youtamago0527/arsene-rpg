@@ -7,7 +7,7 @@
   const art = file => 'assets/enemy-characters/dungeon6/' + file + '.webp';
   const battleMusic = '音楽系/戦闘用/D6-五光のフーガ.mp3';
   const bossMusic = '音楽系/戦闘用/D6-六光の審判.mp3';
-  const D6_STAT_MULTIPLIER = 10;
+  const D6_STAT_MULTIPLIER = 30;
   const scaleD6Stats = stats => Object.fromEntries(
     Object.entries(stats).map(([key, value]) => [key, value * D6_STAT_MULTIPLIER])
   );
