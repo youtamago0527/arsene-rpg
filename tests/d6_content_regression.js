@@ -20,8 +20,9 @@ game.markBossDefeated('ostina');
 assert.equal(game.isDungeonUnlocked(dungeon.id), true);
 assert.equal(game.dungeonBossEntry(dungeon.id), null);
 const d5 = game.getDungeon('dungeon5');
-function compare(actual, reference) {
-  for (const [stat, value] of Object.entries(reference)) assert.equal(actual[stat], value * 30, stat);
+const stageRates = [30, 600, 12000, 240000, 4800000, 96000000];
+function compare(actual, reference, rate) {
+  for (const [stat, value] of Object.entries(reference)) assert.equal(actual[stat], value * rate, stat);
 }
 assert.deepEqual(dungeon.floors.map(f => f.element), ['火', '水', '風', '土', '雷', '光']);
 assert.deepEqual(dungeon.midBossGates.map(g => g.afterFloor), [2, 4]);
@@ -34,8 +35,10 @@ for (const [i, floor] of dungeon.floors.entries()) {
     const actual = game.makeEnemy(id, 0);
     assert.equal(actual.element, floor.element);
     assert.deepEqual(actual.weaknesses, floor.weaknesses);
-    game.activeFloor = () => d5.floors[Math.floor(i / 2)];
-    compare(actual.stats, game.makeEnemy(id === 'prismMoth' ? 'venomWeaver' : 'repeatedHunter', 0).stats);
+    assert.equal(actual.hp, actual.stats.maxHp);
+    assert.equal(floor.enemyScale.rewards, d5.floors[Math.floor(i / 2)].enemyScale.rewards);
+    game.activeFloor = () => d5.floors[0];
+    compare(actual.stats, game.makeEnemy(id === 'prismMoth' ? 'venomWeaver' : 'repeatedHunter', 0).stats, stageRates[i]);
     delete game.activeFloor;
   }
   for (let n = 0; n < 9; n++) game.recordFloorWin(floor.id);
@@ -58,7 +61,18 @@ for (const [i, floor] of dungeon.floors.entries()) {
 }
 assert.deepEqual([...ids].sort(), ['astralSurveyor', 'mirrorHound', 'prismMoth']);
 assert.notEqual(d.enemies.astralSurveyor.kind, 'boss');
-compare(d.enemies.chromatia.stats, d.enemies.ostina.stats);
+compare(game.makeEnemy('chromatia', 0).stats, d.enemies.ostina.stats, stageRates[5]);
+for (const [boss, rate, hp, other] of [
+  [game.makeEnemy('d6MidBoss1', 0), 20, .35, .60],
+  [game.makeEnemy('d6MidBoss2', 0), 8000, .15, .66],
+  [d.enemies.d6MidBoss2.form2, 8000, .20, .72],
+  [d.enemies.d6MidBoss2.form3, 8000, .25, .78]
+]) {
+  for (const [stat, base] of Object.entries(d.enemies.ostina.stats)) {
+    assert.equal(boss.stats[stat], Math.round(base * 30 * (stat === 'maxHp' ? hp : other)) * rate, stat);
+    assert.ok(Number.isSafeInteger(boss.stats[stat]));
+  }
+}
 assert.equal(d.enemies.chromatia.sprite, 'assets/enemy-characters/dungeon6/chromatia.webp');
 assert.equal(game.dungeonBossEntry(dungeon.id).key, 'chromatia');
 for (const asset of [dungeon.background, dungeon.music, d.enemies.chromatia.music, ...enemies.map(e => e.sprite)]) {
