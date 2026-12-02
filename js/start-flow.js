@@ -68,7 +68,7 @@
       const params = new URLSearchParams(location.search);
       const localHost = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
       const scenario = params.get('local');
-      if (!localHost || !['versicrell-ready', 'd3-route', 'd3-mid-ready', 'd3-final-ready', 'd4-ready', 'd6-battle-ready', 'infinite-score-ready', 'infinite-forge-ready'].includes(scenario)) return false;
+      if (!localHost || !['versicrell-ready', 'd3-route', 'd3-mid-ready', 'd3-final-ready', 'd4-ready', 'd6-battle-ready', 'd7-battle-ready', 'infinite-score-ready', 'infinite-forge-ready'].includes(scenario)) return false;
       this.root.hidden = true;
       this.root.style.display = 'none';
       if (scenario === 'versicrell-ready') {
@@ -79,6 +79,20 @@
         this.game.showMenu('otherworld');
       } else if (scenario === 'infinite-forge-ready') {
         this.game.prepareLocalInfiniteForgeScenario();
+      } else if (scenario === 'd7-battle-ready') {
+        const data = window.ARSENE_DATA;
+        const roster = data.futureContent.dungeon7.enemies;
+        const enemy = roster.find(entry => entry.id === params.get('enemy')) || roster[0];
+        this.game.prepareLocalD4Scenario();
+        this.game.localScenario.id = scenario;
+        const backdrop = this.game.getDungeon('dungeon6');
+        data.enemies[enemy.id] = enemy;
+        data.dungeons.push({ id: 'dungeon7', name: '鎮魂曲・制作プレビュー', devOnly: true,
+          background: backdrop.background, music: backdrop.music,
+          encounterProgression: [{ minWins: 0, count: [1, 1], pool: [{ id: enemy.id, weight: 1 }] }] });
+        this.game.currentDungeonId = 'dungeon7';
+        this.game.currentFloorId = null;
+        this.game.startBattle();
       } else if (scenario === 'd6-battle-ready') {
         const dungeon = window.ARSENE_DATA.dungeons.find(entry => entry.id === 'dungeon6');
         this.game.prepareLocalD4Scenario();
