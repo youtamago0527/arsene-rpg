@@ -84,6 +84,20 @@ delete global.document;
 const miretriol = d.enemies.d6MidBoss2;
 assert.equal(miretriol.name, 'ミレトリオル');
 assert.equal(miretriol.kind, 'boss');
+const guitars = ['parentGiftGuitar', 'splurgeGuitar', 'memberGiftGuitar', 'recoveredJuniorGuitar', 'bestFriendGuitar'];
+assert.deepEqual(guitars.map(id => d.weapons[id].magicAttackPower), [205, 620, 900, 1300, 1850]);
+assert.equal(d.items.bestFriendGuitar.name, '《親友に作ってもらったギター》');
+assert.equal(d.items.bestFriendGuitar.futureOnly, true);
+assert.equal(d.guitarSeries.entries.find(row => row.itemId === 'bestFriendGuitar').dropEnemyId, null);
+assert.deepEqual(miretriol.dropTable, [{itemId: 'recoveredJuniorGuitar', chance: d.guitarSeries.policy.defaultDropChance}]);
+assert.deepEqual(d.enemies.d6MidBoss1.dropTable, []);
+const guitarOwner = Object.create(BattleGame.prototype);
+guitarOwner.profile = { inventory: Object.fromEntries(guitars.map(id => [id, 2])), gold: 100000 };
+assert.match(guitarOwner.enchantContent(), /強化可能な武器がありません/);
+for (const id of guitars) guitarOwner.enchantWeapon(id);
+assert.equal(guitarOwner.profile.gold, 100000);
+assert.ok(Object.values(guitarOwner.profile.inventory).every(count => count === 2));
+
 assert.deepEqual(Object.values(miretriol.attacks).map(action => action.name), [
   'vulgar', 'glitter haze', 'グロマダラ', 'NO insider', 'アンブレラ'
 ]);
@@ -144,6 +158,16 @@ async function testMiretriol() {
   assert.equal(boss.miretriolUmbrella, false);
   assert.equal(game.miretriolAction(boss).id, 'guromadara');
   assert.equal(game.isPendingBossTransform(boss), false);
+  game.traitDropRateBonus = () => 0;
+  const originalRandom = Math.random;
+  try {
+    Math.random = () => 0;
+    assert.deepEqual(game.rollDrops(boss), [['recoveredJuniorGuitar', 1]]);
+    Math.random = () => d.guitarSeries.policy.defaultDropChance;
+    assert.deepEqual(game.rollDrops(boss), []);
+  } finally {
+    Math.random = originalRandom;
+  }
   assert.deepEqual(tracks.map(decodeURI), forms.map(form => form.music));
 }
 

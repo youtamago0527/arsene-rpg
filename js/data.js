@@ -1144,9 +1144,9 @@ window.ARSENE_DATA = {
     versicrellGuitar: { id: 'versicrellGuitar', weaponId: 'parentGiftGuitar', name: 'SILVER CIRCLE GUITAR', skills: ['preciousSky', null, null, null] }
   },
   // D3以降、各ダンジョンへ1本ずつ潜ませる超希少ギター枠。
-  // 同階層のボス武器を約10%上回り、入手先は図鑑でも開示しない。
+  // 同階層のボス武器を基準に高い性能を持たせる。工房での強化は不可で、入手先は図鑑でも開示しない。
   guitarSeries: {
-    policy: { beginsAtDungeon: 3, onePerDungeon: true, powerOverBossRate: 1.10, defaultDropChance: .002, archiveSourceHidden: true },
+    policy: { beginsAtDungeon: 3, onePerDungeon: true, defaultDropChance: .002, archiveSourceHidden: true },
     entries: [{ dungeonId: 'dungeon3', itemId: 'parentGiftGuitar', dropEnemyId: 'versicrell', skillTreeId: 'versicrellGuitar' }]
   },
   items: {
@@ -1383,7 +1383,7 @@ window.ARSENE_DATA = {
     d3TwinRight: { id: 'd3TwinRight', name: '裂界の双刃・右', weaponType: 'martial', weaponSubtype: 'dualBlade', weaponSprite: 'sword_void', battleSprite: null, attackMotion: 'slash', attackPower: 22, bonuses: {}, effects: { criticalRateBonus: .02 } },
     d3TwinLeft: { id: 'd3TwinLeft', name: '裂界の双刃・左', weaponType: 'martial', weaponSubtype: 'dualBlade', weaponSprite: 'sword_void', battleSprite: null, attackMotion: 'slash', attackPower: 18, bonuses: {}, effects: { criticalRateBonus: .01 } },
     d3GuardianAegis: { id: 'd3GuardianAegis', name: '城塞核の盾', weaponType: 'shield', weaponSprite: 'shield_reprise', battleSprite: null, attackMotion: 'shieldBash', damageType: 'physical', defensePower: 42, magicDefensePower: 38, bonuses: {}, effects: { magicDamageReductionPercent: .08, physicalDamageReductionPercent: .06, resonanceGainPercent: .25 } },
-    parentGiftGuitar: { id: 'parentGiftGuitar', name: '《親に買ってもらったギター》', nameEn: 'A GUITAR FROM MY PARENTS', dungeonId: 'dungeon3', weaponType: 'instrument', battlePose: 'guitar', weaponSprite: 'guitar_versicrell', battleSprite: null, attackMotion: 'soundCast', damageStat: 'dex', magicAttackPower: 154, power: 4.8, guitarSeriesId: 'secretGuitar', guitarSkillTree: 'versicrellGuitar', bonuses: { dex: 18, mag: 10, agi: 6, critBonus: .06 }, effects: { criticalRateBonus: .06, magicDamagePercent: .08 } },
+    parentGiftGuitar: { id: 'parentGiftGuitar', name: '《親に買ってもらったギター》', nameEn: 'A GUITAR FROM MY PARENTS', dungeonId: 'dungeon3', weaponType: 'instrument', battlePose: 'guitar', weaponSprite: 'guitar_versicrell', battleSprite: null, attackMotion: 'soundCast', damageStat: 'dex', magicAttackPower: 205, power: 4.8, guitarSeriesId: 'secretGuitar', guitarSkillTree: 'versicrellGuitar', bonuses: { dex: 18, mag: 10, agi: 6, critBonus: .06 }, effects: { criticalRateBonus: .06, magicDamagePercent: .08 } },
     myrthi_blade: { id: 'myrthi_blade', name: '黒紅刃ミルティア', nameEn: 'MYRTHI BLADE', seriesId: 'myrthi', dungeonId: 'dungeon2', weaponType: 'martial', weaponSubtype: 'dualBlade', weaponSprite: 'sword_myrthi', battleSprite: null, attackMotion: 'slash', attackPower: 32, bonuses: { str: 16, agi: 8, critBonus: .06 } }
   },
   accessories: {
