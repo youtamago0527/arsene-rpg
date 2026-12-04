@@ -1448,6 +1448,7 @@
       const max = gb.weaponMasterySafetyMaxLevel ?? 1000000, battleCap = gb.weaponMasteryLevelUpsPerBattle ?? 1;
       while (m.level < max && (rewards.masteryLevelUps[type] || 0) < battleCap && m.exp >= this.masteryExpNeeded(m.level)) { m.exp -= this.masteryExpNeeded(m.level); m.level++; rewards.masteryLevelUps[type] = (rewards.masteryLevelUps[type] || 0) + 1; }
       if (m.level >= max) m.exp = 0;
+      if (m.level > before) this.syncWeaponSkillUnlocks();
       this.saveProfile();
       return { type, gain, before, after: m.level, leveled: m.level > before };
     }
@@ -1685,7 +1686,15 @@
     allLearnedPassives() { const ids = [...(this.profile.learnedJobSkills || []), ...(this.profile.learnedCharacterSkills || [])]; return [...new Set(ids)].map(id => D.skills[id]).filter(s => this.isPlayerContentVisible(s) && s.type === 'PASSIVE'); }
     setPassiveSlot(idx, skillId) { this.setEquippedPassive(idx, skillId); }
     syncSkillUnlocks() { const learnedCharacter = new Set(this.profile.learnedCharacterSkills || []), learnedJob = new Set(this.profile.learnedJobSkills || []); (D.characterSkillProgression || []).forEach(entry => { if (this.profile.level >= entry.level) learnedCharacter.add(entry.skillId); }); Object.entries(this.profile.jobs || {}).forEach(([jobId, progress]) => { const job = D.jobs[jobId]; Object.entries(job?.skillUnlocks || {}).forEach(([level, skillId]) => { if (progress.level >= Number(level)) learnedJob.add(skillId); }); }); // 廃止・武器学へ移動した技は旧セーブのJOB技一覧からも取り除く
-      [learnedCharacter, learnedJob].forEach(set => set.forEach(id => { if (!D.skills[id]) set.delete(id); })); learnedJob.forEach(id => { if (D.skills[id]?.source === 'weapon') learnedJob.delete(id); }); this.profile.learnedCharacterSkills = [...learnedCharacter]; this.profile.learnedJobSkills = [...learnedJob]; const learnedWeapon = new Set(this.profile.learnedWeaponSkills || []); Object.values(D.skills).filter(skill => skill?.source === 'weapon' && skill.sparkRate == null && skill.requiredWeaponLevel).forEach(skill => { if ((this.profile.weaponMastery?.[skill.weaponType]?.level || 0) >= skill.requiredWeaponLevel) learnedWeapon.add(skill.id); }); this.profile.learnedWeaponSkills = [...learnedWeapon].filter(id => D.skills[id]?.source === 'weapon'); const allowed = new Set(['quickSlash', ...learnedCharacter, ...learnedJob]); this.profile.activeSkills = (this.profile.activeSkills || []).filter(id => allowed.has(id) && D.skills[id]?.type !== 'PASSIVE').slice(0, 4); Object.entries(this.profile.jobs || {}).forEach(([jobId, progress]) => this.reinforceJobPassives(jobId, progress?.level || 1)); }
+      [learnedCharacter, learnedJob].forEach(set => set.forEach(id => { if (!D.skills[id]) set.delete(id); })); learnedJob.forEach(id => { if (D.skills[id]?.source === 'weapon') learnedJob.delete(id); }); this.profile.learnedCharacterSkills = [...learnedCharacter]; this.profile.learnedJobSkills = [...learnedJob]; this.syncWeaponSkillUnlocks(); const allowed = new Set(['quickSlash', ...learnedCharacter, ...learnedJob]); this.profile.activeSkills = (this.profile.activeSkills || []).filter(id => allowed.has(id) && D.skills[id]?.type !== 'PASSIVE').slice(0, 4); Object.entries(this.profile.jobs || {}).forEach(([jobId, progress]) => this.reinforceJobPassives(jobId, progress?.level || 1)); }
+    syncWeaponSkillUnlocks() {
+      const learned = new Set(this.learnedWeaponSkillIds());
+      for (const skill of Object.values(D.skills)) {
+        if (skill.source !== 'weapon' || !this.isPlayerContentVisible(skill) || skill.sparkRate != null || !skill.requiredWeaponLevel) continue;
+        if ((this.profile.weaponMastery?.[skill.weaponType]?.level || 0) >= skill.requiredWeaponLevel) learned.add(skill.id);
+      }
+      this.profile.learnedWeaponSkills = [...learned].filter(id => D.skills[id]?.source === 'weapon');
+    }
     learnedActiveSkillIds() { return [...new Set(['quickSlash', ...(this.profile.learnedCharacterSkills || []), ...(this.profile.learnedJobSkills || [])])].filter(id => D.skills[id]?.type !== 'PASSIVE'); }
     characterHasSkill(id) { return (this.profile.learnedCharacterSkills || []).includes(id) || (D.characterSkillProgression || []).some(entry => entry.skillId === id && this.profile.level >= entry.level); }
     jobExpNeeded(level) { return D.jobExpTable[level] || null; }
@@ -2851,7 +2860,11 @@
     combatSkillList() {
       const jobLv = this.profile.jobs?.[this.profile.currentJob]?.level || 1;
       const conditional = this.conditionalSkillsForJob().filter(({ level }) => jobLv >= level).map(({ skill }) => skill);
-      return [...new Map([...this.availableSkills(), ...conditional].filter(s => s?.id !== 'attack').map(s => [s.id, s])).values()];
+      const characterSkills = this.isPhantomThief() ? [] : (D.characterSkillProgression || [])
+        .map(({ skillId }) => D.skills[skillId])
+        .filter(skill => this.isPlayerContentVisible(skill) && skill.type !== 'PASSIVE' && this.characterHasSkill(skill.id));
+      return [...new Map([...this.availableSkills(), ...characterSkills, ...conditional]
+        .filter(skill => skill?.id !== 'attack').map(skill => [skill.id, skill])).values()];
     }
     cooldownRemaining(skill) { return Math.max(0, (this.player.cooldowns?.[skill.id] || 0) - this.turn); }
     showSkills() { this.showCombinedSkills(); }
@@ -2876,7 +2889,11 @@
     showWeaponArts() {
       const wt = this.equippedWeaponType();
       const skills = this.learnedWeaponSkills().filter(s => s.weaponType === wt && this.weaponSkillMatchesEquipped(s));
-      const rows = skills.map(s => this.button(this.leveledWeaponSkillName(s), this.skillCostLabel(s), s.id, !this.canPaySkillCosts(s), `weapon-${wt}`, this.skillListDetail(s))).join('');
+      const rows = skills.map(s => {
+        const ready = this.skillEquipmentReady(s);
+        const label = ready ? this.skillCostLabel(s) : s.requiresBareFists ? '素手で使用可能' : '対応武器が必要';
+        return this.button(this.leveledWeaponSkillName(s), label, s.id, !ready || !this.canPaySkillCosts(s), `weapon-${wt}`, this.skillListDetail(s));
+      }).join('');
       this.panel(this.button('閉じる', 'BACK', 'back') + rows, 'list');
       const actions = { back: () => this.showMainCommands() };
       skills.forEach(s => { actions[s.id] = () => { const sk = D.skills[s.id]; if (sk?.randomTarget || sk?.target === 'all' || sk?.target === 'self') this.executeRound(s.id, -1); else this.chooseTarget(s.id); }; });
@@ -5364,30 +5381,35 @@
       return `<div class="eq-tabs2">${tabs.map(([id, name]) => `<button data-equip-tab="${id}" class="${t === id ? 'active' : ''}">${name}</button>`).join('')}</div>`;
     }
     // ══ 武器技タブ ══════════════════════════════════════════════
-    // 武器学ごとに分け、閃いて習得済みの技を並べる。タップで効果を開く。
+    // 武器学ごとに技を並べ、習得済みの技はタップで効果を開く。
     renderWeaponArtsPanel(panel) {
       const types = this.unlockedWeaponTypes();
-      if (!types.some(t => t.id === this.artsType)) this.artsType = this.equippedWeaponType() || types[0]?.id;
+      if (!types.some(t => t.id === this.artsType)) {
+        this.artsType = types.find(t => t.id === this.equippedWeaponType())?.id || types[0]?.id;
+      }
       const type = this.artsType;
       const subTabs = types.map(t => {
         const m = this.masteryOf(t.id);
         return `<button data-arts-type="${t.id}" class="${t.id === type ? 'active' : ''}"><b>${t.name}</b><span>Lv.${m.level}</span></button>`;
       }).join('');
-      // その武器種の技を「習得済み → 未習得」の順で並べる
-      // 通常攻撃は技ではないので除き、閃きで覚える技だけを並べる
+      // 装備を替えても習得済みの技は一覧に残し、未習得の専用技は対応装備中だけ伏字で並べる。
+      const learned = new Set(this.learnedWeaponSkillIds());
       const equippedTree = type === this.equippedWeaponType() ? this.equippedWeapon()?.guitarSkillTree : null;
-      const all = Object.values(D.skills).filter(s => this.isPlayerContentVisible(s) && s.source === 'weapon' && s.weaponType === type && s.sparkRank != null && (type !== 'instrument' || (equippedTree ? s.guitarTreeId === equippedTree : !s.guitarTreeId)))
-        .sort((a, b) => (a.sparkRank ?? 1) - (b.sparkRank ?? 1));
-      const learned = this.learnedWeaponSkillIds();
+      const all = Object.values(D.skills)
+        .filter(skill => this.isPlayerContentVisible(skill) && skill.source === 'weapon' && skill.weaponType === type
+          && (learned.has(skill.id) || ((skill.sparkRank != null || skill.requiredWeaponLevel)
+            && (type !== 'instrument' || (skill.guitarTreeId || null) === (equippedTree || null)))))
+        .sort((a, b) => Number(learned.has(b.id)) - Number(learned.has(a.id))
+          || (a.sparkRank ?? a.requiredWeaponLevel ?? 0) - (b.sparkRank ?? b.requiredWeaponLevel ?? 0));
       const mst = this.masteryOf(type);
       const rows = all.map(s => {
-        const has = learned.includes(s.id);
+        const has = learned.has(s.id);
         const open = this.artsOpenId === s.id;
         const upgrade = this.weaponSkillLevelRule(s);
         // 派生元の技名は出さない。未習得の技（？？？）の名前がここから漏れてしまうため。
         const meta = has
           ? `${s.mp ? `MP ${s.mp}` : 'MP 0'}${s.hits > 1 ? ` / ${s.hits}回攻撃` : ''}${s.target === 'all' ? ' / 全体' : ''}`
-          : '強敵・派生技から閃く可能性あり';
+          : s.sparkRank != null ? '強敵・派生技から閃く可能性あり' : `武器学Lv.${s.requiredWeaponLevel}で習得`;
         const detail = open && has
           ? `<div class="wa-detail"><p>${s.description || ''}</p><div class="wa-facts">
               <span>威力</span><b>${s.power != null ? `攻撃性能×${s.power}${s.hits > 1 ? ` を${s.hits}回` : ''}` : '—'}</b>
@@ -5396,7 +5418,9 @@
               ${s.hits > 1 ? `<span>ヒット数</span><b>${s.hits}回</b>` : ''}
               ${s.target === 'all' ? '<span>対象</span><b>敵全体</b>' : `<span>対象</span><b>${s.target === 'self' ? '自分' : '敵単体'}</b>`}
               ${s.element ? `<span>属性</span><b>${s.element}</b>` : ''}
-              <span>閃き難度</span><b>RANK ${s.sparkRank}</b>
+              ${s.requiresBareFists ? '<span>使用条件</span><b>素手</b>' : ''}
+              ${s.sparkRank != null ? `<span>閃き難度</span><b>RANK ${s.sparkRank}</b>` : ''}
+              ${s.requiredWeaponLevel ? `<span>習得条件</span><b>武器学Lv.${s.requiredWeaponLevel}</b>` : ''}
             </div></div>`
           : '';
         return `<div class="wa-item ${has ? 'has' : 'lock'}${open ? ' open' : ''}">
@@ -5404,9 +5428,7 @@
             <b>${has ? this.leveledWeaponSkillName(s) : '？？？'}</b><small>${meta}</small>${has ? `<em>${open ? '▲' : '▼'}</em>` : '<em class="wa-lock">未修得</em>'}
           </button>${detail}</div>`;
       }).join('');
-      const nextHint = all.every(s => learned.includes(s.id))
-        ? 'この武器の技はすべて習得しています。武器学Lv51から技Lv2、Lv100から技Lv3を閃けます。'
-        : `武器学Lv.${mst.level}。強敵へ挑むほど上位技を閃きやすく、正しい派生技なら確率が大きく上がります。`;
+      const nextHint = `武器学Lv.${mst.level}。覚えた技はこの一覧に表示されます。戦闘では対応する武器のコマンドから使えます。`;
       panel.innerHTML = `<small>WEAPON ARTS</small><h2>装備・ステータス</h2>${this.equipTabsHtml()}
         <div class="item-tabs wa-tabs">${subTabs}</div>
         <p class="wa-hint">${nextHint}</p>
