@@ -7,6 +7,7 @@ import UIKit
 public class ArseneStoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "ArseneStoreKitPlugin"
     public let jsName = "ArseneStoreKit"
+    private var redemptionUpdates: Task<Void, Never>?
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "getProducts", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
@@ -15,6 +16,17 @@ public class ArseneStoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "redeemOfferCode", returnType: CAPPluginReturnPromise)
     ]
+
+    public override func load() {
+        redemptionUpdates = Task { @MainActor [weak self] in
+            for await result in Transaction.updates {
+                guard case .verified(let transaction) = result, transaction.revocationDate == nil else { continue }
+                self?.notifyListeners("storeTransactionUpdated", data: ["productId": transaction.productID])
+            }
+        }
+    }
+
+    deinit { redemptionUpdates?.cancel() }
 
     private func payload(_ transaction: Transaction) -> [String: Any] {
         return [

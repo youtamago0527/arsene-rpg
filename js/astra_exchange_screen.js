@@ -87,6 +87,11 @@
     if (dialog.open && game && store && !redeemingCode) void claimSupportReward(game, store);
   }
 
+  const store = supportStore();
+  store?.addListener?.('storeTransactionUpdated', ({ productId }) => {
+    if (productId === window.ARSENE_DATA.exchangeShop.supportReward.productId) checkSupportReward();
+  }).catch(() => {});
+
   function openExchange({ fromLogin = false } = {}) {
     const game = window.arseneGame;
     if (!game || dialog.open) return;
