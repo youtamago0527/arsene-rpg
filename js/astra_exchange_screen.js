@@ -7,9 +7,18 @@
   const list = dialog.querySelector('ul');
   const balance = dialog.querySelector('output');
   const status = dialog.querySelector('[role="status"]');
+  const codeButton = dialog.querySelector('[data-astra-support-code]');
   const numberFormat = new Intl.NumberFormat('ja-JP');
   let lastExchange = null;
   let returnToLogin = false;
+  let redeemingCode = false;
+  let syncingSupportReward = false;
+
+  function supportStore() {
+    const capacitor = window.Capacitor;
+    const store = capacitor?.Plugins?.ArseneStoreKit;
+    return capacitor?.getPlatform?.() === 'ios' && typeof store?.redeemOfferCode === 'function' ? store : null;
+  }
 
   function positionBelowStatus() {
     const edge = Math.ceil(notice.getBoundingClientRect().bottom + 7);
@@ -31,6 +40,51 @@
       </article></li>`;
     }).join('');
     status.textContent = message;
+    codeButton.hidden = !supportStore();
+    codeButton.disabled = redeemingCode || syncingSupportReward || !!game.localScenario?.ephemeral;
+  }
+
+  async function claimSupportReward(game, store, redeemedTransaction) {
+    if (syncingSupportReward || game.localScenario?.ephemeral) return;
+    syncingSupportReward = true;
+    codeButton.disabled = true;
+    const profile = game.profile;
+    let added = 0;
+    let failed = false;
+    try {
+      const pending = await store.pending().catch(() => { failed = true; return null; });
+      const productId = window.ARSENE_DATA.exchangeShop.supportReward.productId;
+      const transactions = new Map([...(pending?.transactions || []), redeemedTransaction]
+        .filter(transaction => transaction?.productId === productId)
+        .map(transaction => [transaction.transactionId, transaction]));
+      for (const transaction of transactions.values()) {
+        if (game.profile !== profile) break;
+        const reward = game.recordAstraSupportReward(transaction);
+        if (!reward) { failed = true; continue; }
+        added += reward.added;
+        try { await store.finish({ transactionId: reward.transactionId }); }
+        catch { failed = true; }
+      }
+    } catch {
+      failed = true;
+    } finally {
+      syncingSupportReward = false;
+      codeButton.disabled = redeemingCode || !!game.localScenario?.ephemeral;
+      if (dialog.open && game.profile === profile) {
+        if (added) {
+          render(game, `${numberFormat.format(added)} アストラを受け取りました。`);
+          game.audio?.sfx?.('confirm');
+        } else if (failed) {
+          render(game, '受け取りを確認できませんでした。交換所を開き直してお試しください。');
+        }
+      }
+    }
+  }
+
+  function checkSupportReward() {
+    const game = window.arseneGame;
+    const store = supportStore();
+    if (dialog.open && game && store && !redeemingCode) void claimSupportReward(game, store);
   }
 
   function openExchange({ fromLogin = false } = {}) {
@@ -43,6 +97,7 @@
     positionBelowStatus();
     dialog.showModal();
     dialog.scrollTop = 0;
+    checkSupportReward();
   }
 
   document.addEventListener('click', event => {
@@ -50,6 +105,29 @@
     if (button) openExchange({ fromLogin: login.contains(button) });
   });
   window.addEventListener('resize', () => { if (dialog.open) positionBelowStatus(); });
+  window.addEventListener('focus', checkSupportReward);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkSupportReward(); });
+
+  codeButton.addEventListener('click', async () => {
+    const game = window.arseneGame;
+    const store = supportStore();
+    if (!game || !store || redeemingCode || syncingSupportReward || game.localScenario?.ephemeral) return;
+    redeemingCode = true;
+    render(game);
+    try {
+      const result = await store.redeemOfferCode();
+      if (result?.status === 'unsupported') {
+        render(game, 'App Storeでコードを入力してから、交換所を開き直してください。');
+      } else if (result?.status !== 'cancelled') {
+        await claimSupportReward(game, store, result?.transaction);
+      }
+    } catch {
+      render(game, 'コードの受け取りを確認できませんでした。App Storeで入力した場合は、交換所を開き直してください。');
+    } finally {
+      redeemingCode = false;
+      codeButton.disabled = !!game.localScenario?.ephemeral;
+    }
+  });
 
   dialog.addEventListener('close', () => {
     if (returnToLogin && !document.getElementById('menu-screen').hidden) window.arseneGame?.openLoginBonus();

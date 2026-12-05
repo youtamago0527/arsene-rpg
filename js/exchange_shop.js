@@ -7,6 +7,7 @@
     name: '裏ショップ',
     keeper: 'カズ',
     currency: { store: 'exchangeShop', id: 'astra', name: 'アストラ', quantity: 100 },
+    supportReward: { productId: 'com.arsene.remix.astra_support_100', quantity: 100 },
     rewardedAds: { required: 10, licensedRequired: 3, quantity: 100 },
     products: [
       { id: 'ad-skip-ticket', name: '広告スキップ券', en: 'AD SKIP TICKET', store: 'premium', itemId: 'adSkipTickets', quantity: 1, price: 100 },
@@ -35,6 +36,34 @@
     const balance = owned(wallet, config.currency.id) + owned(wallet, 'coins') * 100;
     const { coins: legacyCoins, ...current } = wallet;
     return { ...current, astra: balance };
+  };
+
+  proto.recordAstraSupportReward = function (transaction) {
+    const { productId, quantity } = config.supportReward;
+    const id = String(transaction?.transactionId || '');
+    if (this.localScenario?.ephemeral || transaction?.verified !== true
+        || transaction.productId !== productId || !/^[1-9][0-9]*$/.test(id)) return null;
+
+    const profile = this.profile;
+    const previousWallet = profile.exchangeShop;
+    const previousTransactions = profile.premiumTransactions;
+    const previousProduct = previousTransactions?.[id];
+    if (previousProduct && previousProduct !== productId) return null;
+
+    try {
+      if (!previousProduct) {
+        const wallet = this.exchangeShopWallet();
+        profile.exchangeShop = { ...wallet, astra: wallet.astra + quantity };
+        profile.premiumTransactions = { ...previousTransactions, [id]: productId };
+        this.saveProfile();
+      }
+      if (this.loadProfile()?.premiumTransactions?.[id] !== productId) throw new Error('Astra reward save failed');
+      return { transactionId: id, added: previousProduct ? 0 : quantity };
+    } catch {
+      profile.exchangeShop = previousWallet;
+      profile.premiumTransactions = previousTransactions;
+      return null;
+    }
   };
 
   proto.rewardedAdAstraProgress = function () {
