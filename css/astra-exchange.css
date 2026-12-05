@@ -125,3 +125,4 @@
   min-height: 44px;
   background: url("../assets/ui/astra-exchange/back-button.webp") center / 100% 90% no-repeat;
 }
+#astra-exchange .astra-exchange-footer button:disabled { opacity: .65; cursor: default; }

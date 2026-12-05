@@ -1,5 +1,6 @@
 import Capacitor
 import StoreKit
+import UIKit
 
 @available(iOS 15.0, *)
 @objc(ArseneStoreKitPlugin)
@@ -11,7 +12,8 @@ public class ArseneStoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "purchase", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pending", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "finish", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "redeemOfferCode", returnType: CAPPluginReturnPromise)
     ]
 
     private func payload(_ transaction: Transaction) -> [String: Any] {
@@ -83,9 +85,42 @@ public class ArseneStoreKitPlugin: CAPPlugin, CAPBridgedPlugin {
         Task {
             var transactions: [[String: Any]] = []
             for await result in Transaction.unfinished {
-                if case .verified(let transaction) = result { transactions.append(payload(transaction)) }
+                if case .verified(let transaction) = result, transaction.revocationDate == nil {
+                    transactions.append(payload(transaction))
+                }
             }
             call.resolve(["transactions": transactions])
+        }
+    }
+
+    @objc func redeemOfferCode(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            guard #available(iOS 16.3, *) else {
+                call.resolve(["status": "unsupported"])
+                return
+            }
+            guard let controller = bridge?.viewController,
+                  let scene = controller.viewIfLoaded?.window?.windowScene else {
+                call.reject("App Store offer code screen unavailable")
+                return
+            }
+            do {
+                if #available(iOS 27.0, *) {
+                    let result = try await AppStore.presentOfferCodeRedeemSheet(from: controller)
+                    guard case .verified(let transaction) = result, transaction.revocationDate == nil else {
+                        call.reject("App Store redemption could not be verified")
+                        return
+                    }
+                    call.resolve(["transaction": payload(transaction)])
+                } else {
+                    try await AppStore.presentOfferCodeRedeemSheet(in: scene)
+                    call.resolve()
+                }
+            } catch StoreKitError.userCancelled {
+                call.resolve(["status": "cancelled"])
+            } catch {
+                call.reject("App Store offer code redemption failed", nil, error)
+            }
         }
     }
 
