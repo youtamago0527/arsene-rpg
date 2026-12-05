@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const root = process.env.ARSENE_TEST_SOURCE || path.resolve(__dirname, '..');
 const context = { window: {}, document: {}, addEventListener() {} };
 vm.createContext(context);
-for (const file of ['data.js', 'game.js']) {
+for (const file of ['data.js', 'future_data.js', 'release_content.js', 'game.js']) {
   vm.runInContext(fs.readFileSync(path.join(root, 'js', file), 'utf8'), context, { filename: file });
 }
 
@@ -66,5 +66,45 @@ game.renderWeaponArtsPanel(panel);
 assert.match(panel.innerHTML, /data-arts-open="preciousSky"/, '装備を替えても習得記録に残る');
 game.showWeaponArts();
 assert.doesNotMatch(panel.innerHTML, /data-id="preciousSky"/, '専用ギター以外では使えない');
+
+const katanaArts = ['quickDraw', 'moonReversal', 'scarletMoment'];
+game.profile.currentJob = 'warrior';
+game.profile.selectedCharacter = 'roga';
+game.profile.learnedWeaponSkills = JSON.parse(JSON.stringify(katanaArts));
+game.artsType = 'sword';
+game.unlockedWeaponTypes = () => [{ id: 'sword', name: '剣' }];
+game.equippedWeapon = () => data.weapons.phantomSword;
+game.artsOpenId = 'quickDraw';
+game.renderWeaponArtsPanel(panel);
+assert.match(panel.innerHTML, /使用条件<\/span><b>刀を装備/);
+assert.doesNotMatch(panel.innerHTML, /空蝉断ち/, '未習得の刀技の名前は伏せる');
+
+let battleActions;
+game.bindActions = actions => { battleActions = actions; };
+game.showWeaponArts();
+for (const id of katanaArts) {
+  assert.match(panel.innerHTML, new RegExp(`data-id="${id}" disabled>[^<]*刀装備が必要`));
+  assert.equal(battleActions[id], undefined);
+}
+game.equippedWeapon = () => data.weapons.d4MoonKatana;
+let selectedArt;
+game.chooseTarget = id => { selectedArt = id; };
+game.showWeaponArts();
+for (const id of katanaArts) {
+  assert.match(panel.innerHTML, new RegExp(`data-id="${id}">[^<]*MP`));
+  battleActions[id]();
+  assert.equal(selectedArt, id);
+}
+assert.deepEqual(Array.from(game.profile.learnedWeaponSkills), katanaArts, '装備変更後も既存の習得記録を保持');
+
+game.profile.learnedWeaponSkills = Object.values(data.skills)
+  .filter(skill => skill.weaponType === 'sword' && skill.sparkRank != null && skill.id !== 'quickDraw')
+  .map(skill => skill.id);
+game.isNoGrowthJob = () => false;
+game.sparkChanceFor = () => 1;
+game.equippedWeapon = () => data.weapons.phantomSword;
+assert.equal(game.rollSpark(game.basicAttackSkill().id), null, '通常の剣で刀専用技が閃かない');
+game.equippedWeapon = () => data.weapons.d4MoonKatana;
+assert.equal(game.rollSpark(game.basicAttackSkill().id)?.id, 'quickDraw', '刀では引き続き閃ける');
 
 console.log('learned skill visibility regression: ok');

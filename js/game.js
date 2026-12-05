@@ -1545,8 +1545,7 @@
       const candidates = Object.values(D.skills).filter(s => this.isPlayerContentVisible(s) && s.source === 'weapon' && s.weaponType === type && s.sparkRank != null && !this.hasWeaponSkill(s.id)).sort(() => Math.random() - .5);
       for (const skill of candidates) {
         if (type && this.equippedWeaponType() !== type) continue;
-        const equippedTree = this.equippedWeapon()?.guitarSkillTree;
-        if (skill.weaponType === 'instrument' && (equippedTree ? skill.guitarTreeId !== equippedTree : !!skill.guitarTreeId)) continue;
+        if (!this.weaponSkillMatchesEquipped(skill)) continue;
         if (skill.requiredWeaponId && this.profile.equipment?.rightHand !== skill.requiredWeaponId) continue;
         const sourceMultiplier = this.sparkSourceMultiplier(skill, sourceSkillId); if (!(sourceMultiplier > 0)) continue;
         const score = masteryLevel + enemySparkLevel - skill.sparkRank;
@@ -1626,6 +1625,10 @@
       return `<div class="growth-result"><header><small>GROWTH</small><b>成長</b></header>${rows.join('')}${sparkHtml}</div>`;
     }
     learnedWeaponSkills() { return this.learnedWeaponSkillIds().map(id => D.skills[id]).filter(skill => this.isPlayerContentVisible(skill)); }
+    weaponArtsForEquippedType(type = this.equippedWeaponType()) {
+      return this.learnedWeaponSkills().filter(skill => skill.weaponType === type
+        && (this.weaponSkillMatchesEquipped(skill) || skill.requiresWeaponSubtype === 'katana'));
+    }
     weaponSkillMatchesEquipped(skill) {
       const weapon = this.equippedWeapon(), tree = weapon?.guitarSkillTree;
       if (tree && skill.guitarTreeId !== tree) return false;
@@ -2744,7 +2747,7 @@
       $('#phase-label').textContent = this.autoBattle ? 'AUTO' : 'TURN';
       const basic = this.basicAttackSkill(), wType = this.equippedWeaponType();
       const artsCmd = (D.weaponArtsCommand || {})[wType] || { name: '武器技', nameEn: 'WEAPON ARTS' };
-      const arts = this.learnedWeaponSkills().filter(s => s.weaponType === wType && this.weaponSkillMatchesEquipped(s));
+      const arts = this.weaponArtsForEquippedType(wType);
       /* Remote pre-redesign command layout (superseded by the 4x2 mobile command grid).
       let html = `<div class="battle-quick-controls"><button class="quick-battle-btn" data-action="quick"><i></i><strong>簡易戦闘</strong><span>QUICK</span></button><button class="auto-battle-btn${this.autoBattle ? ' active' : ''}" data-action="auto-toggle"><i></i><strong>AUTO ×1.5</strong><span>${this.autoBattle ? 'ON' : 'OFF'}</span></button></div>`;
       html += this.button(basic.name, basic.nameEn || 'ATTACK', 'attack');
@@ -2888,15 +2891,15 @@
     }
     showWeaponArts() {
       const wt = this.equippedWeaponType();
-      const skills = this.learnedWeaponSkills().filter(s => s.weaponType === wt && this.weaponSkillMatchesEquipped(s));
+      const skills = this.weaponArtsForEquippedType(wt);
       const rows = skills.map(s => {
         const ready = this.skillEquipmentReady(s);
-        const label = ready ? this.skillCostLabel(s) : s.requiresBareFists ? '素手で使用可能' : '対応武器が必要';
+        const label = ready ? this.skillCostLabel(s) : s.requiresBareFists ? '素手で使用可能' : s.requiresWeaponSubtype === 'katana' ? '刀装備が必要' : '対応武器が必要';
         return this.button(this.leveledWeaponSkillName(s), label, s.id, !ready || !this.canPaySkillCosts(s), `weapon-${wt}`, this.skillListDetail(s));
       }).join('');
       this.panel(this.button('閉じる', 'BACK', 'back') + rows, 'list');
       const actions = { back: () => this.showMainCommands() };
-      skills.forEach(s => { actions[s.id] = () => { const sk = D.skills[s.id]; if (sk?.randomTarget || sk?.target === 'all' || sk?.target === 'self') this.executeRound(s.id, -1); else this.chooseTarget(s.id); }; });
+      skills.filter(s => this.skillEquipmentReady(s)).forEach(s => { actions[s.id] = () => { if (s.randomTarget || s.target === 'all' || s.target === 'self') this.executeRound(s.id, -1); else this.chooseTarget(s.id); }; });
       this.bindActions(actions);
     }
     showPersonalSkills() {
@@ -5408,7 +5411,7 @@
         const upgrade = this.weaponSkillLevelRule(s);
         // 派生元の技名は出さない。未習得の技（？？？）の名前がここから漏れてしまうため。
         const meta = has
-          ? `${s.mp ? `MP ${s.mp}` : 'MP 0'}${s.hits > 1 ? ` / ${s.hits}回攻撃` : ''}${s.target === 'all' ? ' / 全体' : ''}`
+          ? `${s.mp ? `MP ${s.mp}` : 'MP 0'}${s.hits > 1 ? ` / ${s.hits}回攻撃` : ''}${s.target === 'all' ? ' / 全体' : ''}${s.requiresWeaponSubtype === 'katana' ? ' / 刀専用' : ''}`
           : s.sparkRank != null ? '強敵・派生技から閃く可能性あり' : `武器学Lv.${s.requiredWeaponLevel}で習得`;
         const detail = open && has
           ? `<div class="wa-detail"><p>${s.description || ''}</p><div class="wa-facts">
@@ -5419,6 +5422,7 @@
               ${s.target === 'all' ? '<span>対象</span><b>敵全体</b>' : `<span>対象</span><b>${s.target === 'self' ? '自分' : '敵単体'}</b>`}
               ${s.element ? `<span>属性</span><b>${s.element}</b>` : ''}
               ${s.requiresBareFists ? '<span>使用条件</span><b>素手</b>' : ''}
+              ${s.requiresWeaponSubtype === 'katana' ? '<span>使用条件</span><b>刀を装備</b>' : ''}
               ${s.sparkRank != null ? `<span>閃き難度</span><b>RANK ${s.sparkRank}</b>` : ''}
               ${s.requiredWeaponLevel ? `<span>習得条件</span><b>武器学Lv.${s.requiredWeaponLevel}</b>` : ''}
             </div></div>`
