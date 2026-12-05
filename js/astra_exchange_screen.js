@@ -87,11 +87,6 @@
     if (dialog.open && game && store && !redeemingCode) void claimSupportReward(game, store);
   }
 
-  const store = supportStore();
-  store?.addListener?.('storeTransactionUpdated', ({ productId }) => {
-    if (productId === window.ARSENE_DATA.exchangeShop.supportReward.productId) checkSupportReward();
-  }).catch(() => {});
-
   function openExchange({ fromLogin = false } = {}) {
     const game = window.arseneGame;
     if (!game || dialog.open) return;
@@ -155,4 +150,13 @@
     (updated || dialog.querySelector('form button')).focus({ preventScroll: true });
     if (result.ok) game.audio.sfx('confirm');
   });
+
+  async function listenForStoreUpdates() {
+    try {
+      await supportStore()?.addListener?.('storeTransactionUpdated', ({ productId }) => {
+        if (productId === window.ARSENE_DATA.exchangeShop.supportReward.productId) checkSupportReward();
+      });
+    } catch { /* Opening the exchange still checks for unfinished transactions. */ }
+  }
+  void listenForStoreUpdates();
 })();
