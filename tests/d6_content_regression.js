@@ -68,7 +68,9 @@ for (const [i, floor] of dungeon.floors.entries()) {
     assert.equal(actual.element, floor.element);
     assert.deepEqual(actual.weaknesses, floor.weaknesses);
     assert.equal(actual.hp, actual.stats.maxHp);
-    assert.equal(floor.enemyScale.rewards, d5.floors[Math.floor(i / 2)].enemyScale.rewards);
+    const rewardRate = [2, 4, 8, 16, 32, 64][i];
+    assert.equal(actual.exp, d.enemies[id].exp * rewardRate);
+    assert.deepEqual(actual.gold, { min: d.enemies[id].gold.min * rewardRate, max: d.enemies[id].gold.max * rewardRate });
     game.activeFloor = () => d5.floors[0];
     compare(actual.stats, game.makeEnemy(id === 'prismMoth' ? 'venomWeaver' : 'repeatedHunter', 0).stats, stageRates[i]);
     delete game.activeFloor;
@@ -93,6 +95,14 @@ for (const [i, floor] of dungeon.floors.entries()) {
 }
 assert.deepEqual([...ids].sort(), ['astralSurveyor', 'mirrorHound', 'prismMoth']);
 assert.notEqual(d.enemies.astralSurveyor.kind, 'boss');
+for (const [bossId, exp, min, max] of [['d6MidBoss1', 9600, 5600, 7000], ['d6MidBoss2', 51200, 29600, 37120], ['chromatia', 358400, 214400, 272000]]) {
+  for (const floor of [dungeon.floors[0], dungeon.floors[5]]) {
+    game.currentFloorId = floor.id;
+    const boss = game.makeEnemy(bossId, 0);
+    assert.equal(boss.exp, exp);
+    assert.deepEqual(boss.gold, { min, max });
+  }
+}
 compare(game.makeEnemy('chromatia', 0).stats, d.enemies.ostina.stats, stageRates[5]);
 for (const [boss, rate, hp, other] of [
   [game.makeEnemy('d6MidBoss1', 0), 20, .35, .60],

@@ -2,7 +2,6 @@
   'use strict';
   const D = window.ARSENE_DATA;
   if (D.dungeons.some(dungeon => dungeon.id === 'dungeon6')) return;
-  const d5 = D.dungeons.find(dungeon => dungeon.id === 'dungeon5');
   const background = 'assets/bg/dungeon6/chromatic-observatory.webp';
   const art = file => 'assets/enemy-characters/dungeon6/' + file + '.webp';
   const battleMusic = '音楽系/戦闘用/D6-五光のフーガ.mp3';
@@ -20,6 +19,7 @@
   const surveyor = { id: 'astralSurveyor', name: '星環の測律機', sprite: art('astral-surveyor'),
     stats: scaleD6Stats(D.enemies.repeatedHunter.stats), statRoundingUnit: (D.enemies.repeatedHunter.statRoundingUnit ?? 1) * D6_STAT_MULTIPLIER,
     ai: [{ id: 'soulBolt', name: '星環照射', kind: 'magic', weight: .55 }, { id: 'attack', name: '振子撃', kind: 'physical', weight: .45 }] };
+  const stageRewardRate = stage => 2 ** stage;
   const stageMultiplier = stage => 20 ** (stage - 1);
   const bossBaseStats = scaleD6Stats(D.enemies.ostina.stats);
   function bossStats(stage, hpRate = 1, statRate = 1) {
@@ -29,7 +29,7 @@
   function corridorScale(index, stats) {
     const multiplier = stageMultiplier(index + 1);
     const scale = Object.fromEntries(Object.keys(stats).map(stat => [stat === 'maxHp' ? 'hp' : stat, multiplier]));
-    scale.rewards = d5.floors[Math.floor(index / 2)].enemyScale.rewards;
+    scale.rewards = stageRewardRate(index + 1);
     return scale;
   }
   const chromatia = { ...D.futureBosses.chromatia, devOnly: false, futureOnly: false, contentState: 'released', balanceState: 'released',
@@ -93,16 +93,19 @@
   }
   recipe('d6PrismStaff', 'weapon', 3600, 10, 4);
   recipe('d6OrbitCoat', 'armor', 3100, 8, 3);
-  function reward(enemy, exp, min, max, drops) {
-    Object.assign(enemy, { dungeonId: 'dungeon6', sparkLevel: enemy.kind === 'boss' ? 60 : 45, exp, gold: { min, max },
+  function reward(enemy, exp, min, max, drops, bossStage) {
+    // Boss encounters bypass floor scaling, including during rematches.
+    const rate = bossStage ? stageRewardRate(bossStage) : 1;
+    Object.assign(enemy, { dungeonId: 'dungeon6', sparkLevel: enemy.kind === 'boss' ? 60 : 45,
+      exp: exp * rate, gold: { min: min * rate, max: max * rate },
       dropTable: drops.map(([itemId, chance]) => ({ itemId, chance })) });
   }
   reward(moth, 570, 290, 390, [[shard, .55]]);
   reward(hound, 650, 330, 445, [[shard, .42], [core, .14]]);
   reward(surveyor, 720, 360, 480, [[core, .45], [shard, .25]]);
-  reward(valga, 2400, 1400, 1750, [[shard, 1], [core, .7], ['d6OrbitCoat', .015]]);
-  reward(miretriol, 3200, 1850, 2320, [[core, 1], [shard, .85], ['d6PrismStaff', .015]]);
-  reward(chromatia, 5600, 3350, 4250, [[core, 1], [shard, 1], ['d6SixlightBrooch', .02], ['d6RuneSpear', .02]]);
+  reward(valga, 2400, 1400, 1750, [[shard, 1], [core, .7], ['d6OrbitCoat', .015]], 2);
+  reward(miretriol, 3200, 1850, 2320, [[core, 1], [shard, .85], ['d6PrismStaff', .015]], 4);
+  reward(chromatia, 5600, 3350, 4250, [[core, 1], [shard, 1], ['d6SixlightBrooch', .02], ['d6RuneSpear', .02]], 6);
   const recoveredGuitar = {
     id: 'recoveredJuniorGuitar', name: '《後輩にあげたけどやっぱり回収したギター》',
     nameEn: 'THE GUITAR I TOOK BACK', dungeonId: 'dungeon6',
