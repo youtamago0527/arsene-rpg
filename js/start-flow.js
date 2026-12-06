@@ -88,7 +88,14 @@
         this.game.prepareLocalD4Scenario();
         this.game.localScenario.id = scenario;
         const backdrop = this.game.getDungeon('dungeon6');
-        data.enemies[enemy.id] = enemy;
+        const guitarId = 'bestFriendGuitar';
+        if (params.get('reward') === guitarId) {
+          data.items[guitarId] = { ...data.items[guitarId], devOnly: false, futureOnly: false };
+          data.weapons[guitarId] = { ...data.weapons[guitarId], devOnly: false, futureOnly: false };
+          data.enemies[enemy.id] = { ...enemy, dropTable: [{ itemId: guitarId, chance: 1 }] };
+        } else {
+          data.enemies[enemy.id] = enemy;
+        }
         data.dungeons.push({ id: 'dungeon7', name: '鎮魂曲・制作プレビュー', devOnly: true,
           background: backdrop.background, music: backdrop.music,
           encounterProgression: [{ minWins: 0, count: [1, 1], pool: [{ id: enemy.id, weight: 1 }] }] });

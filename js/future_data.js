@@ -234,6 +234,29 @@
     devGreatsword: { id: 'devGreatsword', name: '試製大剣・終命', weaponType: 'greatsword', twoHanded: true, attackPower: 56, bonuses: {}, ...DEV }
   });
 
+  const friendGuitar = {
+    id: 'bestFriendGuitar', name: '《親友に作ってもらったギター》',
+    nameEn: 'THE GUITAR MY BEST FRIEND MADE', dungeonId: 'dungeon7',
+    source: 'secretGuitar', guitarSkillTree: 'versicrellGuitar', ...DEV
+  };
+  D.items[friendGuitar.id] = {
+    ...friendGuitar, category: 'equipment', slot: 'rightHand', rarity: 'legendary', stars: 5,
+    catalogDungeon: friendGuitar.dungeonId,
+    archiveHint: '入手経路不明。誰かのために作られた一本があるらしい。',
+    description: '親友が作ってくれた、世界に一本だけのギター。工房での強化はできない。'
+  };
+  D.weapons[friendGuitar.id] = {
+    ...friendGuitar, weaponType: 'instrument', battlePose: 'guitar',
+    weaponSprite: 'guitar_versicrell', attackMotion: 'soundCast', damageStat: 'dex',
+    power: 8, magicAttackPower: 1850, guitarSeriesId: 'secretGuitar', enchantable: false,
+    bonuses: { dex: 68, mag: 55, agi: 28, critBonus: .16 },
+    effects: { criticalRateBonus: .16, magicDamagePercent: .26 }
+  };
+  D.guitarSeries.entries.push({
+    dungeonId: friendGuitar.dungeonId, itemId: friendGuitar.id,
+    dropEnemyId: null, skillTreeId: friendGuitar.guitarSkillTree
+  });
+
   Object.assign(D.musicScores, {
     staccato: { id: 'staccato', title: 'STACCATO', subtitle: 'Qの予告状', artist: 'ASTACT', use: 'secretMusicGame', unlockBoss: 'astact', releaseFlag: 'd4Released', description: 'アスタクトから盗み出す、瞬断の合図を刻む予告状の楽曲。隠し音ゲーで演奏可能。', ...DEV },
     ostinato: { id: 'ostinato', title: 'OSTINATO', subtitle: '月影の迷宮', artist: 'OSTINA', use: 'secretMusicGame', unlockBoss: 'ostina', releaseFlag: 'd5Released', description: 'オスティナから盗み出す、月影の迷宮を執拗な反復で巡る楽曲。隠し音ゲーで演奏可能。', ...DEV },

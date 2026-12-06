@@ -11,6 +11,33 @@ assert.equal(d.futureContent.releaseFlags.d6Released, true);
 assert.equal(enemies.length, 6);
 assert.ok(enemies.every(enemy => !enemy.devOnly && !enemy.futureOnly && enemy.exp > 0 && enemy.gold.min > 0));
 for (const enemy of enemies) for (const row of enemy.dropTable) assert.ok(d.items[row.itemId] && row.chance > 0);
+const guitarId = 'recoveredJuniorGuitar';
+const giftId = 'bestFriendGuitar';
+assert.ok(!d.futureContent.releaseFlags.d7Released && d.items[giftId].futureOnly);
+assert.equal(d.weapons[guitarId].magicAttackPower, 1300);
+assert.equal(d.weapons[giftId].magicAttackPower, 1850);
+const dropSource = enemies.filter(e => e.dropTable.some(row => row.itemId === guitarId));
+assert.deepEqual(dropSource.map(e => e.id), ['d6MidBoss2']);
+const guitarDrop = dropSource[0].dropTable.find(row => row.itemId === guitarId);
+assert.equal(guitarDrop.chance, .002);
+const guitarGame = Object.create(BattleGame.prototype);
+guitarGame.profile = guitarGame.freshProfile();
+guitarGame.profile.inventory = { [guitarId]: 2, [giftId]: 2 };
+guitarGame.profile.gold = 100000;
+assert.match(guitarGame.enchantContent(), /強化可能な武器がありません/);
+for (const id of [guitarId, giftId]) guitarGame.enchantWeapon(id);
+assert.equal(guitarGame.profile.gold, 100000);
+assert.deepEqual(guitarGame.profile.inventory, { [guitarId]: 2, [giftId]: 2 });
+const rngBeforeDrop = Math.random;
+try {
+  guitarGame.traitDropRateBonus = () => 0;
+  for (const [draw, expected] of [[.00199, true], [.002, false]]) {
+    const rolls = dropSource[0].dropTable.map(row => row.itemId === guitarId ? draw : .99);
+    Math.random = () => rolls.shift() ?? 0;
+    assert.equal(guitarGame.rollDrops(dropSource[0]).some(([id]) => id === guitarId), expected);
+  }
+} finally { Math.random = rngBeforeDrop; }
+
 const game = Object.create(BattleGame.prototype);
 game.currentDungeonId = dungeon.id;
 game.battleMode = 'slime';

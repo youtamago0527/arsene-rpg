@@ -103,6 +103,29 @@
   reward(valga, 2400, 1400, 1750, [[shard, 1], [core, .7], ['d6OrbitCoat', .015]]);
   reward(miretriol, 3200, 1850, 2320, [[core, 1], [shard, .85], ['d6PrismStaff', .015]]);
   reward(chromatia, 5600, 3350, 4250, [[core, 1], [shard, 1], ['d6SixlightBrooch', .02], ['d6RuneSpear', .02]]);
+  const recoveredGuitar = {
+    id: 'recoveredJuniorGuitar', name: '《後輩にあげたけどやっぱり回収したギター》',
+    nameEn: 'THE GUITAR I TOOK BACK', dungeonId: 'dungeon6',
+    source: 'secretGuitar', guitarSkillTree: 'versicrellGuitar'
+  };
+  D.items[recoveredGuitar.id] = {
+    ...recoveredGuitar, category: 'equipment', slot: 'rightHand', rarity: 'legendary', stars: 5,
+    catalogDungeon: recoveredGuitar.dungeonId,
+    archiveHint: '入手経路不明。彩律天文堂には、持ち主のもとへ戻った一本があるらしい。',
+    description: '一度は後輩に譲ったものの、やっぱり手放せず取り戻したギター。工房での強化はできない。'
+  };
+  D.weapons[recoveredGuitar.id] = {
+    ...recoveredGuitar, weaponType: 'instrument', battlePose: 'guitar',
+    weaponSprite: 'guitar_versicrell', attackMotion: 'soundCast', damageStat: 'dex',
+    power: 7.4, magicAttackPower: 1300, guitarSeriesId: 'secretGuitar', enchantable: false,
+    bonuses: { dex: 52, mag: 42, agi: 22, critBonus: .14 },
+    effects: { criticalRateBonus: .14, magicDamagePercent: .22 }
+  };
+  D.guitarSeries.entries.push({
+    dungeonId: recoveredGuitar.dungeonId, itemId: recoveredGuitar.id,
+    dropEnemyId: miretriol.id, skillTreeId: recoveredGuitar.guitarSkillTree
+  });
+  miretriol.dropTable.push({ itemId: recoveredGuitar.id, chance: D.guitarSeries.policy.defaultDropChance });
   const rooms = [
     ['火', '氷', moth, hound], ['水', '雷', hound, moth],
     ['風', '火', moth, surveyor], ['土', '音', surveyor, hound],

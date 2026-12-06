@@ -4927,7 +4927,7 @@
       }
     }
     enchantContent() {
-      const et = D.enchantTable, enchants = this.profile.weaponEnchants || {}, weapons = Object.values(D.weapons).filter(w => this.isPlayerContentVisible(w) && w.id && this.isPlayerContentVisible(D.items[w.id]) && (this.profile.inventory[w.id] || 0) > 0);
+      const et = D.enchantTable, enchants = this.profile.weaponEnchants || {}, weapons = Object.values(D.weapons).filter(w => w.enchantable !== false && this.isPlayerContentVisible(w) && w.id && this.isPlayerContentVisible(D.items[w.id]) && (this.profile.inventory[w.id] || 0) > 0);
       if (!weapons.length) return '<p>強化可能な武器がありません。</p>';
       const cardFor = w => {
         const level = enchants[w.id] || 0, isEquipped = this.profile.equipment.rightHand === w.id;
@@ -5000,7 +5000,7 @@
       return null;
     }
     enchantWeapon(weaponId, anchorTop = null) {
-      const w = D.weapons[weaponId]; if (!w) return;
+      const w = D.weapons[weaponId]; if (!w || w.enchantable === false) return;
       const enchants = this.profile.weaponEnchants || {}, level = enchants[weaponId] || 0, et = D.enchantTable;
       const equippedSlots = Object.keys(this.profile.equipment).filter(slot => this.profile.equipment[slot] === weaponId);
       const isEquipped = equippedSlots.length > 0, invCount = this.profile.inventory[weaponId] || 0, hasSpare = invCount >= 2, cost = this.enchantGoldCost(level);
