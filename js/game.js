@@ -4565,7 +4565,7 @@
       if (!d) { panel.innerHTML = '<button class="panel-home" data-menu="home">拠点へ戻る</button><p>潜入可能なダンジョンがありません。</p>'; return; }
       const isNew = newDungeonIds.includes(d.id);
       const progress = this.isDungeonFirstClearComplete(d.id) ? 'AREA BOSS CLEARED' : d.id === 'dungeon1' ? (() => { const p = this.progressState(); return `BATTLE ${Math.min(p.wins, p.goal)} / ${p.goal}`; })() : (() => { const p = this.dungeonFloorProgress(d.id); return `FLOOR ${p.floors} / ${p.total}　BATTLE ${p.done} / ${p.goal}`; })();
-      const tabs = available.map((entry, index) => `<button data-dungeon-tab="${entry.id}" class="${entry.id === d.id ? 'active' : ''}"><small>D${index + 1}</small><b>${entry.name}</b>${newDungeonIds.includes(entry.id) ? '<i>NEW</i>' : ''}</button>`).join('');
+      const tabs = available.map(entry => `<button data-dungeon-tab="${entry.id}" class="${entry.id === d.id ? 'active' : ''}"><small>${entry.id.replace(/^dungeon/, 'D')}</small><b>${entry.name}</b>${newDungeonIds.includes(entry.id) ? '<i>NEW</i>' : ''}</button>`).join('');
       const floors = d.floors || [], midBoss = this.dungeonMidBossEntry(d.id), midGate = !!(d.midBossId && midBoss && !midBoss.cleared);
       const floorNodes = floors.length ? floors.map((floor, index) => {
         const wins = this.floorWins(floor.id), goal = floor.winsToClear ?? 33, unlocked = this.isFloorUnlocked(floor.id), cleared = this.isFloorCleared(floor.id), pct = Math.min(100, 100 * wins / goal);
