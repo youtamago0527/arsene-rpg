@@ -18,7 +18,7 @@ const document = {
 };
 const context = { window: {}, document, addEventListener() {} };
 vm.createContext(context);
-for (const file of ['data.js', 'otherworld_data.js', 'game.js', 'exchange_shop.js', 'login_bonus.js']) {
+for (const file of ['data.js', 'future_data.js', 'release_content.js', 'otherworld_data.js', 'game.js', 'exchange_shop.js', 'login_bonus.js']) {
   const source = fs.readFileSync(path.join(__dirname, '../js', file), 'utf8');
   vm.runInContext(source, context, { filename: file });
   context.BattleGame = context.window.BattleGame;
