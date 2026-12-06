@@ -188,6 +188,35 @@ test('elemental follow-ups unlock at 40F, can repeat, and deal up to 12 bonus hi
   assert(!statModel.canReplace(right,{...right,uid:'older',obtainedFloor:39},0,1));
 });
 
+test('sound follow-up can roll and transplant on 40F gear, and only its damage receives the weakness multiplier', () => {
+  const option = cfg.ops.find(op => op.key === 'soundFollowUpRate');
+  assert.equal(option.element, 'sound');
+  assert.equal(option.minFloor, 40);
+  assert.deepEqual(plain(option.values), [5,8,12,16]);
+  let seed = 31236556;
+  const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+  const rolled = (part, floor) => Array.from({length:500}, () => roll(6,part,floor,random)).flatMap(g => g.ops);
+  assert.ok(rolled('sword',40).some(op => op.key === option.key));
+  assert.ok(rolled('accessory',40).some(op => op.key === option.key));
+  assert.ok(!rolled('sword',39).some(op => op.key === option.key));
+  assert.ok(!rolled('body',40).some(op => op.key === option.key));
+
+  const attacker = { gearVersion:2, itemId:'owg_v2_sword', obtainedFloor:40, ops:[
+    {key:'soundFollowUpRate',value:16}, {key:'echoDamageRate',value:10}
+  ]};
+  const weakness = element => element === 'sound' ? 1.25 : 1;
+  assert.deepEqual(plain(statModel.followUpHits(100, [attacker], weakness)), [
+    { value:20, element:'sound', weak:true }, { value:10, weak:false }
+  ]);
+  assert.deepEqual(plain(statModel.followUpHits(100, [{...attacker, obtainedFloor:39}], weakness)), [
+    { value:10, weak:false }
+  ]);
+  const candidate = {...attacker, uid:'material', rarity:'epic', tier:3};
+  const target = {...candidate, uid:'target', ops:[{key:'attackPowerRate',value:30}]};
+  assert(statModel.canReplace(candidate,target,0,0));
+  assert(!statModel.canReplace(candidate,{...target,obtainedFloor:39},0,0));
+});
+
 test('tactical OPs appear only on their equipment families and keep the listed values', () => {
   const tactical = cfg.ops.filter(op=>op.values && !op.chance && !op.stats && !op.followUp && op.table);
   assert.equal(tactical.length,10);
