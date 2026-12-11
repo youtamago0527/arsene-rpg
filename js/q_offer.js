@@ -11,8 +11,8 @@
   const defs = {
     auto2: { title: 'AUTO ×2.0', copy: '30分間、AUTOの演出速度を×2.0へ。AIが通常戦闘を操作するだけで、能力・ダメージ・報酬は変化しない。アイテム消費と敗北は通常どおり発生する。', key: 'auto2Uses', expiry: 'auto2ExpiresAt', label: 'AUTO速度アップ' },
     sweep: { title: '一掃', copy: '30分間、通常ダンジョンの雑魚戦だけ一掃を解放する。現在の残HP・MP、装備/JOB/技と敵全員の能力から勝敗を予測し、戦力不足なら敗北する。エリート・レア・全ボス・異世界には使用できない。', key: 'sweepUses', expiry: 'sweepExpiresAt', label: '雑魚戦の簡易決着' },
-    exp2: { title: '強昆布ラーメン', copy: '1時間、通常ダンジョンで敵撃破EXPとJOB EXPを2倍にする。GOLD・ドロップ・武器学EXPは増加しない。', key: 'exp2Uses', expiry: 'exp2ExpiresAt', durationMs: 60 * 60 * 1000, extend: true, label: '獲得EXP ×2' },
-    gold2: { title: '海老味噌ラーメン', copy: '1時間、通常ダンジョンで敵撃破GOLDを2倍にする。EXP・JOB EXP・ドロップ・武器学EXPは増加しない。', key: 'gold2Uses', expiry: 'gold2ExpiresAt', durationMs: 60 * 60 * 1000, extend: true, label: '獲得GOLD ×2' },
+    exp2: { title: '強昆布ラーメン', copy: '1時間、通常ダンジョンで敵撃破EXPとJOB EXPを2倍にする。GOLD・ドロップ・武器学EXPは増加しない。', expiry: 'exp2ExpiresAt', durationMs: 60 * 60 * 1000, extend: true, label: '獲得EXP ×2' },
+    gold2: { title: '海老味噌ラーメン', copy: '1時間、通常ダンジョンで敵撃破GOLDを2倍にする。EXP・JOB EXP・ドロップ・武器学EXPは増加しない。', expiry: 'gold2ExpiresAt', durationMs: 60 * 60 * 1000, extend: true, label: '獲得GOLD ×2' },
     otherworld: { title: '異世界 +1', copy: '本日の異世界入場回数を1回追加。', key: 'otherworldUses', label: '異世界入場' },
     revive: { title: '怪盗の再起', copy: '戦闘不能から復活し、HP50%で現在の戦闘を続行する。', key: 'reviveUses', label: '戦闘復活' },
     protect: { title: '保護のアルカナ', copy: '破壊された装備を、強化値+0で復元する。', key: 'restoreUses', label: '破壊装備の復元' },
@@ -30,7 +30,7 @@
     delete s.bossDropBonus;
     if (s.dateKey !== DAY()) Object.assign(s, {
       dateKey: DAY(), auto2Uses: 0, sweepUses: 0, otherworldUses: 0,
-      reviveUses: 0, restoreUses: 0, exp2Uses: 0, gold2Uses: 0, otherworldBonus: 0
+      reviveUses: 0, restoreUses: 0, otherworldBonus: 0
     });
     return s;
   }
@@ -75,7 +75,7 @@
     const hours = Math.floor(minutes / 60), rest = minutes % 60;
     return `残り ${hours}時間${rest ? `${rest}分` : ''}`;
   }
-  function isDaily(type) { return ['auto2', 'sweep', 'exp2', 'gold2', 'otherworld', 'revive', 'protect'].includes(type); }
+  function isDaily(type) { return ['auto2', 'sweep', 'otherworld', 'revive', 'protect'].includes(type); }
   function canUse(g, type) {
     if (!g) return false;
     const d = defs[type] || defs.auto2, s = state(g);
@@ -232,9 +232,9 @@
       const g = game(); if (!g) return '';
       const s = state(g);
       const meal = (type, name, effect, excluded) => {
-        const d = defs[type], left = remaining(type), ms = Math.max(0, Number(s[d.expiry] || 0) - Date.now());
-        const activeNow = ms > 0, disabled = left <= 0;
-        return `<article class="q-ad-meal ${activeNow ? 'active' : ''}"><div><b>${name}</b><span>${effect}</span><em>${excluded}　${timeLabel(ms)}</em></div><button data-q-offer="${type}" ${disabled ? 'disabled' : ''}>${disabled ? '本日分終了' : activeNow ? '広告を見て1時間追加' : `広告を見て${name}を食べる`}<small>本日残り ${left} 回</small></button></article>`;
+        const d = defs[type], ms = Math.max(0, Number(s[d.expiry] || 0) - Date.now());
+        const activeNow = ms > 0;
+        return `<article class="q-ad-meal ${activeNow ? 'active' : ''}"><div><b>${name}</b><span>${effect}</span><em>${excluded}　${timeLabel(ms)}</em></div><button data-q-offer="${type}">${activeNow ? '広告を見て1時間追加' : `広告を見て${name}を食べる`}<small>回数制限なし</small></button></article>`;
       };
       return `<details class="q-food-ad-menu"><summary><span><small>KAZU × Q // SECRET REWARD MENU</small><b>広告メニュー</b></span><em>広告で発動する時短料理</em></summary><div>${meal('exp2', '強昆布ラーメン', '1時間　敵撃破EXP・JOB EXP ×2', 'GOLD・DROP・武器学は対象外')}${meal('gold2', '海老味噌ラーメン', '1時間　敵撃破GOLD ×2', 'EXP・DROP・武器学は対象外')}<article class="q-ad-meal coming"><div><b>ホタテ塩バターラーメン</b><span>COMING SOON</span></div></article><article class="q-ad-meal coming"><div><b>カニ味噌ラーメン</b><span>COMING SOON</span></div></article></div></details>`;
     },
@@ -249,7 +249,7 @@
         const ms = Math.max(0, Number(s[row.expiry] || 0) - Date.now()), on = row.permanent || ms > 0;
         return `<article class="${on ? 'active' : ''}"><i></i><div><b>${row.name}</b><span>${row.effect}</span></div><em>${row.permanent ? '永久解放' : timeLabel(ms)}</em></article>`;
       }).join('');
-      return `<section class="q-ad-status ${compact ? 'compact' : ''}"><div class="q-ad-status-inner"><header><small>PHANTOM REWARD STATUS</small><h3>広告効果</h3><span>広告で発動した効果と残り時間</span></header><div class="q-ad-status-rows">${rows}</div>${compact ? '' : `<p>広告料理は「カズのまかない」内の裏メニューから各1日2回まで発動できます。効果中に同じ料理を食べると残り時間へ1時間追加されます。</p>`}</div></section>`;
+      return `<section class="q-ad-status ${compact ? 'compact' : ''}"><div class="q-ad-status-inner"><header><small>PHANTOM REWARD STATUS</small><h3>広告効果</h3><span>広告で発動した効果と残り時間</span></header><div class="q-ad-status-rows">${rows}</div>${compact ? '' : `<p>広告料理は「カズのまかない」内の裏メニューで何度でも発動できます。効果中に同じ料理を食べると残り時間へ1時間追加されます。</p>`}</div></section>`;
     },
     battleHTML() {
       const autoActive = api.isActive('auto2'), sweepActive = api.isActive('sweep'), sweepPermanent = !!game()?.profile?.premium?.sweepLicense;
