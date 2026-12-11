@@ -2,6 +2,14 @@
 // lockedBy 付きの項目は、対応システムの解放後だけ表示する。
 window.ARSENE_HELP = [
   {
+    id: 'd7Requiem', lockedBy: 'd7Requiem', title: '鎮魂曲の進み方', titleEn: 'REQUIEM',
+    body: ['道中の敵を倒して各階を踏破すると、最奥で第七奏卿エクレイムに挑めます。']
+  },
+  {
+    id: 'darkKnight', lockedBy: 'darkKnight', title: '暗黒騎士と大剣学', titleEn: 'DARK KNIGHT',
+    body: ['拠点のJOBで暗黒騎士を選び、右手に両手用の大剣を装備しましょう。大剣技には自分のHPを消費するものがあります。敵の次の一撃に耐えられるHPを残してください。']
+  },
+  {
     id: 'd6Corridors', lockedBy: 'd6Corridors', title: '彩律天文堂の属性回廊', titleEn: 'ELEMENTAL CORRIDORS',
     body: [
       '各回廊で10連勝すると踏破が記録されます。途中で拠点に戻る、敗北する、ゲームを終了する、といった場合は挑戦中の回廊の1戦目からです。',

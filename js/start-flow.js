@@ -87,19 +87,23 @@
         const enemy = roster.find(entry => entry.id === params.get('enemy')) || roster[0];
         this.game.prepareLocalD4Scenario();
         this.game.localScenario.id = scenario;
-        const backdrop = this.game.getDungeon('dungeon6');
-        const guitarId = 'bestFriendGuitar';
-        if (params.get('reward') === guitarId) {
-          data.items[guitarId] = { ...data.items[guitarId], devOnly: false, futureOnly: false };
-          data.weapons[guitarId] = { ...data.weapons[guitarId], devOnly: false, futureOnly: false };
-          data.enemies[enemy.id] = { ...enemy, dropTable: [{ itemId: guitarId, chance: 1 }] };
-        } else {
-          data.enemies[enemy.id] = enemy;
+        this.game.profile.bossDefeated.chromatia = true;
+        this.game.profile.flags.dungeon6Clear = true;
+        const dungeon = this.game.getDungeon('dungeon7');
+        if (params.get('encounter') === 'route' || params.get('encounter') === 'boss') {
+          this.game.currentDungeonId = this.game.dungeonSelectId = dungeon.id;
+          if (params.get('encounter') === 'route') this.game.showMenu('dungeon-select');
+          else this.game.startBossEncounter('eclaim', 'eclaim');
+          return true;
         }
-        data.dungeons.push({ id: 'dungeon7', name: '鎮魂曲・制作プレビュー', devOnly: true,
-          background: backdrop.background, music: backdrop.music,
-          encounterProgression: [{ minWins: 0, count: [1, 1], pool: [{ id: enemy.id, weight: 1 }] }] });
-        this.game.currentDungeonId = 'dungeon7';
+        const guitarId = 'bestFriendGuitar';
+        const previewId = enemy.id + 'Preview';
+        data.enemies[previewId] = { ...enemy, id: previewId,
+          dropTable: params.get('reward') === guitarId ? [{ itemId: guitarId, chance: 1 }] : [] };
+        data.dungeons.push({ id: 'd7Preview', name: '鎮魂曲・制作プレビュー', devOnly: true,
+          background: dungeon.background, music: dungeon.music,
+          encounterProgression: [{ minWins: 0, count: [1, 1], pool: [{ id: previewId, weight: 1 }] }] });
+        this.game.currentDungeonId = 'd7Preview';
         this.game.currentFloorId = null;
         this.game.startBattle();
       } else if (scenario === 'd6-battle-ready') {
