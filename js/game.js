@@ -376,6 +376,7 @@
           profile.flags.dungeon4Clear = true;
           profile.flags.astactFirstClearRewardClaimed = true;
         }
+        this.restoreD7Job?.(profile, saved);
         if (profile.bossDefeated.chromatia || profile.flags.dungeon6Clear) {
           profile.jobs.runeLancer = { level: 1, exp: 0, ...saved.jobs?.runeLancer };
           profile.flags.dungeon6Clear = profile.bossDefeated.chromatia = true;
@@ -1370,6 +1371,8 @@
     // 文章は js/help_data.js（window.ARSENE_HELP）側で管理する。
     helpUnlocked(key) {
       const f = this.profile.flags || {};
+      if (key === 'd7Requiem') return D.futureContent?.releaseFlags?.d7Released && this.isDungeonUnlocked('dungeon7');
+      if (key === 'darkKnight') return this.isJobUnlocked('darkKnight');
       if (key === 'runeLancer') return this.isJobUnlocked('runeLancer');
       if (key === 'd6Corridors') return D.dungeons.some(d => d.id === 'dungeon6') && this.isDungeonUnlocked('dungeon6');
       if (key === 'workshop') return !!f.noelFirstEncounterCleared;
@@ -1792,7 +1795,7 @@
       const total = clone(this.profile.baseStats), bonuses = this.equipmentBonuses(equipment), jobBonuses = this.activeJobBonuses(), jobGrowth = this.jobStatBonuses(); Object.entries(bonuses).forEach(([k, v]) => total[k] = (total[k] || 0) + v); Object.entries(jobBonuses).forEach(([k, v]) => total[k] = (total[k] || 0) + v); Object.entries(jobGrowth).forEach(([k, v]) => total[k] = (total[k] || 0) + v); const setEffects = this.activeSetEffects(equipment); for (const key of ['str', 'vit', 'mag', 'mnd', 'agi', 'dex', 'luk']) { const pct = setEffects[`${key}Percent`] || 0; if (pct) total[key] = Math.max(total[key] + 1, Math.floor(total[key] * (1 + pct / 100))); } const agiPenalty = Math.min(.80, this.shieldAgiPenaltyRate(equipment) + this.jobEquipmentAgiPenaltyRate(equipment)); if (agiPenalty) total.agi = Math.max(1, Math.floor(total.agi * (1 - agiPenalty))); if (setEffects.critBonusFlat) total.critBonus = (total.critBonus || 0) + setEffects.critBonusFlat; if (this.activeMealBuffType() === 'makanai') total.maxHp = Math.ceil(total.maxHp * (1 + (D.foodMenu?.buffs?.makanai?.maxHpRate || .03))); total.critBonus ||= 0; this.applyPassiveStats(total); total.def = total.vit; /* 旧互換：def は体力と同義。装備防御力は defensePowerFor() 側で加算する */ /* 強化済みの能力補正は equipmentBonuses()、戦闘値は equipmentCombatStats() で加算する */ return total;
     }
     getDungeon(id = this.currentDungeonId) { return (D.dungeons || []).find(d => d.id === id) || (D.dungeons || [])[0]; }
-    isDungeonUnlocked(id) { const d = this.getDungeon(id); if (!d) return false; if (!d.unlockCondition) return true; const previousBoss = { dungeon1Clear: 'zenacad', dungeon2Clear: 'myrthi', dungeon3Clear: 'seripes', dungeon4Clear: 'astact', dungeon5Clear: 'ostina' }[d.unlockCondition]; return previousBoss ? this.isBossDefeated(previousBoss) : false; }
+    isDungeonUnlocked(id) { const d = this.getDungeon(id); if (!d || d.id !== id) return false; if (!d.unlockCondition) return true; const previousBoss = { dungeon1Clear: 'zenacad', dungeon2Clear: 'myrthi', dungeon3Clear: 'seripes', dungeon4Clear: 'astact', dungeon5Clear: 'ostina', dungeon6Clear: 'chromatia' }[d.unlockCondition]; return previousBoss ? this.isBossDefeated(previousBoss) : false; }
     applyDungeonBackground(bossBackground) { const dungeon = this.getDungeon(), floor = this.activeFloor(this.currentDungeonId); const bg = bossBackground || floor?.background || dungeon?.background || 'assets/bg/dungeon-battle-01.png'; const bf = $('#battlefield'); bf.dataset.dungeon = this.currentDungeonId; bf.dataset.floor = floor?.id || ''; bf.style.backgroundImage = `linear-gradient(#0207134a,#0208171f 58%,#02040b5c),url("${bg}")`; bf.style.backgroundSize = 'auto,cover'; bf.style.backgroundPosition = 'center,center bottom'; bf.style.backgroundRepeat = 'no-repeat,no-repeat'; }
     // 武道家が素手のときは拳を握る（JOB特性《無手の型》）。他JOBは従来どおり杖にフォールバック。
     isBareHanded(hand = 'rightHand') {
@@ -3820,6 +3823,10 @@
       if (enemy.id === 'd6MidBoss2') {
         chosen = this.miretriolAction(enemy);
         if (!chosen) { this.updateHUD(); await this.battleSleep(420); return; }
+      } else if (enemy.id === 'eclaim') {
+        enemy.requiemActions = (enemy.requiemActions || 0) + 1;
+        chosen = enemy.ai[(enemy.requiemActions - 1) % enemy.ai.length];
+        if (chosen.hpCostRate) enemy.hp = Math.max(1, enemy.hp - Math.floor(enemy.stats.maxHp * chosen.hpCostRate));
       } else {
         const rollValue = Math.random();
         let weight = 0;
@@ -3833,7 +3840,7 @@
       const balance = D.combatBalance, formula = isMagic ? balance.enemyMagic : balance.enemyPhysical;
       const defUpBuff = (this.player.buffs?.defUp && this.turn <= this.player.buffs.defUp.until) ? (1 + (this.player.buffs.defUp.rate || 0)) : 1; const attackStat = isMagic ? enemy.stats.mag : enemy.stats.atk;
       const defMul = isMagic ? 1 : defUpBuff * (this.turn <= (this.player.defDownUntil || 0) ? .8 : 1);
-      const raw = this.enemyRawDamage(isMagic ? 'magical' : 'physical', attackStat, defMul);
+      const raw = this.enemyRawDamage(isMagic ? 'magical' : 'physical', attackStat, defMul * (1 - (chosen.pierceRate || 0)));
       const damage = Math.max(1, Math.round(raw * (chosen.powerRate ?? 1) + (chosen.extraDamage || 0) + roll(balance.enemyVariance.min, balance.enemyVariance.max)));
       const outcome = this.rollEnemyAttackOutcome(enemy, chosen);
       if (!outcome.hit) { this.triggerEvade(enemy, 'player', chosen, { source: 'bossAttack' }); this.floating(ren, 'EVADE', 'miss'); this.setLog(`${this.playerName()}は${chosen.name}をかわした！`); this.updateHUD(); await this.battleSleep(450); el.classList.remove('enemy-attacking'); return; }
@@ -4242,6 +4249,20 @@
         this.offerRepeatBossMaterialDrop(D.enemies.chromatia, firstReward);
         return;
       }
+      if (this.currentDungeonId === 'dungeon7' && this.battleMode === 'eclaim') {
+        const firstClear = !this.isBossDefeated('eclaim');
+        this.markBossDefeated('eclaim');
+        this.profile.flags.dungeon7Clear = true;
+        this.profile.musicScores ||= {};
+        this.profile.musicScores.requiem = true;
+        this.grantD7Job();
+        this.noteBossRematchSnapshot('eclaim');
+        this.saveProfile();
+        this.showBossRewardSequence({ title: 'VICTORY', copy: 'エクレイムを撃破した！', kicker: 'D7 CLEARED', html: rewardBlock }, [
+          firstClear && { title: '暗黒騎士 解放', copy: '暗黒騎士の証・終命の大剣・楽譜「終幕の凱歌」を手に入れた。', kicker: 'DARK KNIGHT', html: this.jobUnlockTutorialHTML('darkKnight') }
+        ]);
+        return;
+      }
       if (['astact', 'ostina'].includes(this.battleMode)) { const bossId = this.battleMode, isD4 = bossId === 'astact', dungeonId = isD4 ? 'dungeon4' : 'dungeon5', jobId = isD4 ? 'ronin' : 'hunter', proofId = isD4 ? 'roninProof' : 'hunterProof', scoreId = isD4 ? 'staccato' : 'ostinato', firstClear = !this.isBossDefeated(bossId), firstScore = !this.profile.musicScores?.[scoreId]; this.markBossDefeated(bossId); this.profile.flags[`${dungeonId}Clear`] = true; if (!isD4) this.profile.flags.bowUnlocked = true; this.profile.musicScores ||= {}; if (firstScore) this.profile.musicScores[scoreId] = true; if (firstClear) { this.profile.inventory[proofId] = Math.max(1, this.profile.inventory[proofId] || 0); this.profile.unlockedJobs = [...new Set([...(this.profile.unlockedJobs || []), jobId])]; this.profile.jobs[jobId] ||= { level: 1, exp: 0 }; if (!isD4) { this.profile.weaponMastery.bow ||= { level: 1, exp: 0 }; this.profile.inventory.d5HunterBow = Math.max(1, this.profile.inventory.d5HunterBow || 0); } } this.noteBossRematchSnapshot(bossId); this.saveProfile(); const e = D.enemies[bossId], keyItems = firstClear ? [D.items[proofId], !isD4 && D.items.d5HunterBow].filter(Boolean) : [], unlocks = firstClear ? [`NEW JOB　${D.jobs[jobId]?.name || jobId}`, !isD4 ? 'NEW WEAPON MASTERY　弓学' : '刀技は剣武器学を共有'] : []; this.showBossRewardSequence({ title: 'VICTORY', copy: `${e.title || ''}${e.name}を打ち倒した。`, kicker: isD4 ? 'FOURTH MAESTRI DEFEATED' : 'FIFTH MAESTRI DEFEATED', html: rewardBlock }, [firstScore && { title: 'SCORE GET', copy: '盗んだ旋律は、プライベートモードで演奏できる。', kicker: 'PHANTOM SCORE', html: this.scoreGetHTML(scoreId) }, firstClear && { title: 'KEY ITEM GET', copy: '新たなJOBへ至る証を盗み出した。', kicker: 'STOLEN REWARDS', html: this.bossKeyRewardHTML(keyItems, unlocks) }, firstClear && { title: 'JOB TUTORIAL', copy: '解放されたJOBの戦い方を確認する。', kicker: (D.jobs[jobId]?.nameEn || jobId).toUpperCase(), html: this.jobUnlockTutorialHTML(jobId) }]); this.offerRepeatBossMaterialDrop(e, firstClear); return; }
       if (milestone) this.showStagedMilestone(rewardBlock, milestone);
       else await this.showBattleClear(reward, levels, jobResult, { mastery: masteryResult, vitals: vitalResult, sparks });
@@ -4557,7 +4578,7 @@
     renderDungeonSelect(panel) {
       panel.hidden = false;
       const available = (D.dungeons || []).filter(d => this.isDungeonUnlocked(d.id));
-      const newDungeonIds = ['dungeon2', 'dungeon3', 'dungeon4', 'dungeon5', 'dungeon6'].filter(id => this.isDungeonUnlocked(id) && !this.profile.flags[`${id}NewSeen`]);
+      const newDungeonIds = available.filter(d => d.id !== 'dungeon1' && !this.profile.flags[`${d.id}NewSeen`]).map(d => d.id);
       newDungeonIds.forEach(id => { this.profile.flags[`${id}NewSeen`] = true; });
       if (newDungeonIds.length) this.saveProfile();
       if (!available.some(d => d.id === this.dungeonSelectId)) this.dungeonSelectId = available.at(-1)?.id || 'dungeon1';
@@ -4652,6 +4673,7 @@
     // 1階は常に解放。以降は直前の階をクリアしていれば解放。
     isFloorUnlocked(floorId) {
       const dungeonId = this.floorDungeonId(floorId), dungeon = this.getDungeon(dungeonId), floors = this.floorsOf(dungeonId) || [];
+      if (dungeonId === 'dungeon7' && !this.isDungeonUnlocked(dungeonId)) return false;
       const i = floors.findIndex(f => f.id === floorId);
       if (i <= 0) return i === 0;
       if (dungeon.midBossGates?.some(gate => i >= gate.afterFloor && !this.isBossDefeated(gate.enemyId))) return false;
@@ -4777,6 +4799,7 @@
       return { key: enemyId, name: e.name, enName: e.enName || enemyId.toUpperCase(), title: e.title, sprite: e.sprite, cleared, rematch };
     }
     startBossByKey(key, bypassRematch = false) {
+      if (key === 'eclaim' && (!this.isDungeonUnlocked('dungeon7') || !this.dungeonBossEntry('dungeon7'))) return;
       const defeatedId = key === 'zenakado' ? 'zenacad' : key;
       if (!bypassRematch && this.isBossDefeated(defeatedId) && !this.rematchProgress(key).ready) return;
       this.restoreNormalDungeonJob();
