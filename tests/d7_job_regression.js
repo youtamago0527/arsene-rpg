@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 global.window = global;
 global.addEventListener = () => {};
-for (const file of ['data', 'future_data', 'release_content', 'dungeon6_content', 'game', 'dungeon7_job']) {
+for (const file of ['data', 'future_data', 'release_content', 'dungeon6_content', 'dungeon7_content', 'game', 'dungeon7_job']) {
   require('../js/' + file + '.js');
 }
 const d = ARSENE_DATA;
@@ -10,6 +10,7 @@ game.profile = game.freshProfile();
 const sword = 'd7RequiemGreatsword';
 assert.equal(game.grantD7Job(), false);
 assert.equal(game.isJobUnlocked('darkKnight'), false);
+assert.doesNotMatch(game.jobListHtml(false, game.profile.currentJob), /data-job-detail="darkKnight"/);
 assert.equal(game.isWeaponTypeUnlocked('greatsword'), false);
 const oldD6Save = JSON.stringify({ ...game.profile, bossDefeated: { chromatia: true } });
 global.localStorage = { getItem: () => oldD6Save, setItem() {} };
@@ -20,6 +21,7 @@ assert.ok(!game.profile.inventory[sword]);
 game.profile.bossDefeated.eclaim = true;
 assert.equal(game.grantD7Job(), true);
 assert.equal(game.isJobUnlocked('darkKnight'), true);
+assert.match(game.jobListHtml(false, game.profile.currentJob), /data-job-detail="darkKnight"/);
 assert.equal(game.isWeaponTypeUnlocked('greatsword'), true);
 assert.equal(game.profile.inventory[sword], 1);
 assert.equal(game.profile.inventory.darkKnightProof, 1);

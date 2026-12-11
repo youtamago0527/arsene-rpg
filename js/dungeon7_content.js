@@ -15,6 +15,8 @@
     def.contentState = 'released';
   }
 
+  D.musicScores.requiem.description = '第七奏卿エクレイムから盗み出した、終幕の凱歌の楽譜。';
+
   // Preserve the prototype stat profiles at the scale of the final D6 corridor.
   for (const [index, enemy] of prototypes.entries()) {
     const stats = Object.fromEntries(Object.entries(D.enemies.prismMoth.stats).map(([key, value]) => {
