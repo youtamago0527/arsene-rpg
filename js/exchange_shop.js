@@ -57,7 +57,10 @@
         profile.premiumTransactions = { ...previousTransactions, [id]: productId };
         this.saveProfile();
       }
-      if (this.loadProfile()?.premiumTransactions?.[id] !== productId) throw new Error('Astra reward save failed');
+      // Loading a game also restores exploration and replaces the active profile.
+      // StoreKit only needs to check that this transaction reached device storage.
+      const saved = JSON.parse(localStorage.getItem(D.settings.saveKey));
+      if (saved?.premiumTransactions?.[id] !== productId) throw new Error('Astra reward save failed');
       return { transactionId: id, added: previousProduct ? 0 : quantity };
     } catch {
       profile.exchangeShop = previousWallet;
@@ -109,19 +112,25 @@
     const wallet = this.exchangeShopWallet();
     const balance = wallet.astra;
     if (balance < product.price) return { ok: false, reason: 'insufficientCoins' };
-    const stock = this.profile[product.store];
+    const previousStock = this.profile[product.store];
+    const stock = previousStock || {};
+    const previousCount = stock[product.itemId];
+    const count = owned(stock, product.itemId) + product.quantity;
     const name = productName(product);
     const remaining = balance - product.price;
     this.profile[currency.store] = { ...wallet, [currency.id]: remaining };
-    this.profile[product.store] = { ...stock, [product.itemId]: owned(stock, product.itemId) + product.quantity };
+    this.profile[product.store] = stock;
+    stock[product.itemId] = count;
 
     try {
       this.saveProfile();
     } catch {
       this.profile[currency.store] = previousWallet;
-      this.profile[product.store] = stock;
+      if (previousCount === undefined) delete stock[product.itemId];
+      else stock[product.itemId] = previousCount;
+      this.profile[product.store] = previousStock;
       return { ok: false, reason: 'saveFailed' };
     }
-    return { ok: true, id: productId, name, quantity: product.quantity, balance: remaining };
+    return { ok: true, id: productId, name, quantity: product.quantity, owned: count, balance: remaining };
   };
 })();

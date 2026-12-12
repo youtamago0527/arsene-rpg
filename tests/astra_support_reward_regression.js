@@ -3,15 +3,31 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-class BattleGame {
-  profile = { exchangeShop: { astra: 70, coins: 1, rewardedAds: 9 } };
-  saveProfile() { this.saved = JSON.stringify(this.profile); }
-  loadProfile() { return this.saved && JSON.parse(this.saved); }
+const saves = new Map();
+const localStorage = {
+  getItem: key => saves.get(key) ?? null,
+  setItem: (key, value) => saves.set(key, value)
+};
+const context = vm.createContext({ window: { localStorage }, localStorage, addEventListener() {} });
+function loadScript(name) {
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../js', name), 'utf8'), context, { filename: name });
 }
+for (const name of ['data.js', 'future_data.js', 'release_content.js', 'otherworld_data.js', 'game.js']) loadScript(name);
+context.BattleGame = context.window.BattleGame;
+loadScript('exchange_shop.js');
+// In the shipped app this wrapper replaces game.profile when loading a save.
+loadScript('boss_dialogues.js');
 
-const context = { window: { ARSENE_DATA: {} }, BattleGame };
-vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/exchange_shop.js'), 'utf8'), context);
-const game = new BattleGame();
+function testPlayer() {
+  saves.clear();
+  const player = Object.create(context.BattleGame.prototype);
+  player.profile = player.freshProfile();
+  player.profile.exchangeShop = { astra: 70, coins: 1, rewardedAds: 9 };
+  player.saveProfile();
+  return player;
+}
+const readSaved = () => JSON.parse(localStorage.getItem(context.window.ARSENE_DATA.settings.saveKey));
+const game = testPlayer();
 const productId = context.window.ARSENE_DATA.exchangeShop.supportReward.productId;
 const transaction = { productId, transactionId: '48', verified: true };
 
@@ -19,10 +35,12 @@ assert.equal(game.recordAstraSupportReward({ ...transaction, verified: false }),
 assert.equal(game.recordAstraSupportReward({ ...transaction, productId: 'unrelated' }), null);
 assert.equal(game.recordAstraSupportReward({ ...transaction, transactionId: '' }), null);
 assert.equal(game.exchangeShopWallet().astra, 170);
+const activeProfile = game.profile;
 assert.equal(game.recordAstraSupportReward(transaction).added, 100);
-assert.equal(game.loadProfile().exchangeShop.astra, 270);
-assert.equal(game.loadProfile().exchangeShop.rewardedAds, 9);
-assert.equal(game.loadProfile().premiumTransactions['48'], productId);
+assert.ok(game.profile === activeProfile, 'checking a saved reward must preserve the active player for screen updates');
+assert.equal(readSaved().exchangeShop.astra, 270);
+assert.equal(readSaved().exchangeShop.rewardedAds, 9);
+assert.equal(readSaved().premiumTransactions['48'], productId);
 
 game.profile = game.loadProfile();
 assert.equal(game.recordAstraSupportReward(transaction).added, 0);
@@ -30,6 +48,11 @@ assert.equal(game.exchangeShopWallet().astra, 270);
 
 const previousWallet = game.profile.exchangeShop;
 const previousTransactions = game.profile.premiumTransactions;
+game.saveProfile = () => {};
+assert.equal(game.recordAstraSupportReward({ ...transaction, transactionId: '49' }), null);
+assert.equal(game.profile.exchangeShop, previousWallet);
+assert.equal(game.profile.premiumTransactions, previousTransactions);
+assert.equal(readSaved().premiumTransactions['49'], undefined);
 game.saveProfile = () => { throw new Error('Storage unavailable'); };
 assert.equal(game.recordAstraSupportReward({ ...transaction, transactionId: '49' }), null);
 assert.equal(game.profile.exchangeShop, previousWallet);
@@ -38,7 +61,7 @@ game.localScenario = { ephemeral: true };
 assert.equal(game.recordAstraSupportReward(transaction), null);
 
 async function checkExchangeScreen() {
-  const player = new BattleGame();
+  const player = testPlayer();
   const handlers = {};
   const button = { addEventListener(name, action) { handlers.code = action; } };
   const status = {};
@@ -68,7 +91,7 @@ async function checkExchangeScreen() {
       return { transaction };
     },
     async finish({ transactionId }) {
-      assert.equal(player.loadProfile().premiumTransactions[transactionId], productId);
+      assert.equal(readSaved().premiumTransactions[transactionId], productId);
       finished.push(transactionId);
       pendingTransactions = pendingTransactions.filter(entry => entry.transactionId !== transactionId);
     }
@@ -81,7 +104,7 @@ async function checkExchangeScreen() {
     addEventListener(name, action) { handlers[name] = action; }
   };
   player.exchangeShopState = () => ({ balance: player.exchangeShopWallet().astra, products: [] });
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/astra_exchange_screen.js'), 'utf8'), context);
+  loadScript('astra_exchange_screen.js');
   handlers.click({ target: { closest: () => button } });
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(button.hidden, false);
@@ -92,11 +115,13 @@ async function checkExchangeScreen() {
   assert.deepEqual(finished, ['48']);
   assert.equal(pendingTransactions[0].productId, 'unrelated');
 
-  pendingTransactions.push({ ...transaction, transactionId: '51' });
+  pendingTransactions.push({ ...transaction, transactionId: '51' }, { ...transaction, transactionId: '52' });
   handlers.updated({ productId });
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(balance.textContent, '370');
-  assert.deepEqual(finished, ['48', '51']);
+  assert.equal(balance.textContent, '470');
+  assert.match(status.textContent, /200 アストラ/);
+  assert.deepEqual(finished, ['48', '51', '52']);
+  assert.equal(pendingTransactions.length, 1);
 }
 
 checkExchangeScreen().then(() => {

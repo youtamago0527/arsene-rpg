@@ -5482,13 +5482,19 @@
       if (!this.itemWeaponSub) this.itemWeaponSub = tabs.weaponSubs[0]?.id || 'sword';
       if (!this.itemArmorSub) this.itemArmorSub = tabs.armorSubs[0]?.id || 'head';
       const owned = Object.entries(inv).filter(([id, n]) => n > 0 && this.isPlayerContentVisible(D.items[id]));
-      const countFor = (cat, sub) => owned.filter(([id]) => { const it = D.items[id]; if (!it) return false; if (cat === 'consumable') return it.category === 'consumable'; const w = D.weapons[id]; if (cat === 'weapon') return !!w && (!sub || w.weaponType === sub); if (cat === 'armor') return it.category === 'equipment' && !w && (!sub || it.slot === sub); return false; }).length;
+      const inTab = (id, tab, sub) => {
+        const item = D.items[id], weapon = D.weapons[id];
+        if (tab === 'consumable') return item.category === 'consumable' || item.category === 'special';
+        if (tab === 'weapon') return !!weapon && (!sub || weapon.weaponType === sub);
+        return tab === 'armor' && item.category === 'equipment' && !weapon && (!sub || item.slot === sub);
+      };
+      const countFor = (tab, sub) => owned.filter(([id]) => inTab(id, tab, sub)).length;
       const mainTabs = tabs.main.map(t => `<button data-item-tab="${t.id}" class="${this.itemTab === t.id ? 'active' : ''}"><b>${t.name}</b><span>${t.enName}</span>${countFor(t.id) ? `<i>${countFor(t.id)}</i>` : ''}</button>`).join('');
       let subTabs = '';
       if (this.itemTab === 'weapon') subTabs = `<div class="item-subtabs">${tabs.weaponSubs.map(t => `<button data-item-wsub="${t.id}" class="${this.itemWeaponSub === t.id ? 'active' : ''}">${t.name}${countFor('weapon', t.id) ? `<i>${countFor('weapon', t.id)}</i>` : ''}</button>`).join('')}</div>`;
       if (this.itemTab === 'armor') subTabs = `<div class="item-subtabs">${tabs.armorSubs.map(t => `<button data-item-asub="${t.id}" class="${this.itemArmorSub === t.id ? 'active' : ''}">${t.name}${countFor('armor', t.id) ? `<i>${countFor('armor', t.id)}</i>` : ''}</button>`).join('')}</div>`;
       const sub = this.itemTab === 'weapon' ? this.itemWeaponSub : this.itemTab === 'armor' ? this.itemArmorSub : null;
-      const list = owned.filter(([id]) => { const it = D.items[id]; if (!it) return false; const w = D.weapons[id]; if (this.itemTab === 'consumable') return it.category === 'consumable'; if (this.itemTab === 'weapon') return !!w && w.weaponType === sub; return it.category === 'equipment' && !w && it.slot === sub; });
+      const list = owned.filter(([id]) => inTab(id, this.itemTab, sub));
       const rows = list.map(([id, n]) => {
         const it = D.items[id], w = D.weapons[id];
         // アルカナは恒久強化用なので拠点で使用可。HP/MP回復アイテムは戦闘内だけで使える。

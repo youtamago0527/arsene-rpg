@@ -9,7 +9,10 @@
   const status = dialog.querySelector('[role="status"]');
   const codeButton = dialog.querySelector('[data-astra-support-code]');
   const numberFormat = new Intl.NumberFormat('ja-JP');
+  const exchangedProducts = new Set();
   let lastExchange = null;
+  let exchangeMessage = '';
+  let supportMessage = '';
   let returnToLogin = false;
   let redeemingCode = false;
   let syncingSupportReward = false;
@@ -25,7 +28,7 @@
     dialog.style.setProperty('--astra-top', `${edge}px`);
   }
 
-  function render(game, message = '') {
+  function render(game, focusProduct = document.activeElement?.dataset?.astraProduct) {
     const state = game.exchangeShopState();
     balance.textContent = numberFormat.format(state.balance);
     list.innerHTML = state.products.filter(product => product.en).map(product => {
@@ -35,13 +38,24 @@
         <img src="assets/ui/astra-exchange/${product.id}.webp" alt="">
         <h3>${product.name}</h3>
         <small lang="en">${product.en}</small>
-        <p class="astra-price" aria-label="${product.quantity}個、${product.price}アストラ"><span>${numberFormat.format(product.price)}</span><span class="astra-quantity">×${product.quantity}</span></p>
+        <span class="astra-owned">所持数 ${numberFormat.format(product.owned)}個</span>
+        <p class="astra-price" aria-label="交換数${product.quantity}個、価格${product.price}アストラ"><span>${numberFormat.format(product.price)}</span><span class="astra-quantity">×${product.quantity}</span></p>
         <button type="button" data-astra-product="${product.id}" aria-label="${product.name} ${text}" ${disabled ? 'disabled' : ''}>${text}</button>
       </article></li>`;
     }).join('');
-    status.textContent = message;
+    const message = [exchangeMessage, supportMessage].filter(Boolean).join(' ');
+    if (status.textContent !== message) status.textContent = message;
     codeButton.hidden = !supportStore();
     codeButton.disabled = redeemingCode || syncingSupportReward || !!game.localScenario?.ephemeral;
+    if (focusProduct && dialog.open) {
+      const button = list.querySelector(`[data-astra-product="${focusProduct}"]:enabled`);
+      (button || dialog.querySelector('button[type="submit"]')).focus({ preventScroll: true });
+    }
+  }
+
+  function showSupportMessage(game, message) {
+    supportMessage = message;
+    render(game);
   }
 
   async function claimSupportReward(game, store, redeemedTransaction) {
@@ -72,10 +86,10 @@
       codeButton.disabled = redeemingCode || !!game.localScenario?.ephemeral;
       if (dialog.open && game.profile === profile) {
         if (added) {
-          render(game, `${numberFormat.format(added)} アストラを受け取りました。`);
+          showSupportMessage(game, `${numberFormat.format(added)} アストラを受け取りました。`);
           game.audio?.sfx?.('confirm');
         } else if (failed) {
-          render(game, '受け取りを確認できませんでした。交換所を開き直してお試しください。');
+          showSupportMessage(game, 'コード報酬の受け取りを確認できませんでした。交換所を開き直してお試しください。');
         }
       }
     }
@@ -90,8 +104,11 @@
   function openExchange({ fromLogin = false } = {}) {
     const game = window.arseneGame;
     if (!game || dialog.open) return;
-    render(game);
+    exchangeMessage = '';
+    supportMessage = '';
+    exchangedProducts.clear();
     lastExchange = null;
+    render(game);
     returnToLogin = fromLogin;
     if (fromLogin) login.close();
     positionBelowStatus();
@@ -113,16 +130,16 @@
     const store = supportStore();
     if (!game || !store || redeemingCode || syncingSupportReward || game.localScenario?.ephemeral) return;
     redeemingCode = true;
-    render(game);
+    showSupportMessage(game, '');
     try {
       const result = await store.redeemOfferCode();
       if (result?.status === 'unsupported') {
-        render(game, 'App Storeでコードを入力してから、交換所を開き直してください。');
+        showSupportMessage(game, 'App Storeでコードを入力してから、交換所を開き直してください。');
       } else if (result?.status !== 'cancelled') {
         await claimSupportReward(game, store, result?.transaction);
       }
     } catch {
-      render(game, 'コードの受け取りを確認できませんでした。App Storeで入力した場合は、交換所を開き直してください。');
+      showSupportMessage(game, 'コードの受け取りを確認できませんでした。App Storeで入力した場合は、交換所を開き直してください。');
     } finally {
       redeemingCode = false;
       codeButton.disabled = !!game.localScenario?.ephemeral;
@@ -130,7 +147,20 @@
   });
 
   dialog.addEventListener('close', () => {
-    if (returnToLogin && !document.getElementById('menu-screen').hidden) window.arseneGame?.openLoginBonus();
+    const game = window.arseneGame;
+    const panel = document.getElementById('menu-panel');
+    if (game && !document.getElementById('menu-screen').hidden) {
+      const name = panel?.dataset.panel;
+      const showsTickets = ['lenny', 'otherworld', 'otherworld-select'].includes(name);
+      if (!panel?.hidden && exchangedProducts.size && (name === 'items' || (showsTickets && exchangedProducts.has('otherworld-ticket')))) {
+        const scrollTop = panel.scrollTop;
+        const restoreFocus = document.activeElement?.hasAttribute('data-open-astra-exchange');
+        game.renderMenuPanel(name);
+        panel.scrollTop = scrollTop;
+        if (restoreFocus) panel.querySelector('[data-open-astra-exchange]')?.focus({ preventScroll: true });
+      }
+      if (returnToLogin) game.openLoginBonus();
+    }
     returnToLogin = false;
   });
 
@@ -143,11 +173,13 @@
     if (lastExchange?.id === id && now - lastExchange.at < 500) return;
     lastExchange = { id, at: now };
     const result = game.exchangeShopRedeem(id);
-    const message = result.ok ? `${result.name} ×${result.quantity} を交換しました。` :
-      result.reason === 'insufficientCoins' ? 'アストラが不足しています。' : '交換できませんでした。';
-    render(game, message);
-    const updated = list.querySelector(`[data-astra-product="${id}"]:enabled`);
-    (updated || dialog.querySelector('form button')).focus({ preventScroll: true });
+    if (result.ok) {
+      exchangedProducts.add(id);
+      exchangeMessage = `${result.name}を${numberFormat.format(result.quantity)}個交換しました。現在の所持数は${numberFormat.format(result.owned)}個です。`;
+    } else {
+      exchangeMessage = result.reason === 'insufficientCoins' ? 'アストラが不足しています。' : '交換できませんでした。';
+    }
+    render(game, id);
     if (result.ok) game.audio.sfx('confirm');
   });
 

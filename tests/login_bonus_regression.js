@@ -177,6 +177,39 @@ delete automatic.loginBonusShownDay;
 assert.equal(automatic.openLoginBonus({ automatic: true }), false, '同日の受取済みデータは起動し直しても表示しない');
 assert.equal(node.dataset.rewardPending, 'false', '受取済みなら拠点のお知らせを通常表示に戻す');
 
+// An open game screen can hold references to inventory and ticket stock across an exchange.
+const storage = new Map();
+context.localStorage = {
+  setItem: (key, value) => storage.set(key, value),
+  getItem: key => storage.get(key) ?? null
+};
+const live = Object.create(context.BattleGame.prototype);
+live.profile = live.freshProfile();
+live.profile.exchangeShop = { coins: 28 };
+const seven = context.window.ARSENE_DATA.exchangeShop.products.filter(product => product.en);
+let balance = 2800;
+for (const product of seven) {
+  const stock = live.profile[product.store];
+  const expected = (stock[product.itemId] || 0) + product.quantity;
+  const receipt = live.exchangeShopRedeem(product.id);
+  balance -= product.price;
+  assert.equal(receipt.ok, true);
+  assert.equal(stock[product.itemId], expected, product.id + ' updates the open screen');
+  assert.equal(receipt.owned, expected);
+  const restored = live.loadProfile();
+  assert.equal(restored[product.store][product.itemId], expected);
+  assert.equal(restored.exchangeShop.astra, balance);
+}
+live.profile.exchangeShop.astra = 200;
+live.profile.inventory.protectionArcana = 3;
+live.saveProfile();
+const openInventory = live.profile.inventory;
+context.localStorage.setItem = () => { throw new Error('Storage unavailable'); };
+assert.equal(live.exchangeShopRedeem('protection-arcana').reason, 'saveFailed');
+assert.equal(openInventory.protectionArcana, 3);
+assert.equal(live.profile.exchangeShop.astra, 200);
+assert.equal(live.loadProfile().inventory.protectionArcana, 3);
+
 game.profile.currentJob = 'mage';
 game.profile.jobs = { mage: { level: 19 }, warrior: { level: 20 } };
 game.profile.flags = { rebirthUnlocked: true };
