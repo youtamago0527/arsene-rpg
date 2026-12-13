@@ -78,7 +78,7 @@ async function checkRoute() {
       assert.equal(forms.reduce((total, form) => total + form.stats.maxHp, 0), Math.round(eclaim.stats.maxHp * .60));
       for (const [i, form] of forms.entries()) {
         assert.equal(vavel.form, i + 1);
-        assert.equal(decodeURI(battle.bossMusicFor(entry.key, vavel.form)), '音楽系/戦闘用/' + tracks[i] + '.mp3');
+        assert.equal(decodeURI(battle.bossMusicFor(entry.key, vavel.form)), '音楽系/戦闘用/' + tracks[i] + '-battle-inst.mp3');
         assert.ok(fs.existsSync(path.resolve(__dirname, '..', form.music)));
         assert.equal(vavel.sprite, form.sprite);
         assert.ok(fs.existsSync(path.resolve(__dirname, '..', form.sprite)));
