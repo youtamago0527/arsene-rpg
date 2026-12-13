@@ -32,7 +32,7 @@
   const eclaim = D.futureBosses.eclaim;
   D.enemies[eclaim.id] = {
     ...eclaim, devOnly: false, futureOnly: false, contentState: 'released', kind: 'boss', bossRank: 'dungeonBoss',
-    sprite: 'assets/enemy-characters/dungeon7/eclaim.webp', background,
+    sprite: 'assets/enemy-characters/dungeon7/eclaim-unmasked.webp', background,
     music: '音楽系/戦闘用/D7-エクレイム-終命の鎮魂曲.mp3', element: '闇', weaknesses: ['光'], ignoreFloorStatScale: true,
     stats: Object.fromEntries(Object.entries(D.enemies.chromatia.stats).map(([key, value]) => [key, Math.round(value * 1.5)])),
     exp: 530000, gold: { min: 320000, max: 400000 }, sparkLevel: 75, dropTable: [],
@@ -40,6 +40,20 @@
       { id: 'funeralBlade', name: '葬送の刃', kind: 'physical' },
       { id: 'knellPrelude', name: '弔鐘の予奏', kind: 'magic' },
       { id: 'finalRequiem', name: '終命の鎮魂曲', kind: 'physical', unavoidable: true, pierceRate: .5, powerRate: 1.3, hpCostRate: .04 }
+    ]
+  };
+  const midId = 'roseCantor';
+  D.enemies[midId] = {
+    id: midId, dungeonId: 'dungeon7', name: '緋薔薇の奏者', enName: 'ROSE CANTOR',
+    kind: 'boss', bossRank: 'midBoss', title: '喪章の礼拝堂の番人',
+    sprite: 'assets/enemy-characters/dungeon7/rose-cantor.webp', background,
+    music: '音楽系/戦闘用/D7-弔鐘の回廊.mp3', ignoreFloorStatScale: true,
+    stats: Object.fromEntries(Object.entries(D.enemies[eclaim.id].stats).map(([key, value]) =>
+      [key, Math.round(value * (key === 'maxHp' ? .60 : .75))])),
+    exp: 280000, gold: { min: 150000, max: 190000 }, dropTable: [], sparkLevel: 65,
+    ai: [
+      { id: 'roseBaton', name: '緋の指揮棒', kind: 'physical', weight: .45 },
+      { id: 'thornCadenza', name: '茨のカデンツァ', kind: 'magic', weight: .55 }
     ]
   };
   const rooms = [
@@ -50,7 +64,7 @@
   D.futureContent.releaseFlags.d7Released = true;
   D.dungeons.push({
     id: 'dungeon7', name: '鎮魂曲', nameEn: 'REQUIEM', unlockCondition: 'dungeon6Clear',
-    bossId: eclaim.id, background, thumbnail: background, music: '音楽系/戦闘用/D7-弔鐘の回廊.mp3',
+    bossId: eclaim.id, midBossId: midId, midBossAfterFloor: 2, background, thumbnail: background, music: '音楽系/戦闘用/D7-弔鐘の回廊.mp3',
     description: '弔鐘の音をたどり、三つの階層の奥に待つ第七奏卿に挑む。',
     floors: rooms.map(([name, main, secondary], index) => {
       const rate = 1 + index * .25;

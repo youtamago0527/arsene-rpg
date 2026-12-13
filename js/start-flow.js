@@ -90,10 +90,13 @@
         this.game.profile.bossDefeated.chromatia = true;
         this.game.profile.flags.dungeon6Clear = true;
         const dungeon = this.game.getDungeon('dungeon7');
-        if (params.get('encounter') === 'route' || params.get('encounter') === 'boss') {
+        if (['route', 'mid', 'boss'].includes(params.get('encounter'))) {
           this.game.currentDungeonId = this.game.dungeonSelectId = dungeon.id;
           if (params.get('encounter') === 'route') this.game.showMenu('dungeon-select');
-          else this.game.startBossEncounter('eclaim', 'eclaim');
+          else {
+            const key = params.get('encounter') === 'mid' ? dungeon.midBossId : dungeon.bossId;
+            this.game.startBossEncounter(key, key);
+          }
           return true;
         }
         const guitarId = 'bestFriendGuitar';

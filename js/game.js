@@ -4650,6 +4650,7 @@
       return { key: enemyId, name: e.name, enName: e.enName || enemyId.toUpperCase(), title: e.title, sprite: e.sprite, cleared, rematch };
     }
     startBossByKey(key, bypassRematch = false) {
+      if (key === 'roseCantor' && (!this.isDungeonUnlocked('dungeon7') || !this.dungeonMidBossEntry('dungeon7'))) return;
       if (key === 'eclaim' && (!this.isDungeonUnlocked('dungeon7') || !this.dungeonBossEntry('dungeon7'))) return;
       const defeatedId = key === 'zenakado' ? 'zenacad' : key;
       if (!bypassRematch && this.isBossDefeated(defeatedId) && !this.rematchProgress(key).ready) return;
