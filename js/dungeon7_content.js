@@ -70,9 +70,9 @@
       ]
     },
     form3: {
-      title: '第三形態・終鐘の薔薇獣', sprite: 'assets/enemy-characters/dungeon7/vavel-rose-seraph.webp',
+      title: '第三形態・終鐘の指揮者', sprite: 'assets/enemy-characters/dungeon7/vavel-requiem-conductor.webp',
       music: '音楽系/戦闘用/irreparable.mp3',
-      transitionLine: '四枚の翼が弧を描く。頭上をかすめたヴァベルの胸で、最後の鐘が鳴った。',
+      transitionLine: '四枚の翼が背を離れ、空に薔薇窓を描く。ヴァベルが音叉を振り下ろすと、その胸で終鐘が鳴った。',
       stats: vavelStats(.25, .85),
       ai: [
         { id: 'thornSceptre', name: 'Suicide', kind: 'physical', weight: .30 },
