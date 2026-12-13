@@ -16,10 +16,10 @@ const sentinels = [
   'assets/enemy-characters/dungeon7/eclaim-illustrated.webp',
   'assets/enemy-characters/dungeon7/rose-cantor-illustrated.webp',
   'assets/enemy-characters/dungeon7/vavel-half-beast.webp',
-  'assets/enemy-characters/dungeon7/vavel-requiem-conductor.webp',
-  '音楽系/戦闘用/ドリス.mp3',
-  '音楽系/戦闘用/VoiD.mp3',
-  '音楽系/戦闘用/irreparable.mp3',
+  'assets/enemy-characters/dungeon7/vavel-thornwing.webp',
+  '音楽系/戦闘用/ドリス-battle-inst.mp3',
+  '音楽系/戦闘用/VoiD-battle-inst.mp3',
+  '音楽系/戦闘用/irreparable-battle-inst.mp3',
   '音楽系/戦闘用/D7-弔鐘の回廊.mp3',
   '音楽系/戦闘用/D7-エクレイム-終命の鎮魂曲.mp3',
   'js/dungeon7_content.js',
@@ -72,6 +72,9 @@ for (const base of [root, dist, native]) {
 }
 
 const forbiddenNativeAssets = [
+  '音楽系/戦闘用/ドリス.mp3',
+  '音楽系/戦闘用/VoiD.mp3',
+  '音楽系/戦闘用/irreparable.mp3',
   'assets/enemy-characters/myrthi/battle-idle-v1.jpg',
   'js/audio.js',
   'js/audio-runtime-20260903.js',

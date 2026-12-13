@@ -52,7 +52,7 @@
     id: midId, dungeonId: 'dungeon7', name: 'ヴァベル', enName: 'VAVEL',
     kind: 'boss', bossRank: 'midBoss', title: '第一形態・緋薔薇の奏者', form: 1, phaseCount: 3,
     sprite: 'assets/enemy-characters/dungeon7/rose-cantor-illustrated.webp', background,
-    music: '音楽系/戦闘用/ドリス.mp3', ignoreFloorStatScale: true,
+    music: '音楽系/戦闘用/ドリス-battle-inst.mp3', ignoreFloorStatScale: true,
     stats: vavelStats(.15, .65),
     exp: 280000, gold: { min: 150000, max: 190000 }, dropTable: [], sparkLevel: 65,
     ai: [
@@ -61,7 +61,7 @@
     ],
     form2: {
       title: '第二形態・堕ちた薔薇天使', sprite: 'assets/enemy-characters/dungeon7/vavel-half-beast.webp',
-      music: '音楽系/戦闘用/VoiD.mp3',
+      music: '音楽系/戦闘用/VoiD-battle-inst.mp3',
       transitionLine: 'ヴァベルが音叉を掲げる。片目が金色に光り、黒い鉤爪の上で薔薇窓の翼が開いた。',
       stats: vavelStats(.20, .75),
       ai: [
@@ -70,9 +70,9 @@
       ]
     },
     form3: {
-      title: '第三形態・終鐘の指揮者', sprite: 'assets/enemy-characters/dungeon7/vavel-requiem-conductor.webp',
-      music: '音楽系/戦闘用/irreparable.mp3',
-      transitionLine: '四枚の翼が背を離れ、空に薔薇窓を描く。ヴァベルが音叉を振り下ろすと、その胸で終鐘が鳴った。',
+      title: '第三形態・荊翼のヴァベル', sprite: 'assets/enemy-characters/dungeon7/vavel-thornwing.webp',
+      music: '音楽系/戦闘用/irreparable-battle-inst.mp3',
+      transitionLine: '音叉がひときわ高く鳴る。二対の翼を打ち下ろし、ヴァベルの鉤爪が眼前に迫った。',
       stats: vavelStats(.25, .85),
       ai: [
         { id: 'thornSceptre', name: 'Suicide', kind: 'physical', weight: .30 },
