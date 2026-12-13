@@ -113,12 +113,57 @@ assert.equal(game.activeSetEffects().agiPercent, 5);
 Object.assign(game.profile.equipment, { feet: 'astact_tabi', accessory: 'astact_magatama' });
 assert.equal(game.activeSetEffects().evadeCounterChance, .25);
 
+const d5Workshop = Object.assign(Object.create(context.window.BattleGame.prototype), {
+  profile: game.freshProfile(),
+  localScenario: { ephemeral: true },
+  battleRewards: {},
+  workshopTab: 'craft',
+  audio: { sfx() {} },
+  renderMenuSummary() {},
+  renderWorkshopKeepingAnchor() {}
+});
+const d5ArmorCard = slot => {
+  d5Workshop.craftKind = 'armor';
+  d5Workshop.craftArmorFilter = slot;
+  return d5Workshop.workshopContent();
+};
+const d5BowTab = () => d5Workshop.craftWeaponTypes().some(type => type.id === 'bow');
+for (const id of ['d5HunterBow', 'd5VenomVest', 'd5TrackerCharm']) {
+  assert.equal(D.items[id].stars, 3, `${id}が★3工房品になっていない`);
+  assert(!D.items[id].legacy && !D.recipes[id].legacy, `${id}の製作が退役扱いになっている`);
+}
+d5Workshop.markBossDefeated('astact');
+assert.doesNotMatch(d5ArmorCard('body'), /data-craft="d5VenomVest"/, '狩律糸の入手前に狩装のレシピが見える');
+d5Workshop.applyRewards({ exp: 0, gold: 5000, drops: { hunterThread: 15 } });
+assert.match(d5ArmorCard('body'), /data-craft="d5VenomVest"/, '狩律糸を入手しても狩装のレシピが見えない');
+assert.doesNotMatch(d5ArmorCard('accessory'), /data-craft="d5TrackerCharm"/, '毒奏核の入手前に標のレシピが見える');
+d5Workshop.applyRewards({ exp: 0, gold: 0, drops: { venomCore: 12 } });
+assert.match(d5ArmorCard('accessory'), /data-craft="d5TrackerCharm"\s*>製作する/, '素材とGOLDが揃っても標を製作できない');
+assert(!d5BowTab(), 'オスティナ撃破前に弓の製作タブが見える');
+d5Workshop.profile.bossDefeated.astact = false;
+assert.doesNotMatch(d5ArmorCard('body'), /data-craft="d5VenomVest"/, 'D5解放前に狩装のレシピが見える');
+assert.doesNotMatch(d5ArmorCard('accessory'), /data-craft="d5TrackerCharm"/, 'D5解放前に標のレシピが見える');
+d5Workshop.markBossDefeated('astact');
+d5Workshop.craftItem('d5TrackerCharm');
+assert.equal(d5Workshop.profile.inventory.d5TrackerCharm, 1);
+assert.equal(d5Workshop.profile.inventory.hunterThread, 13);
+assert.equal(d5Workshop.profile.inventory.venomCore, 7);
+assert.equal(d5Workshop.profile.gold, 3400);
+d5Workshop.markBossDefeated('ostina');
+d5Workshop.profile.flags.bowUnlocked = true;
+d5Workshop.craftKind = 'weapon';
+d5Workshop.craftWeaponType = 'bow';
+assert.match(d5Workshop.workshopContent(), /data-craft="d5HunterBow"\s*>製作する/, '弓学解放後に狩律の弓を製作できない');
+
 // 1.0.9 saves could own the first-clear bow without the unlock flag.
 const legacyHunter = game.freshProfile();
 legacyHunter.bossDefeated.ostina = true;
 legacyHunter.currentJob = 'hunter';
 legacyHunter.unlockedJobs.push('hunter');
 legacyHunter.inventory.d5HunterBow = 1;
+legacyHunter.inventory.d5VenomVest = 1;
+legacyHunter.inventory.d5TrackerCharm = 1;
+Object.assign(legacyHunter.equipment, { rightHand: 'd5HunterBow', body: 'd5VenomVest', accessory: 'd5TrackerCharm' });
 legacyHunter.weaponMastery.bow = { level: 12, exp: 10 };
 delete legacyHunter.flags.bowUnlocked;
 context.localStorage = { getItem: () => JSON.stringify(legacyHunter) };
@@ -126,6 +171,12 @@ game.profile = game.loadProfile();
 assert.equal(game.isWeaponTypeUnlocked('bow'), true);
 assert.equal(game.profile.weaponMastery.bow.level, 12);
 assert.equal(game.profile.inventory.d5HunterBow, 1);
+const d5Stats = game.equipmentCombatStats();
+assert.equal(d5Stats.attackPower, 220);
+assert.equal(d5Stats.defensePower, 220);
+assert.equal(d5Stats.magicDefensePower, 240);
+assert.equal(game.equipmentEffectRate('magicDamageReductionPercent'), .08);
+assert.equal(game.equipmentEffectRate('criticalRateBonus'), .04 + .05);
 assert(game.candidatesForSlot('rightHand').includes('d5HunterBow'));
 game.equipSlot = 'rightHand';
 game.equipWeaponType = 'bow';

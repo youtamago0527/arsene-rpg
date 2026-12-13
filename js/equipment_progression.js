@@ -49,7 +49,7 @@
   // 旧工房品はセーブ互換のため削除せず、製作一覧から退役させる。
   // 工房製だった装備の基本能力補正も廃止し、攻撃力・防御力など装備固有値だけを残す。
   Object.values(D.recipes || {}).forEach(recipe => {
-    if (recipe.seriesId || recipe.craftCategory === 'boss') return;
+    if (recipe.progressionRecipe || recipe.seriesId || recipe.craftCategory === 'boss') return;
     recipe.legacy = true;
     const def = D.weapons[recipe.resultItemId] || D.armors?.[recipe.resultItemId] || D.accessories?.[recipe.resultItemId];
     if (def) def.bonuses = {};
