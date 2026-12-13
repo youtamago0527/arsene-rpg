@@ -61,7 +61,28 @@ async function checkRoute() {
       battle.battleRewards = { exp: 0, gold: 0, drops: {}, levels: [] };
       for (const name of ['restockKazuTakeout', 'cleanupBattleTransientUI', 'pauseAutoBattle', 'rollVitalGrowth', 'persistVitals',
         'flashTitle', 'battleSleep', 'updateHUD', 'rewardHTML', 'growthResultHTML', 'jobResultHTML', 'showResult', 'offerRepeatBossMaterialDrop']) battle[name] = () => {};
-      await battle.victory();
+      battle.player = { hp: 1 };
+      battle.turn = 1;
+      const vavel = battle.makeEnemy(entry.key, 0);
+      battle.enemies = [vavel];
+      assert.equal(vavel.name, 'ヴァベル');
+      for (const method of ['setLog', 'endPlayerTurn', 'playBossMusic', 'renderEnemies', 'showMainCommands']) battle[method] = () => {};
+      battle.enemyAttack = async enemy => { enemy.alive = false; enemy.hp = 0; };
+      const template = data.enemies[entry.key];
+      const forms = [template, template.form2, template.form3];
+      assert.equal(new Set(forms.map(form => form.sprite)).size, 3);
+      assert.equal(forms.reduce((total, form) => total + form.stats.maxHp, 0), Math.round(eclaim.stats.maxHp * .60));
+      for (const [i, form] of forms.entries()) {
+        assert.equal(vavel.form, i + 1);
+        assert.equal(vavel.sprite, form.sprite);
+        assert.ok(fs.existsSync(path.resolve(__dirname, '..', form.sprite)));
+        assert.equal(vavel.hp, form.stats.maxHp);
+        assert.deepEqual(vavel.ai, form.ai);
+        assert.equal(battle.isPendingBossTransform(vavel), i < 2);
+        assert.equal(battle.isFloorUnlocked('d7f3'), false);
+        await battle.enemyOnlyTurn();
+        assert.equal(battle.isBossDefeated(entry.key), i === 2);
+      }
       g.profile = g.loadProfile();
       assert.ok(g.isBossDefeated(entry.key) && g.isFloorUnlocked('d7f3'));
       assert.equal(g.isJobUnlocked('darkKnight'), false);

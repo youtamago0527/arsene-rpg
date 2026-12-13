@@ -3,7 +3,7 @@
 window.ARSENE_HELP = [
   {
     id: 'd7Requiem', lockedBy: 'd7Requiem', title: '鎮魂曲の進み方', titleEn: 'REQUIEM',
-    body: ['各階を5勝で踏破します。2階の喪章の礼拝堂で中ボスを倒すと、最終階の鎮魂の祭壇へ進めます。最奥に待つのは第七奏卿エクレイムです。']
+    body: ['各階を5勝で踏破します。2階の喪章の礼拝堂でヴァベルの第三形態を倒すと、最終階の鎮魂の祭壇へ進めます。最奥に待つのは第七奏卿エクレイムです。']
   },
   {
     id: 'darkKnight', lockedBy: 'darkKnight', title: '暗黒騎士と大剣学', titleEn: 'DARK KNIGHT',
