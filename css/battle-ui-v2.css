@@ -54,7 +54,7 @@
 #game .enemy:nth-child(3){--enemy-scale:.91}
 #game .enemy[data-size="large"]{--enemy-scale:1.02}
 #game .enemy[data-size="boss"]{--enemy-scale:1;flex-basis:100%;width:100%}
-#game .enemy-visual{position:absolute;inset:34px 0 31px;transform:scale(calc(var(--enemy-scale) * var(--boss-art-scale,1)));transform-origin:center bottom;transition:filter .2s,transform .22s}
+#game .enemy-visual{position:absolute;inset:34px 0 31px;transform:scale(calc(var(--enemy-scale)));transform-origin:center bottom;transition:filter .2s,transform .22s}
 #game .enemy .slime{left:50%;bottom:4px;translate:-50% 0;width:min(31vw,142px);height:min(31vw,142px);transform:none}
 #game .enemy .slime-shadow{left:50%;bottom:0;translate:-50%;width:82%;height:13px}
 #game .boss-enemy .enemy-visual{inset:8px 0 29px;display:grid;place-items:end center}
@@ -68,7 +68,7 @@
 #game .enemy-hud label{grid-column:1;color:#ddd;font:900 7px Cinzel}
 #game .enemy-hud .enemy-hp-meter{grid-column:2;height:7px;margin:0;transform:skewX(-13deg);border:1px solid #493647;background:#03040a}
 #game .enemy-hud small{grid-column:1/-1;color:#e6e1e8;font:700 7px Cinzel;text-align:center;letter-spacing:.03em}
-#game .targetable::after{top:30px}.targetable:focus-visible{outline:1px solid #77e7ff;outline-offset:2px}.targetable:hover{transform:none}.targetable:hover .enemy-visual,.targetable:focus-visible .enemy-visual{transform:scale(calc(var(--enemy-scale) * var(--boss-art-scale,1) * 1.04));filter:brightness(1.25) drop-shadow(0 0 10px #45dfff)}
+#game .targetable::after{top:30px}.targetable:focus-visible{outline:1px solid #77e7ff;outline-offset:2px}.targetable:hover{transform:none}.targetable:hover .enemy-visual,.targetable:focus-visible .enemy-visual{transform:scale(calc(var(--enemy-scale) * 1.04));filter:brightness(1.25) drop-shadow(0 0 10px #45dfff)}
 
 #game .ren{position:absolute;z-index:3;left:-20px;bottom:0;width:252px;height:360px;margin:0;transform:none;transform-origin:center bottom}
 #game .ren-sprite{
@@ -1500,11 +1500,10 @@
   letter-spacing:-.01em;
 }
 #game .boss-enemy .enemy-visual{
-  inset:24px -24px 27px;
-}
-/* ゼナカドは顔が素材上端寄りなので、名札は固定したまま立ち絵だけを下げる。 */
-#game .boss-enemy.enemy-zenakado .enemy-art-image{
-  transform:translate(-50%,24px);
+  /* Fit the silhouette between the nameplate and HP meter (Seripes framing). */
+  inset:-37px 0 35px;
+  container-type:size;
+  transform:none;
 }
 /* game.css の汎用モーションは transform:scale(1) を含み、拡大したボスだけ
    攻撃・被弾中に縮んでいた。移動を translate で行い通常の拡大率を維持する。 */
@@ -1526,9 +1525,9 @@
   75%{translate:-2px 0;filter:brightness(1.5)}
 }
 #game .boss-enemy .noel-sprite{
-  width:min(110vw,480px);
-  height:calc(100% + 82px);
-  translate:0 30px;
+  width:100%;
+  height:100%;
+  translate:0;
 }
 #game .boss-enemy .enemy-hud{
   bottom:-11px;
@@ -1540,7 +1539,7 @@
   clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
 }
 @media (max-width: 370px) and (max-height: 720px) {
-  #game .boss-enemy.enemy-d6MidBoss2 .enemy-visual { bottom: 50px; }
+  #game .boss-enemy.enemy-d6MidBoss2 .enemy-visual { bottom: 58px; }
   #game .boss-enemy.enemy-d6MidBoss2 .enemy-hud { bottom: 12px; }
 }
 #game .boss-enemy .enemy-hud label{font-size:8px;text-align:center}
@@ -1707,10 +1706,59 @@
 @media(max-width:393px){#game .command-panel{height:110px;min-height:110px}}
 @media(max-height:720px){#game .command-panel{height:105px;min-height:105px}}
 
-/* 翼を広げるヴァベルの左右にタップ可能な余白を残す。 */
-#game .boss-enemy.enemy-roseCantor .enemy-art-image {
-  max-width: calc(96vw / var(--boss-art-scale, 1));
+/* Transparent margins in these originals are part of the canvas. Fit their visible
+   pixels to the same box as tightly cropped boss art, anchored at the feet. */
+#game .boss-art[src$="/battle-first-encounter.png"] {
+  --silhouette-height: auto;
+  --silhouette-width: min(102.5cqw, 75.46cqh);
+  --silhouette-x: -50.15%;
+  --silhouette-y: 8.01%;
 }
-#game .boss-enemy.enemy-roseCantor .vavel-transformed {
-  max-height: calc(100% - 16px);
+#game .boss-art[src$="/battle-idle-v3.png"] {
+  --silhouette-height: auto;
+  --silhouette-width: min(107.34cqw, 83.39cqh);
+  --silhouette-x: -51.76%;
+  --silhouette-y: 19.08%;
+}
+#game .boss-art[src$="/seripes-battle-cutout.png"] {
+  --silhouette-height: auto;
+  --silhouette-width: min(105.53cqw, 91.6cqh);
+  --silhouette-x: -50%;
+  --silhouette-y: 2.37%;
+}
+#game .boss-art[src$="/miretriol-form1.webp"] {
+  --silhouette-height: auto;
+  --silhouette-width: min(129.78cqw, 67.68cqh);
+  --silhouette-x: -47.22%;
+  --silhouette-y: 0.78%;
+}
+#game .boss-art[src$="/miretriol-form2.webp"] {
+  --silhouette-height: auto;
+  --silhouette-width: min(115.45cqw, 68.09cqh);
+  --silhouette-x: -52.29%;
+  --silhouette-y: 0.85%;
+}
+#game .boss-art[src$="/miretriol-form3.webp"] {
+  --silhouette-height: auto;
+  --silhouette-width: min(127.69cqw, 134.57cqh);
+  --silhouette-x: -50.41%;
+  --silhouette-y: 0.55%;
+}
+#game .boss-art[src$="/eclaim-illustrated.webp"] {
+  --silhouette-height: auto;
+  --silhouette-width: min(114.29cqw, 71.59cqh);
+  --silhouette-x: -50.63%;
+  --silhouette-y: 2.23%;
+}
+#game .boss-art[src$="/rose-cantor-illustrated.webp"] {
+  --silhouette-height: auto;
+  --silhouette-width: min(115.52cqw, 72.32cqh);
+  --silhouette-x: -49.69%;
+  --silhouette-y: 2.66%;
+}
+#game .boss-enemy .enemy-art-image.boss-art {
+  width:var(--silhouette-width, 100%);
+  height:var(--silhouette-height, 100%);
+  transform:none;
+  translate:var(--silhouette-x, -50%) var(--silhouette-y, 0%);
 }

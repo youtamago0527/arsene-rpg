@@ -2209,21 +2209,12 @@
         // were easy to hide behind the legacy slime styles, leaving some D3
         // enemies as an apparently empty silhouette.
         const artClass = e.kind === 'boss' ? `enemy-art-image boss-art${e.spriteClass ? ' ' + e.spriteClass : ''}` : `enemy-art-image${e.spriteClass ? ' ' + e.spriteClass : ''}`;
-        // 主ボス素材は縦横比と余白量が異なるため、同じCSSサイズだけでは
-        // キャラクター本体の見かけの大きさが揃わない。足元を基準に、主要4体を
-        // 同じ「画面を占める強敵感」へ補正する（名札・HPの寸法には影響させない）。
-        const bossArtScale = e.kind === 'boss' ? ({
-          zenakado: 1.54,
-          myrthi: 1.33,
-          seripes: 1.28,
-          astact: 1.34
-        }[e.id] || Math.max(1, Math.min(1.5, Number(e.battleScale) || 1))) : 1;
         const visual = e.sprite
           ? `<div class="slime-shadow${e.kind === 'boss' ? ' boss-shadow' : ''}"></div><img class="${artClass}" src="${e.sprite}" alt="" aria-hidden="true" decoding="async">`
           : (e.kind === 'boss'
             ? `<div class="slime-shadow boss-shadow"></div><div class="noel-sprite${e.spriteClass ? ' ' + e.spriteClass : ''}"></div>`
             : `<div class="slime-shadow"></div><div class="slime"></div>`);
-        return `<div role="button" tabindex="0" class="enemy ${e.kind === 'boss' ? `boss-enemy enemy-${e.id}${bossClass}` : `enemy-${e.id}`} fighter idle delay-${i}" id="${e.uid}" data-enemy="${i}" data-enemy-id="${e.id}" data-kind="${e.kind || 'normal'}" data-size="${e.kind === 'boss' ? 'boss' : e.kind === 'rare' ? 'large' : 'normal'}" style="--boss-art-scale:${bossArtScale}" aria-label="${accessibleName}を攻撃"><div class="enemy-nameplate"><b class="enemy-slot-label" aria-hidden="true">${slotLabel}</b><span class="${nameClass}">${displayNameHtml}</span>${statuses}</div><div class="enemy-visual">${visual}</div><div class="enemy-hud${e.kind === 'boss' ? ' boss-hud' : ''}"><label>HP</label><div class="enemy-hp-meter"><i style="width:100%"></i></div><small>${e.hp.toLocaleString('ja-JP')} / ${e.stats.maxHp.toLocaleString('ja-JP')}</small></div></div>`;
+        return `<div role="button" tabindex="0" class="enemy ${e.kind === 'boss' ? `boss-enemy enemy-${e.id}${bossClass}` : `enemy-${e.id}`} fighter idle delay-${i}" id="${e.uid}" data-enemy="${i}" data-enemy-id="${e.id}" data-kind="${e.kind || 'normal'}" data-size="${e.kind === 'boss' ? 'boss' : e.kind === 'rare' ? 'large' : 'normal'}" aria-label="${accessibleName}を攻撃"><div class="enemy-nameplate"><b class="enemy-slot-label" aria-hidden="true">${slotLabel}</b><span class="${nameClass}">${displayNameHtml}</span>${statuses}</div><div class="enemy-visual">${visual}</div><div class="enemy-hud${e.kind === 'boss' ? ' boss-hud' : ''}"><label>HP</label><div class="enemy-hp-meter"><i style="width:100%"></i></div><small>${e.hp.toLocaleString('ja-JP')} / ${e.stats.maxHp.toLocaleString('ja-JP')}</small></div></div>`;
       }).join('');
       this.enemies.forEach((enemy, index) => this.bindEnemyTap(enemy, index));
       requestAnimationFrame(() => fitAllEnemyNameplates(enemyLayer));
