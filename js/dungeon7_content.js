@@ -52,29 +52,31 @@
     id: midId, dungeonId: 'dungeon7', name: 'ヴァベル', enName: 'VAVEL',
     kind: 'boss', bossRank: 'midBoss', title: '第一形態・緋薔薇の奏者', form: 1, phaseCount: 3,
     sprite: 'assets/enemy-characters/dungeon7/rose-cantor-illustrated.webp', background,
-    music: '音楽系/戦闘用/D7-弔鐘の回廊.mp3', ignoreFloorStatScale: true,
+    music: '音楽系/戦闘用/ドリス.mp3', battleScale: 1.28, ignoreFloorStatScale: true,
     stats: vavelStats(.15, .65),
     exp: 280000, gold: { min: 150000, max: 190000 }, dropTable: [], sparkLevel: 65,
     ai: [
       { id: 'roseBaton', name: '緋の指揮棒', kind: 'physical', weight: .45 },
-      { id: 'thornCadenza', name: '茨のカデンツァ', kind: 'magic', weight: .55 }
+      { id: 'thornCadenza', name: 'ドリス', kind: 'magic', weight: .55 }
     ],
     form2: {
-      title: '第二形態・荊の剣奏者', sprite: 'assets/enemy-characters/dungeon7/vavel-form2.webp',
-      transitionLine: 'ヴァベルの指揮棒が細剣に変わる。荊をまとった右腕が次の拍を刻む！',
+      title: '第二形態・堕ちた薔薇天使', sprite: 'assets/enemy-characters/dungeon7/vavel-fallen-angel.webp',
+      music: '音楽系/戦闘用/VoiD.mp3', battleScale: 1.30, spriteClass: 'vavel-transformed',
+      transitionLine: '薔薇窓の翼が開く。ヴァベルの微笑みの片側で、琥珀色の瞳が縦に裂けた。',
       stats: vavelStats(.20, .75),
       ai: [
-        { id: 'thornLunge', name: '荊の刺突', kind: 'physical', weight: .70 },
-        { id: 'roseRefrain', name: '緋のリフレイン', kind: 'magic', weight: .30 }
+        { id: 'thornLunge', name: '荊翼の一閃', kind: 'physical', weight: .35 },
+        { id: 'roseRefrain', name: 'VoiD', kind: 'magic', weight: .65 }
       ]
     },
     form3: {
-      title: '第三形態・戴冠の指揮者', sprite: 'assets/enemy-characters/dungeon7/vavel-form3.webp',
-      transitionLine: '荊の冠が浮かび、深紅の外套が花開く。ヴァベルの終楽章が始まった！',
+      title: '第三形態・終鐘の薔薇獣', sprite: 'assets/enemy-characters/dungeon7/vavel-cathedral-beast.webp',
+      music: '音楽系/戦闘用/irreparable.mp3', battleScale: 1.34, spriteClass: 'vavel-transformed',
+      transitionLine: '砕けた冠の下で翼が反り返る。獣となったヴァベルの胸で、最後の鐘が鳴った。',
       stats: vavelStats(.25, .85),
       ai: [
-        { id: 'thornSceptre', name: '薔薇冠の一撃', kind: 'physical', weight: .30 },
-        { id: 'lastCadence', name: '終止の大合奏', kind: 'magic', weight: .70 }
+        { id: 'thornSceptre', name: 'Suicide', kind: 'physical', weight: .30 },
+        { id: 'lastCadence', name: 'Irreparable', kind: 'magic', weight: .70 }
       ]
     }
   };

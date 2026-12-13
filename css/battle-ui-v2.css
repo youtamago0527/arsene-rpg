@@ -1706,3 +1706,11 @@
 #game .command-panel[data-layout="main"]{align-content:start}
 @media(max-width:393px){#game .command-panel{height:110px;min-height:110px}}
 @media(max-height:720px){#game .command-panel{height:105px;min-height:105px}}
+
+/* 翼を広げるヴァベルの左右にタップ可能な余白を残す。 */
+#game .boss-enemy.enemy-roseCantor .enemy-art-image {
+  max-width: calc(96vw / var(--boss-art-scale, 1));
+}
+#game .boss-enemy.enemy-roseCantor .vavel-transformed {
+  max-height: calc(100% - 16px);
+}
