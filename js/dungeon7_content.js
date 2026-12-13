@@ -60,9 +60,9 @@
       { id: 'thornCadenza', name: 'ドリス', kind: 'magic', weight: .55 }
     ],
     form2: {
-      title: '第二形態・堕ちた薔薇天使', sprite: 'assets/enemy-characters/dungeon7/vavel-rose-wings.webp',
+      title: '第二形態・堕ちた薔薇天使', sprite: 'assets/enemy-characters/dungeon7/vavel-half-beast.webp',
       music: '音楽系/戦闘用/VoiD.mp3',
-      transitionLine: 'ヴァベルの笑みはそのままに、外套の背から深紅の翼がほどけた。',
+      transitionLine: 'ヴァベルが音叉を掲げる。片目が金色に光り、黒い鉤爪の上で薔薇窓の翼が開いた。',
       stats: vavelStats(.20, .75),
       ai: [
         { id: 'thornLunge', name: '荊翼の一閃', kind: 'physical', weight: .35 },
