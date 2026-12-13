@@ -32,7 +32,7 @@
   const eclaim = D.futureBosses.eclaim;
   D.enemies[eclaim.id] = {
     ...eclaim, devOnly: false, futureOnly: false, contentState: 'released', kind: 'boss', bossRank: 'dungeonBoss',
-    sprite: 'assets/enemy-characters/dungeon7/eclaim-unmasked.webp', background,
+    sprite: 'assets/enemy-characters/dungeon7/eclaim-illustrated.webp', background,
     music: '音楽系/戦闘用/D7-エクレイム-終命の鎮魂曲.mp3', element: '闇', weaknesses: ['光'], ignoreFloorStatScale: true,
     stats: Object.fromEntries(Object.entries(D.enemies.chromatia.stats).map(([key, value]) => [key, Math.round(value * 1.5)])),
     exp: 530000, gold: { min: 320000, max: 400000 }, sparkLevel: 75, dropTable: [],
@@ -46,7 +46,7 @@
   D.enemies[midId] = {
     id: midId, dungeonId: 'dungeon7', name: '緋薔薇の奏者', enName: 'ROSE CANTOR',
     kind: 'boss', bossRank: 'midBoss', title: '喪章の礼拝堂の番人',
-    sprite: 'assets/enemy-characters/dungeon7/rose-cantor.webp', background,
+    sprite: 'assets/enemy-characters/dungeon7/rose-cantor-illustrated.webp', background,
     music: '音楽系/戦闘用/D7-弔鐘の回廊.mp3', ignoreFloorStatScale: true,
     stats: Object.fromEntries(Object.entries(D.enemies[eclaim.id].stats).map(([key, value]) =>
       [key, Math.round(value * (key === 'maxHp' ? .60 : .75))])),
