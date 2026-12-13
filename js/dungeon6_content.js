@@ -6,22 +6,23 @@
   const art = file => 'assets/enemy-characters/dungeon6/' + file + '.webp';
   const battleMusic = '音楽系/戦闘用/D6-五光のフーガ.mp3';
   const bossMusic = '音楽系/戦闘用/D6-六光の審判.mp3';
-  const D6_STAT_MULTIPLIER = 30;
+  // Keep corridor and guardian stats independent of D5 balance changes.
+  const D4_TO_D6 = 300;
   const scaleD6Stats = stats => Object.fromEntries(
-    Object.entries(stats).map(([key, value]) => [key, value * D6_STAT_MULTIPLIER])
+    Object.entries(stats).map(([key, value]) => [key, value * D4_TO_D6])
   );
   const moth = { id: 'prismMoth', name: '彩玻璃の夜蛾', sprite: art('prism-moth'),
-    stats: scaleD6Stats(D.enemies.venomWeaver.stats), statRoundingUnit: (D.enemies.venomWeaver.statRoundingUnit ?? 1) * D6_STAT_MULTIPLIER,
+    stats: scaleD6Stats(D.enemies.lanternMask.stats), statRoundingUnit: D4_TO_D6,
     ai: [{ id: 'soulBolt', name: '分光鱗粉', kind: 'magic', weight: .7 }, { id: 'attack', name: '薄刃の翅', kind: 'physical', weight: .3 }] };
   const hound = { id: 'mirrorHound', name: '黒鏡の猟犬', sprite: art('mirror-hound'),
-    stats: scaleD6Stats(D.enemies.repeatedHunter.stats), statRoundingUnit: (D.enemies.repeatedHunter.statRoundingUnit ?? 1) * D6_STAT_MULTIPLIER,
+    stats: scaleD6Stats(D.enemies.moonEdgeKnight.stats), statRoundingUnit: D4_TO_D6,
     ai: [{ id: 'ratBite', name: '反照の牙', kind: 'physical', weight: .6 }, { id: 'attack', name: '鏡爪', kind: 'physical', weight: .4 }] };
   const surveyor = { id: 'astralSurveyor', name: '星環の測律機', sprite: art('astral-surveyor'),
-    stats: scaleD6Stats(D.enemies.repeatedHunter.stats), statRoundingUnit: (D.enemies.repeatedHunter.statRoundingUnit ?? 1) * D6_STAT_MULTIPLIER,
+    stats: scaleD6Stats(D.enemies.moonEdgeKnight.stats), statRoundingUnit: D4_TO_D6,
     ai: [{ id: 'soulBolt', name: '星環照射', kind: 'magic', weight: .55 }, { id: 'attack', name: '振子撃', kind: 'physical', weight: .45 }] };
   const stageRewardRate = stage => 2 ** stage;
   const stageMultiplier = stage => 20 ** (stage - 1);
-  const bossBaseStats = scaleD6Stats(D.enemies.ostina.stats);
+  const bossBaseStats = scaleD6Stats(D.enemies.astact.stats);
   function bossStats(stage, hpRate = 1, statRate = 1) {
     return Object.fromEntries(Object.entries(bossBaseStats).map(([stat, base]) =>
       [stat, Math.round(base * (stat === 'maxHp' ? hpRate : statRate)) * stageMultiplier(stage)]));

@@ -30,13 +30,15 @@ g.profile.bossDefeated.astact = true;
 assert.equal(g.owDungeonUnlocked(advanced), true);
 assert.equal(g.helpUnlocked('otherWorldAdvanced'), true);
 const enemies = ARSENE_DATA.enemies;
+assert.equal(enemies.ow_high_slime.stats.maxHp, 25800);
+assert.equal(enemies.ow_high_warden.stats.maxHp, 1584000);
 for (const [suffix, base] of Object.entries({
   slime: 'venomWeaver', mage: 'venomWeaver', goblin: 'repeatedHunter',
   bat: 'venomWeaver', rat: 'repeatedHunter', bone: 'repeatedHunter', warden: 'ostina'
 })) {
   const enemy = enemies['ow_high_' + suffix];
   assert.deepEqual(enemy.stats, Object.fromEntries(Object.entries(enemies[base].stats)
-    .map(([stat, value]) => [stat, value * 5])));
+    .map(([stat, value]) => [stat, value * 10])));
 }
 assert.equal(advanced.battlesPerRun, 10);
 assert.equal(advanced.zakoArcanaCount, 4);
