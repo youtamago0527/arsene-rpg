@@ -47,7 +47,9 @@ game.markBossDefeated('ostina');
 assert.equal(game.isDungeonUnlocked(dungeon.id), true);
 assert.equal(game.dungeonBossEntry(dungeon.id), null);
 const d5 = game.getDungeon('dungeon5');
-const stageRates = [30, 600, 12000, 240000, 4800000, 96000000];
+assert.equal(d.enemies.prismMoth.stats.maxHp, 154800);
+assert.equal(d.enemies.chromatia.stats.maxHp, 30412800000000);
+const stageRates = [60, 1200, 24000, 480000, 9600000, 192000000];
 function compare(actual, reference, rate) {
   for (const [stat, value] of Object.entries(reference)) assert.equal(actual[stat], value * rate, stat);
 }
@@ -106,7 +108,7 @@ for (const [boss, rate, hp, other] of [
   [d.enemies.d6MidBoss2.form3, 8000, .25, .78]
 ]) {
   for (const [stat, base] of Object.entries(d.enemies.ostina.stats)) {
-    assert.equal(boss.stats[stat], Math.round(base * 30 * (stat === 'maxHp' ? hp : other)) * rate, stat);
+    assert.equal(boss.stats[stat], Math.round(base * 60 * (stat === 'maxHp' ? hp : other)) * rate, stat);
     assert.ok(Number.isSafeInteger(boss.stats[stat]));
   }
 }

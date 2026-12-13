@@ -78,17 +78,17 @@
   });
 
   // Scale corresponding D4 roles. The three Nestua forms share the existing encounter HP budget.
-  const d5Multiplier = 10;
-  const tenfoldStats = stats => Object.fromEntries(Object.entries(stats).map(([key, value]) => [key, value * d5Multiplier]));
+  const d5Multiplier = 5;
+  const scaleD5Stats = stats => Object.fromEntries(Object.entries(stats).map(([key, value]) => [key, value * d5Multiplier]));
   const fegoria = D.enemies.d4MidBoss;
   const midpointStats = Object.fromEntries(Object.entries(fegoria.stats).map(([key, value]) =>
     [key, (value + fegoria.form2.stats[key]) / 2]
   ));
   Object.assign(D.enemies, {
-    venomWeaver: enemy('venomWeaver', '毒糸の織り手', 'dungeon5', D.enemies.voidAlchemist.sprite, tenfoldStats(D.enemies.lanternMask.stats), 275, { min: 145, max: 205 }, [{ itemId: 'hunterThread', chance: .55 }], [{ id: 'soulBolt', name: '毒奏', kind: 'magic', weight: .65 }, { id: 'attack', name: '糸刃', kind: 'physical', weight: .35 }], { statRoundingUnit: d5Multiplier }),
-    repeatedHunter: enemy('repeatedHunter', '反復の狩影', 'dungeon5', D.enemies.chainReaper.sprite, tenfoldStats(D.enemies.moonEdgeKnight.stats), 310, { min: 165, max: 235 }, [{ itemId: 'venomCore', chance: .42 }, { itemId: 'hunterThread', chance: .28 }], [{ id: 'attack', name: '追い矢', kind: 'physical', weight: .55 }, { id: 'ratBite', name: '反復射', kind: 'physical', weight: .45 }], { statRoundingUnit: d5Multiplier }),
-    d5MidBoss: enemy('d5MidBoss', '毒律の追跡者', 'dungeon5', D.enemies.crimsonBehemoth.sprite, { ...tenfoldStats(fegoria.stats), maxHp: 84480 }, 1100, { min: 680, max: 880 }, [{ itemId: 'hunterThread', chance: 1 }, { itemId: 'venomCore', chance: .8 }], [{ id: 'attack', name: '追猟', kind: 'physical', weight: .5 }, { id: 'soulBolt', name: '毒律', kind: 'magic', weight: .5 }], { kind: 'boss', bossRank: 'midBoss', title: '《毒律の追跡者》', role: 'MID BOSS / ATTRITION' }),
-    ostina: enemy('ostina', 'オスティナ', 'dungeon5', D.enemies.shatteredDiva.sprite, tenfoldStats(D.enemies.astact.stats), 2400, { min: 1650, max: 2100 }, [{ itemId: 'venomCore', chance: 1 }, { itemId: 'hunterThread', chance: 1 }], [{ id: 'soulBolt', name: 'OSTINATO', kind: 'magic', weight: .48 }, { id: 'attack', name: '狩律射', kind: 'physical', weight: .32 }, { id: 'shadowBolt', name: '反復毒奏', kind: 'magic', weight: .20 }], { kind: 'boss', bossRank: 'dungeonBoss', title: '第五奏卿《反復の狩律》', role: 'BOSS / DOT & DEBUFF', battleScale: 1.2 })
+    venomWeaver: enemy('venomWeaver', '毒糸の織り手', 'dungeon5', D.enemies.voidAlchemist.sprite, scaleD5Stats(D.enemies.lanternMask.stats), 275, { min: 145, max: 205 }, [{ itemId: 'hunterThread', chance: .55 }], [{ id: 'soulBolt', name: '毒奏', kind: 'magic', weight: .65 }, { id: 'attack', name: '糸刃', kind: 'physical', weight: .35 }], { statRoundingUnit: d5Multiplier }),
+    repeatedHunter: enemy('repeatedHunter', '反復の狩影', 'dungeon5', D.enemies.chainReaper.sprite, scaleD5Stats(D.enemies.moonEdgeKnight.stats), 310, { min: 165, max: 235 }, [{ itemId: 'venomCore', chance: .42 }, { itemId: 'hunterThread', chance: .28 }], [{ id: 'attack', name: '追い矢', kind: 'physical', weight: .55 }, { id: 'ratBite', name: '反復射', kind: 'physical', weight: .45 }], { statRoundingUnit: d5Multiplier }),
+    d5MidBoss: enemy('d5MidBoss', '毒律の追跡者', 'dungeon5', D.enemies.crimsonBehemoth.sprite, { ...scaleD5Stats(fegoria.stats), maxHp: 42240 }, 1100, { min: 680, max: 880 }, [{ itemId: 'hunterThread', chance: 1 }, { itemId: 'venomCore', chance: .8 }], [{ id: 'attack', name: '追猟', kind: 'physical', weight: .5 }, { id: 'soulBolt', name: '毒律', kind: 'magic', weight: .5 }], { kind: 'boss', bossRank: 'midBoss', title: '《毒律の追跡者》', role: 'MID BOSS / ATTRITION' }),
+    ostina: enemy('ostina', 'オスティナ', 'dungeon5', D.enemies.shatteredDiva.sprite, scaleD5Stats(D.enemies.astact.stats), 2400, { min: 1650, max: 2100 }, [{ itemId: 'venomCore', chance: 1 }, { itemId: 'hunterThread', chance: 1 }], [{ id: 'soulBolt', name: 'OSTINATO', kind: 'magic', weight: .48 }, { id: 'attack', name: '狩律射', kind: 'physical', weight: .32 }, { id: 'shadowBolt', name: '反復毒奏', kind: 'magic', weight: .20 }], { kind: 'boss', bossRank: 'dungeonBoss', title: '第五奏卿《反復の狩律》', role: 'BOSS / DOT & DEBUFF', battleScale: 1.2 })
   });
 
   D.enemies.d4MidBoss.music = '音楽系/戦闘用/D4中ボス第一形態.mp3';
@@ -102,12 +102,12 @@
     battleScale: 1.12,
     form2: {
       name: 'ネストゥア', title: '', sprite: 'assets/enemy-characters/dungeon5/d5-midboss-form2.png', battleScale: 1.16,
-      stats: { ...tenfoldStats(midpointStats), maxHp: 109824 }
+      stats: { ...scaleD5Stats(midpointStats), maxHp: 54912 }
     },
     form3: {
       music: '音楽系/戦闘用/刹那第三形態.mp3',
       name: 'ネストゥア', title: '', sprite: 'assets/enemy-characters/dungeon5/d5-midboss-form3.png', battleScale: 1.2,
-      stats: { ...tenfoldStats(fegoria.form2.stats), maxHp: 164736 }
+      stats: { ...scaleD5Stats(fegoria.form2.stats), maxHp: 82368 }
     }
   });
 
@@ -140,7 +140,7 @@
   D.dungeons.push({
     id: 'dungeon5', name: '反復の狩庭', nameEn: 'OSTINATO HUNTING GROUND', background: d3bg[1], thumbnail: d3bg[1], recommendedLevel: 34,
     music: d5BattleMusic,
-    description: '毒と追撃が繰り返される狩庭。敵の戦闘能力は断月の楼閣の同格の敵の10倍。長期戦に備えて火力と回復手段を整えよう。', unlockCondition: 'dungeon4Clear', bossId: 'ostina', midBossId: 'd5MidBoss', midBossAfterFloor: 2,
+    description: '毒と追撃が繰り返される狩庭。通常敵の基礎能力は断月の楼閣の同格の敵の5倍。長期戦に備えて火力と回復手段を整えよう。', unlockCondition: 'dungeon4Clear', bossId: 'ostina', midBossId: 'd5MidBoss', midBossAfterFloor: 2,
     floors: [
       floor('d5f1', '毒糸の林廊', '1F VENOM THREAD', 6, d3bg[0], ['hunterThread'], d5FloorScale(0, 1), [{ id: 'venomWeaver', weight: 5 }, { id: 'repeatedHunter', weight: 3 }]),
       floor('d5f2', '追跡の広間', '2F TRACKING HALL', 7, d3bg[1], ['hunterThread', 'venomCore'], d5FloorScale(1, 1.15), [{ id: 'venomWeaver', weight: 4 }, { id: 'repeatedHunter', weight: 5 }]),
