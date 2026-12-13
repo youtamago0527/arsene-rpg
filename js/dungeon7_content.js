@@ -52,7 +52,7 @@
     id: midId, dungeonId: 'dungeon7', name: 'ヴァベル', enName: 'VAVEL',
     kind: 'boss', bossRank: 'midBoss', title: '第一形態・緋薔薇の奏者', form: 1, phaseCount: 3,
     sprite: 'assets/enemy-characters/dungeon7/rose-cantor-illustrated.webp', background,
-    music: '音楽系/戦闘用/ドリス.mp3', battleScale: 1.28, ignoreFloorStatScale: true,
+    music: '音楽系/戦闘用/ドリス.mp3', ignoreFloorStatScale: true,
     stats: vavelStats(.15, .65),
     exp: 280000, gold: { min: 150000, max: 190000 }, dropTable: [], sparkLevel: 65,
     ai: [
@@ -60,9 +60,9 @@
       { id: 'thornCadenza', name: 'ドリス', kind: 'magic', weight: .55 }
     ],
     form2: {
-      title: '第二形態・堕ちた薔薇天使', sprite: 'assets/enemy-characters/dungeon7/vavel-fallen-angel.webp',
-      music: '音楽系/戦闘用/VoiD.mp3', battleScale: 1.30, spriteClass: 'vavel-transformed',
-      transitionLine: '薔薇窓の翼が開く。ヴァベルの微笑みの片側で、琥珀色の瞳が縦に裂けた。',
+      title: '第二形態・堕ちた薔薇天使', sprite: 'assets/enemy-characters/dungeon7/vavel-rose-wings.webp',
+      music: '音楽系/戦闘用/VoiD.mp3',
+      transitionLine: 'ヴァベルの笑みはそのままに、外套の背から深紅の翼がほどけた。',
       stats: vavelStats(.20, .75),
       ai: [
         { id: 'thornLunge', name: '荊翼の一閃', kind: 'physical', weight: .35 },
@@ -70,9 +70,9 @@
       ]
     },
     form3: {
-      title: '第三形態・終鐘の薔薇獣', sprite: 'assets/enemy-characters/dungeon7/vavel-cathedral-beast.webp',
-      music: '音楽系/戦闘用/irreparable.mp3', battleScale: 1.34, spriteClass: 'vavel-transformed',
-      transitionLine: '砕けた冠の下で翼が反り返る。獣となったヴァベルの胸で、最後の鐘が鳴った。',
+      title: '第三形態・終鐘の薔薇獣', sprite: 'assets/enemy-characters/dungeon7/vavel-rose-seraph.webp',
+      music: '音楽系/戦闘用/irreparable.mp3',
+      transitionLine: '四枚の翼が弧を描く。頭上をかすめたヴァベルの胸で、最後の鐘が鳴った。',
       stats: vavelStats(.25, .85),
       ai: [
         { id: 'thornSceptre', name: 'Suicide', kind: 'physical', weight: .30 },
