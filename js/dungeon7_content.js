@@ -32,8 +32,8 @@
   const eclaim = D.futureBosses.eclaim;
   D.enemies[eclaim.id] = {
     ...eclaim, devOnly: false, futureOnly: false, contentState: 'released', kind: 'boss', bossRank: 'dungeonBoss',
-    sprite: 'assets/enemy-characters/dungeon2/requiemKnight.png', background,
-    music: d6.music, element: '闇', weaknesses: ['光'], ignoreFloorStatScale: true,
+    sprite: 'assets/enemy-characters/dungeon7/eclaim.webp', background,
+    music: '音楽系/戦闘用/D7-エクレイム-終命の鎮魂曲.mp3', element: '闇', weaknesses: ['光'], ignoreFloorStatScale: true,
     stats: Object.fromEntries(Object.entries(D.enemies.chromatia.stats).map(([key, value]) => [key, Math.round(value * 1.5)])),
     exp: 530000, gold: { min: 320000, max: 400000 }, sparkLevel: 75, dropTable: [],
     ai: [
@@ -50,7 +50,7 @@
   D.futureContent.releaseFlags.d7Released = true;
   D.dungeons.push({
     id: 'dungeon7', name: '鎮魂曲', nameEn: 'REQUIEM', unlockCondition: 'dungeon6Clear',
-    bossId: eclaim.id, background, thumbnail: background, music: d6.music,
+    bossId: eclaim.id, background, thumbnail: background, music: '音楽系/戦闘用/D7-弔鐘の回廊.mp3',
     description: '弔鐘の音をたどり、三つの階層の奥に待つ第七奏卿に挑む。',
     floors: rooms.map(([name, main, secondary], index) => {
       const rate = 1 + index * .25;

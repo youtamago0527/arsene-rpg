@@ -1,4 +1,6 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 global.window = global;
 global.addEventListener = () => {};
 const node = { classList: { add() {}, remove() {} } };
@@ -15,7 +17,21 @@ assert.equal(g.isDungeonUnlocked(id), false);
 assert.equal(g.helpUnlocked('d7Requiem'), false);
 assert.equal(g.isFloorUnlocked('d7f1'), false);
 g.startBossByKey(bossId);
-g.markBossDefeated('chromatia');
+const saveKey = data.settings.saveKey;
+const saves = new Map([[saveKey, JSON.stringify({ ...g.profile, bossDefeated: { chromatia: true } })]]);
+global.localStorage = { getItem: key => saves.get(key) ?? null, setItem: (key, value) => saves.set(key, value) };
+g.profile = g.loadProfile();
+assert.equal(g.profile.bossDefeated.chromatia, true);
+assert.equal(g.isJobUnlocked('darkKnight'), false);
+assert.deepEqual(dungeon.floors.map(floor => floor.winsToClear), [5, 5, 5]);
+const eclaim = data.enemies[bossId];
+assert.equal(decodeURI(g.bossMusicFor(bossId)), eclaim.music);
+assert.equal(decodeURI(g.bossMusicFor(bossId, 3)), eclaim.music);
+assert.notEqual(dungeon.music, g.getDungeon('dungeon6').music);
+assert.notEqual(eclaim.music, dungeon.music);
+for (const asset of [eclaim.sprite, dungeon.music, eclaim.music]) {
+  assert.ok(fs.statSync(path.resolve(__dirname, '..', asset)).size > 1000, asset);
+}
 assert.equal(g.isDungeonUnlocked(id), true);
 assert.equal(g.helpUnlocked('d7Requiem'), true);
 g.currentDungeonId = id;
@@ -63,7 +79,7 @@ async function checkBoss() {
   g.battleMode = bossId;
   g.battleRewards = { exp: 0, gold: 0, drops: {}, levels: [] };
   for (const method of ['restockKazuTakeout','cleanupBattleTransientUI','pauseAutoBattle','rollVitalGrowth','persistVitals',
-    'saveProfile','rewardHTML','growthResultHTML','jobResultHTML','jobUnlockTutorialHTML']) g[method] = noop;
+    'rewardHTML','growthResultHTML','jobResultHTML','jobUnlockTutorialHTML']) g[method] = noop;
   g.showBossRewardSequence = (_, entries) => { rewards = entries.filter(Boolean); };
   for (const expectedNotices of [1, 0]) {
     g.finished = false;
@@ -72,6 +88,15 @@ async function checkBoss() {
     assert.ok(g.isBossDefeated(bossId) && g.profile.flags.dungeon7Clear && g.profile.musicScores.requiem);
     assert.ok(g.isJobUnlocked('darkKnight'));
     assert.equal(g.profile.inventory.d7RequiemGreatsword, 1);
+    const restarted = Object.create(BattleGame.prototype);
+    restarted.profile = restarted.loadProfile();
+    assert.ok(restarted.isBossDefeated(bossId) && restarted.profile.flags.dungeon7Clear);
+    assert.ok(restarted.isJobUnlocked('darkKnight') && restarted.isWeaponTypeUnlocked('greatsword'));
+    assert.ok(restarted.profile.musicScores.requiem);
+    assert.equal(restarted.profile.inventory.d7RequiemGreatsword, 1);
+    assert.equal(restarted.profile.inventory.darkKnightProof, 1);
+    for (const floor of dungeon.floors) assert.ok(restarted.isFloorCleared(floor.id));
+    g.profile = restarted.profile;
   }
 }
 checkBoss().then(() => console.log('D7 route, hidden drop, boss cycle and repeat clear OK'));
