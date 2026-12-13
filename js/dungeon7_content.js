@@ -43,18 +43,40 @@
     ]
   };
   const midId = 'roseCantor';
+  // Split the chapel guardian's original HP budget across three movements.
+  const vavelStats = (hpRate, statRate) => Object.fromEntries(
+    Object.entries(D.enemies[eclaim.id].stats).map(([key, value]) =>
+      [key, Math.round(value * (key === 'maxHp' ? hpRate : statRate))])
+  );
   D.enemies[midId] = {
-    id: midId, dungeonId: 'dungeon7', name: '緋薔薇の奏者', enName: 'ROSE CANTOR',
-    kind: 'boss', bossRank: 'midBoss', title: '喪章の礼拝堂の番人',
+    id: midId, dungeonId: 'dungeon7', name: 'ヴァベル', enName: 'VAVEL',
+    kind: 'boss', bossRank: 'midBoss', title: '第一形態・緋薔薇の奏者', form: 1, phaseCount: 3,
     sprite: 'assets/enemy-characters/dungeon7/rose-cantor-illustrated.webp', background,
     music: '音楽系/戦闘用/D7-弔鐘の回廊.mp3', ignoreFloorStatScale: true,
-    stats: Object.fromEntries(Object.entries(D.enemies[eclaim.id].stats).map(([key, value]) =>
-      [key, Math.round(value * (key === 'maxHp' ? .60 : .75))])),
+    stats: vavelStats(.15, .65),
     exp: 280000, gold: { min: 150000, max: 190000 }, dropTable: [], sparkLevel: 65,
     ai: [
       { id: 'roseBaton', name: '緋の指揮棒', kind: 'physical', weight: .45 },
       { id: 'thornCadenza', name: '茨のカデンツァ', kind: 'magic', weight: .55 }
-    ]
+    ],
+    form2: {
+      title: '第二形態・荊の剣奏者', sprite: 'assets/enemy-characters/dungeon7/vavel-form2.webp',
+      transitionLine: 'ヴァベルの指揮棒が細剣に変わる。荊をまとった右腕が次の拍を刻む！',
+      stats: vavelStats(.20, .75),
+      ai: [
+        { id: 'thornLunge', name: '荊の刺突', kind: 'physical', weight: .70 },
+        { id: 'roseRefrain', name: '緋のリフレイン', kind: 'magic', weight: .30 }
+      ]
+    },
+    form3: {
+      title: '第三形態・戴冠の指揮者', sprite: 'assets/enemy-characters/dungeon7/vavel-form3.webp',
+      transitionLine: '荊の冠が浮かび、深紅の外套が花開く。ヴァベルの終楽章が始まった！',
+      stats: vavelStats(.25, .85),
+      ai: [
+        { id: 'thornSceptre', name: '薔薇冠の一撃', kind: 'physical', weight: .30 },
+        { id: 'lastCadence', name: '終止の大合奏', kind: 'magic', weight: .70 }
+      ]
+    }
   };
   const rooms = [
     ['弔鐘の門', 'knellScarab', 'pallRaven'],

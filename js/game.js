@@ -1955,7 +1955,7 @@
     }
     isPendingBossTransform(enemy) {
       if (!enemy) return false;
-      if (enemy.id === 'd6MidBoss2' && this.battleMode === enemy.id) return (enemy.form ?? 1) < 3;
+      if ((enemy.id === 'd6MidBoss2' || enemy.id === 'roseCantor') && this.battleMode === enemy.id) return !!D.enemies[enemy.id]?.[`form${(enemy.form ?? 1) + 1}`];
       return ((enemy.form === 1 && ((this.battleMode === 'versicrell' && enemy.id === 'versicrell') || (this.battleMode === 'd4MidBoss' && enemy.id === 'd4MidBoss'))) || (this.battleMode === 'd5MidBoss' && enemy.id === 'd5MidBoss' && enemy.form < 3));
     }
     async transformFegoria(enemy) {
@@ -2012,16 +2012,17 @@
       this.setLog(nextForm === 2 ? '侵蝕が全身へ広がり、NESTUAの力が増幅した！' : 'NESTUAは巨大な完全異形へ変貌した！');
       await this.battleSleep(900); this.turn++; this.locked = false; this.showMainCommands();
     }
-    async transformMiretriol(enemy) {
+    async transformStagedBoss(enemy) {
       const next = (enemy.form ?? 1) + 1, form = D.enemies[enemy.id]?.[`form${next}`];
       if (!form) return;
-      this.flashTitle(next === 2 ? 'SECOND FORM' : 'THIRD FORM', 'MIRETRIOL');
-      this.setLog(next === 2 ? '鏡の中の姿が、ミレトリオルの片身を呑み込む。' : '鏡が砕け、ミレトリオルは硝子の獣へと変貌した！');
+      const isMiretriol = enemy.id === 'd6MidBoss2';
+      this.flashTitle(next === 2 ? 'SECOND FORM' : 'THIRD FORM', isMiretriol ? 'MIRETRIOL' : enemy.enName);
+      this.setLog(form.transitionLine ?? (next === 2 ? '鏡の中の姿が、ミレトリオルの片身を呑み込む。' : '鏡が砕け、ミレトリオルは硝子の獣へと変貌した！'));
       await this.battleSleep(650);
       const stats = this.applyBossOverdriveStats ? this.applyBossOverdriveStats(enemy.id, { ...form.stats }) : { ...form.stats };
       Object.assign(enemy, {
         ...form, stats, hp: stats.maxHp, alive: true, form: next, rolledDrops: null,
-        miretriolStep: 0, miretriolMirror: null, miretriolUmbrella: false, mdefBuffUntil: 0
+        ...(isMiretriol ? { miretriolStep: 0, miretriolMirror: null, miretriolUmbrella: false, mdefBuffUntil: 0 } : {})
       });
       this.endPlayerTurn();
       this.turn++;
@@ -2033,7 +2034,7 @@
       this.showMainCommands();
     }
     async transformPendingBoss(enemy) {
-      if (enemy.id === 'd6MidBoss2') return this.transformMiretriol(enemy);
+      if (enemy.id === 'd6MidBoss2' || enemy.id === 'roseCantor') return this.transformStagedBoss(enemy);
       if (this.battleMode === 'versicrell') return this.transformVersicrell(enemy);
       if (this.battleMode === 'd4MidBoss') return this.transformFegoria(enemy);
       if (this.battleMode === 'd5MidBoss') return this.transformD5MidBoss(enemy);

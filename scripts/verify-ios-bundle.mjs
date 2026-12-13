@@ -15,6 +15,8 @@ const sentinels = [
   'assets/bg/dungeon7/requiem-hall.webp',
   'assets/enemy-characters/dungeon7/eclaim-illustrated.webp',
   'assets/enemy-characters/dungeon7/rose-cantor-illustrated.webp',
+  'assets/enemy-characters/dungeon7/vavel-form2.webp',
+  'assets/enemy-characters/dungeon7/vavel-form3.webp',
   '音楽系/戦闘用/D7-弔鐘の回廊.mp3',
   '音楽系/戦闘用/D7-エクレイム-終命の鎮魂曲.mp3',
   'js/dungeon7_content.js',
