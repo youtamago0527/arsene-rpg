@@ -36,31 +36,31 @@
     d4MoonKatana: { id: 'd4MoonKatana', name: '月鋼の刀', category: 'equipment', slot: 'rightHand', rarity: 'rare', stars: 2, catalogDungeon: 'dungeon4', description: '月刃鉱を打った、扱いやすい工房刀。' },
     d4FlashCoat: { id: 'd4FlashCoat', name: '瞬歩の外套', category: 'equipment', slot: 'body', rarity: 'rare', stars: 2, catalogDungeon: 'dungeon4', description: '短い踏み込みを妨げない軽装。' },
     d4SightCharm: { id: 'd4SightCharm', name: '見切りの緒', category: 'equipment', slot: 'accessory', rarity: 'rare', stars: 2, catalogDungeon: 'dungeon4', description: '敵の初動を読むための組紐。' },
-    d5HunterBow: { id: 'd5HunterBow', name: '狩律の弓', category: 'equipment', slot: 'rightHand', rarity: 'rare', stars: 2, catalogDungeon: 'dungeon5', description: '狩律糸を張ったD5の工房弓。' },
-    d5VenomVest: { id: 'd5VenomVest', name: '毒避けの狩装', category: 'equipment', slot: 'body', rarity: 'rare', stars: 2, catalogDungeon: 'dungeon5', description: '毒奏核を封じた狩人用の軽装。' },
-    d5TrackerCharm: { id: 'd5TrackerCharm', name: '追跡者の標', category: 'equipment', slot: 'accessory', rarity: 'rare', stars: 2, catalogDungeon: 'dungeon5', description: '獲物の気配を捉える小さな標。' }
+    d5HunterBow: { id: 'd5HunterBow', name: '狩律の弓', category: 'equipment', slot: 'rightHand', rarity: 'rare', stars: 3, source: 'workshop', catalogDungeon: 'dungeon5', description: '狩律糸を張ったD5の工房弓。' },
+    d5VenomVest: { id: 'd5VenomVest', name: '毒避けの狩装', category: 'equipment', slot: 'body', rarity: 'rare', stars: 3, source: 'workshop', catalogDungeon: 'dungeon5', description: '毒奏核を封じた狩人用の軽装。' },
+    d5TrackerCharm: { id: 'd5TrackerCharm', name: '追跡者の標', category: 'equipment', slot: 'accessory', rarity: 'rare', stars: 3, source: 'workshop', catalogDungeon: 'dungeon5', description: '獲物の気配を捉える小さな標。' }
   });
   Object.assign(D.weapons, {
     splurgeGuitar: { id: 'splurgeGuitar', name: '《奮発して買ったギター》', nameEn: 'THE GUITAR I SPLURGED ON', dungeonId: 'dungeon4', weaponType: 'instrument', battlePose: 'guitar', weaponSprite: 'guitar_versicrell', battleSprite: null, attackMotion: 'soundCast', damageStat: 'dex', power: 6.4, magicAttackPower: 464, guitarSeriesId: 'secretGuitar', guitarSkillTree: 'versicrellGuitar', bonuses: { dex: 32, mag: 24, agi: 14, critBonus: .10 }, effects: { criticalRateBonus: .10, magicDamagePercent: .15 } },
     memberGiftGuitar: { id: 'memberGiftGuitar', name: '《メンバーからもらったギター》', nameEn: 'A GUITAR FROM THE BAND', dungeonId: 'dungeon5', weaponType: 'instrument', battlePose: 'guitar', weaponSprite: 'guitar_versicrell', battleSprite: null, attackMotion: 'soundCast', damageStat: 'dex', power: 6.8, magicAttackPower: 620, guitarSeriesId: 'secretGuitar', guitarSkillTree: 'versicrellGuitar', bonuses: { dex: 38, mag: 30, agi: 18, critBonus: .12 }, effects: { criticalRateBonus: .12, magicDamagePercent: .18 } },
     d4MoonKatana: { id: 'd4MoonKatana', name: '月鋼の刀', dungeonId: 'dungeon4', weaponType: 'sword', weaponSubtype: 'katana', twoHanded: true, attackMotion: 'slash', attackPower: 42, bonuses: { agi: 7, dex: 5 }, effects: { criticalRateBonus: .05 } },
-    d5HunterBow: { id: 'd5HunterBow', name: '狩律の弓', dungeonId: 'dungeon5', weaponType: 'bow', attackMotion: 'shoot', attackPower: 48, bonuses: { dex: 10, agi: 4 }, effects: { criticalRateBonus: .04 } }
+    d5HunterBow: { id: 'd5HunterBow', name: '狩律の弓', dungeonId: 'dungeon5', weaponType: 'bow', attackMotion: 'shoot', attackPower: 220, effects: { criticalRateBonus: .04 } }
   });
   Object.assign(D.armors, {
     d4FlashCoat: { id: 'd4FlashCoat', name: '瞬歩の外套', slot: 'body', defensePower: 38, magicDefensePower: 30, bonuses: { agi: 8, maxHp: 35 } },
-    d5VenomVest: { id: 'd5VenomVest', name: '毒避けの狩装', slot: 'body', defensePower: 45, magicDefensePower: 42, bonuses: { dex: 8, maxHp: 45 } }
+    d5VenomVest: { id: 'd5VenomVest', name: '毒避けの狩装', slot: 'body', defensePower: 220, magicDefensePower: 240 }
   });
   Object.assign(D.accessories, {
     d4SightCharm: { id: 'd4SightCharm', name: '見切りの緒', bonuses: { agi: 6, dex: 4 }, effects: { criticalRateBonus: .03 } },
-    d5TrackerCharm: { id: 'd5TrackerCharm', name: '追跡者の標', bonuses: { dex: 8, luk: 3 }, effects: { criticalRateBonus: .03 } }
+    d5TrackerCharm: { id: 'd5TrackerCharm', name: '追跡者の標', effects: { criticalRateBonus: .05, magicDamageReductionPercent: .08 } }
   });
   Object.assign(D.recipes, {
     d4MoonKatana: { id: 'd4MoonKatana', name: '月鋼の刀', craftCategory: 'weapon', dungeonId: 'dungeon4', materialUnlockId: 'flashSteel', resultItemId: 'd4MoonKatana', resultCount: 1, gold: 1400, materials: [{ itemId: 'flashSteel', count: 6 }, { itemId: 'moonEdgeOre', count: 4 }] },
     d4FlashCoat: { id: 'd4FlashCoat', name: '瞬歩の外套', craftCategory: 'armor', dungeonId: 'dungeon4', materialUnlockId: 'flashSteel', resultItemId: 'd4FlashCoat', resultCount: 1, gold: 1200, materials: [{ itemId: 'flashSteel', count: 5 }, { itemId: 'moonEdgeOre', count: 3 }] },
     d4SightCharm: { id: 'd4SightCharm', name: '見切りの緒', craftCategory: 'armor', dungeonId: 'dungeon4', materialUnlockId: 'moonEdgeOre', resultItemId: 'd4SightCharm', resultCount: 1, gold: 1000, materials: [{ itemId: 'moonEdgeOre', count: 5 }, { itemId: 'flashSteel', count: 2 }] },
-    d5HunterBow: { id: 'd5HunterBow', name: '狩律の弓', craftCategory: 'weapon', dungeonId: 'dungeon5', materialUnlockId: 'hunterThread', resultItemId: 'd5HunterBow', resultCount: 1, gold: 2100, materials: [{ itemId: 'hunterThread', count: 6 }, { itemId: 'venomCore', count: 4 }] },
-    d5VenomVest: { id: 'd5VenomVest', name: '毒避けの狩装', craftCategory: 'armor', dungeonId: 'dungeon5', materialUnlockId: 'hunterThread', resultItemId: 'd5VenomVest', resultCount: 1, gold: 1800, materials: [{ itemId: 'hunterThread', count: 5 }, { itemId: 'venomCore', count: 3 }] },
-    d5TrackerCharm: { id: 'd5TrackerCharm', name: '追跡者の標', craftCategory: 'armor', dungeonId: 'dungeon5', materialUnlockId: 'venomCore', resultItemId: 'd5TrackerCharm', resultCount: 1, gold: 1600, materials: [{ itemId: 'venomCore', count: 5 }, { itemId: 'hunterThread', count: 2 }] }
+    d5HunterBow: { id: 'd5HunterBow', name: '狩律の弓', progressionRecipe: true, craftCategory: 'weapon', dungeonId: 'dungeon5', materialUnlockId: 'hunterThread', resultItemId: 'd5HunterBow', resultCount: 1, gold: 2100, materials: [{ itemId: 'hunterThread', count: 6 }, { itemId: 'venomCore', count: 4 }] },
+    d5VenomVest: { id: 'd5VenomVest', name: '毒避けの狩装', progressionRecipe: true, craftCategory: 'armor', dungeonId: 'dungeon5', materialUnlockId: 'hunterThread', resultItemId: 'd5VenomVest', resultCount: 1, gold: 1800, materials: [{ itemId: 'hunterThread', count: 5 }, { itemId: 'venomCore', count: 3 }] },
+    d5TrackerCharm: { id: 'd5TrackerCharm', name: '追跡者の標', progressionRecipe: true, craftCategory: 'armor', dungeonId: 'dungeon5', materialUnlockId: 'venomCore', resultItemId: 'd5TrackerCharm', resultCount: 1, gold: 1600, materials: [{ itemId: 'venomCore', count: 5 }, { itemId: 'hunterThread', count: 2 }] }
   });
 
   const enemy = (id, name, dungeonId, sprite, stats, exp, gold, drops, ai, extra = {}) => ({
