@@ -70,9 +70,9 @@
       ]
     },
     form3: {
-      title: '第三形態・荊翼のヴァベル', sprite: 'assets/enemy-characters/dungeon7/vavel-thornwing.webp',
+      title: '第三形態・荊翼竜ヴァベル', sprite: 'assets/enemy-characters/dungeon7/vavel-rose-wyrm.webp',
       music: '音楽系/戦闘用/irreparable-battle-inst.mp3',
-      transitionLine: '音叉がひときわ高く鳴る。二対の翼を打ち下ろし、ヴァベルの鉤爪が眼前に迫った。',
+      transitionLine: '二本の角が音叉のように鳴り合う。深紅の翼が広がり、巨竜の咆哮が礼拝堂を揺らした。',
       stats: vavelStats(.25, .85),
       ai: [
         { id: 'thornSceptre', name: 'Suicide', kind: 'physical', weight: .30 },
