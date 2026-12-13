@@ -69,6 +69,35 @@
     }
   };
 
+  // D7の通常敵。道中ルールと報酬が決まるまでは検証用に留める。
+  const requiemEnemy = (id, name, sprite, stats, ai) => ({
+    id, name, dungeonId: 'dungeon7', ...DEV,
+    sprite: 'assets/enemy-characters/dungeon7/' + sprite + '.webp',
+    stats, ai, exp: 0, gold: 0, dropTable: []
+  });
+  D.futureContent.dungeon7 = {
+    enemies: [
+      requiemEnemy('knellScarab', '弔鐘甲虫', 'knell-scarab',
+        { maxHp: 192000, atk: 22000, def: 29000, mag: 9000, mnd: 15000, dex: 14500, agi: 10500, spd: 10500 },
+        [
+          { id: 'attack', name: '鐘突き', kind: 'physical', weight: .70 },
+          { id: 'knellWard', name: '弔鐘の守り', kind: 'defBuff', rate: .20, turns: 2, weight: .30 }
+        ]),
+      requiemEnemy('pallRaven', '喪章の渡鴉', 'pall-raven',
+        { maxHp: 112000, atk: 25500, def: 14300, mag: 9800, mnd: 13800, dex: 23200, agi: 25400, spd: 25400 },
+        [
+          { id: 'ratBite', name: '封蝋の嘴', kind: 'physical', weight: .55 },
+          { id: 'attack', name: '喪帯の翼', kind: 'physical', weight: .45 }
+        ]),
+      requiemEnemy('hollowOrganist', '虚ろの奏管師', 'hollow-organist',
+        { maxHp: 132000, atk: 12800, def: 13500, mag: 30600, mnd: 22400, dex: 17000, agi: 14400, spd: 14400 },
+        [
+          { id: 'soulBolt', name: '送葬の和音', kind: 'magic', weight: .80 },
+          { id: 'attack', name: '指揮打ち', kind: 'physical', weight: .20 }
+        ])
+    ]
+  };
+
   D.futureBossRewards = {
     astact: { bossId: 'astact', scoreId: 'staccato', proofItemId: 'roninProof', unlockJobId: 'ronin', releaseFlag: 'd4Released', ...DEV },
     ostina: { bossId: 'ostina', scoreId: 'ostinato', proofItemId: 'hunterProof', unlockJobId: 'hunter', unlockWeaponMastery: 'bow', releaseFlag: 'd5Released', ...DEV },

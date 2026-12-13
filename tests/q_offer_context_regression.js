@@ -19,7 +19,24 @@ assert.match(game, /arseneQOffer\?\.battleHTML/, '戦闘MENUへAUTO×2・一掃�
 assert.match(offer, /q-battle-offers[\s\S]*AUTO ×2[\s\S]*一掃/, '戦闘MENU用の2操作を同じブロックへ置く');
 assert.match(game, /arseneQOffer\?\.foodHTML/, 'カズのまかないへ広告料理メニューを表示する');
 assert.match(offer, /強昆布ラーメン[\s\S]*海老味噌ラーメン[\s\S]*ホタテ塩バターラーメン[\s\S]*カニ味噌ラーメン/, '広告料理4品を指定順で表示する');
-assert.match(offer, /exp2Uses[\s\S]*gold2Uses/, 'EXP・GOLD広告料理の日次回数を別々に保存する');
+// A save that used both daily servings can immediately extend each meal again.
+const hour = 60 * 60 * 1000;
+const expiry = Date.now() + hour;
+const profile = { rewardState: { dateKey: new Date().toLocaleDateString('ja-JP'), exp2Uses: 2, gold2Uses: 2,
+  exp2ExpiresAt: expiry, gold2ExpiresAt: expiry, reviveUses: 2 } };
+const browser = { arseneGame: { profile }, addEventListener() {} };
+require('node:vm').runInNewContext(offer, { window: browser, document: { addEventListener() {}, getElementById() {}, querySelector() {} } });
+const menu = browser.arseneQOffer;
+for (const type of ['exp2', 'gold2']) {
+  for (let use = 1; use <= 4; use++) {
+    assert.ok(menu.canUse(type));
+    assert.equal(menu.grant(type), true);
+    assert.equal(profile.rewardState[type + 'ExpiresAt'], expiry + use * hour);
+  }
+}
+assert.equal(menu.canUse('revive'), false);
+assert.match(menu.foodHTML(), /回数制限なし/);
+assert.doesNotMatch(menu.foodHTML(), /Infinity|本日分終了/);
 assert.match(game, /rewardExpMultiplier\(\)[\s\S]*isActive\?\.\('exp2'\)/, '強昆布ラーメンを通常ダンジョンEXPへ接続する');
 assert.match(game, /rewardGoldMultiplier\(\)[\s\S]*isActive\?\.\('gold2'\)/, '海老味噌ラーメンを通常ダンジョンGOLDへ接続する');
 assert.match(game, /id: 'ad-effects'[\s\S]*adEffectsHTML/, '拠点設定へ広告効果タブを追加する');

@@ -12,6 +12,9 @@ const sentinels = [
   'css/ios-safe-area.css',
   'js/audio-runtime-20260904.js',
   'js/admob.js',
+  'assets/bg/dungeon7/requiem-hall.webp',
+  'js/dungeon7_content.js',
+  'js/dungeon7_job.js',
   'js/data.js',
   'js/game.js',
   'js/start-flow.js'
