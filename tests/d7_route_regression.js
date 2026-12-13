@@ -17,6 +17,7 @@ assert.equal(g.isDungeonUnlocked(id), false);
 assert.equal(g.helpUnlocked('d7Requiem'), false);
 assert.equal(g.isFloorUnlocked('d7f1'), false);
 g.startBossByKey(bossId);
+g.startBossByKey('roseCantor');
 const saveKey = data.settings.saveKey;
 const saves = new Map([[saveKey, JSON.stringify({ ...g.profile, bossDefeated: { chromatia: true } })]]);
 global.localStorage = { getItem: key => saves.get(key) ?? null, setItem: (key, value) => saves.set(key, value) };
@@ -29,7 +30,7 @@ assert.equal(decodeURI(g.bossMusicFor(bossId)), eclaim.music);
 assert.equal(decodeURI(g.bossMusicFor(bossId, 3)), eclaim.music);
 assert.notEqual(dungeon.music, g.getDungeon('dungeon6').music);
 assert.notEqual(eclaim.music, dungeon.music);
-for (const asset of [eclaim.sprite, dungeon.music, eclaim.music]) {
+for (const asset of [data.enemies[dungeon.midBossId].sprite, eclaim.sprite, dungeon.music, eclaim.music]) {
   assert.ok(fs.statSync(path.resolve(__dirname, '..', asset)).size > 1000, asset);
 }
 assert.equal(g.isDungeonUnlocked(id), true);
@@ -37,31 +38,48 @@ assert.equal(g.helpUnlocked('d7Requiem'), true);
 g.currentDungeonId = id;
 assert.equal(g.dungeonBossEntry(id), null);
 g.startBossByKey(bossId);
-for (const [index, floor] of dungeon.floors.entries()) {
-  assert.ok(g.isFloorUnlocked(floor.id));
-  if (dungeon.floors[index + 1]) assert.equal(g.isFloorUnlocked(dungeon.floors[index + 1].id), false);
-  g.currentFloorId = floor.id;
-  for (const entry of floor.encounterProgression[0].pool) {
-    const enemy = g.makeEnemy(entry.id, 0);
-    assert.ok(enemy.alive && enemy.exp > 0 && enemy.gold.min > 0);
-    assert.ok(Object.values(enemy.stats).every(value => Number.isSafeInteger(value) && value > 0));
+async function checkRoute() {
+  for (const [index, floor] of dungeon.floors.entries()) {
+    assert.ok(g.isFloorUnlocked(floor.id));
+    if (dungeon.floors[index + 1]) assert.equal(g.isFloorUnlocked(dungeon.floors[index + 1].id), false);
+    g.currentFloorId = floor.id;
+    for (const entry of floor.encounterProgression[0].pool) {
+      const enemy = g.makeEnemy(entry.id, 0);
+      assert.ok(enemy.alive && enemy.exp > 0 && enemy.gold.min > 0);
+      assert.ok(Object.values(enemy.stats).every(value => Number.isSafeInteger(value) && value > 0));
+    }
+    for (let wins = 0; wins < floor.winsToClear; wins++) g.recordFloorWin(floor.id);
+    assert.ok(g.isFloorCleared(floor.id));
+    if (index === 1) {
+      assert.equal(g.isFloorUnlocked('d7f3'), false);
+      assert.equal(g.dungeonBossEntry(id), null);
+      const entry = g.dungeonMidBossEntry(id);
+      assert.equal(entry.key, 'roseCantor');
+      const battle = Object.create(g);
+      battle.battleMode = entry.key;
+      battle.audio = { sfx() {} };
+      battle.battleRewards = { exp: 0, gold: 0, drops: {}, levels: [] };
+      for (const name of ['restockKazuTakeout', 'cleanupBattleTransientUI', 'pauseAutoBattle', 'rollVitalGrowth', 'persistVitals',
+        'flashTitle', 'battleSleep', 'updateHUD', 'rewardHTML', 'growthResultHTML', 'jobResultHTML', 'showResult', 'offerRepeatBossMaterialDrop']) battle[name] = () => {};
+      await battle.victory();
+      g.profile = g.loadProfile();
+      assert.ok(g.isBossDefeated(entry.key) && g.isFloorUnlocked('d7f3'));
+      assert.equal(g.isJobUnlocked('darkKnight'), false);
+    }
   }
-  for (let wins = 0; wins < floor.winsToClear; wins++) g.recordFloorWin(floor.id);
-  assert.ok(g.isFloorCleared(floor.id));
+  assert.equal(g.dungeonBossEntry(id).key, bossId);
+  const guitar = 'bestFriendGuitar';
+  const sources = Object.values(data.enemies).filter(enemy => enemy.dropTable?.some(drop => drop.itemId === guitar));
+  assert.deepEqual(sources.map(e => e.id), ['hollowOrganist']);
+  assert.equal(data.weapons[guitar].enchantable, false);
+  const savedRandom = Math.random;
+  try {
+    for (const [roll, count] of [[.001999, 1], [.002, 0]]) {
+      Math.random = () => roll;
+      assert.equal(g.rollDrops(sources[0]).filter(([item]) => item === guitar).length, count);
+    }
+  } finally { Math.random = savedRandom; }
 }
-assert.equal(g.dungeonBossEntry(id).key, bossId);
-const guitar = 'bestFriendGuitar';
-const sources = Object.values(data.enemies).filter(enemy => enemy.dropTable?.some(drop => drop.itemId === guitar));
-assert.deepEqual(sources.map(e => e.id), ['hollowOrganist']);
-assert.equal(data.weapons[guitar].enchantable, false);
-const savedRandom = Math.random;
-try {
-  for (const [roll, count] of [[.001999, 1], [.002, 0]]) {
-    Math.random = () => roll;
-    assert.equal(g.rollDrops(sources[0]).filter(([item]) => item === guitar).length, count);
-  }
-} finally { Math.random = savedRandom; }
-
 async function checkBoss() {
   const enemy = g.makeEnemy(bossId, 0), seen = [], defenseFactors = [];
   const noop = () => {};
@@ -99,4 +117,4 @@ async function checkBoss() {
     g.profile = restarted.profile;
   }
 }
-checkBoss().then(() => console.log('D7 route, hidden drop, boss cycle and repeat clear OK'));
+checkRoute().then(checkBoss).then(() => console.log('D7 route, hidden drop, boss cycle and repeat clear OK'));
