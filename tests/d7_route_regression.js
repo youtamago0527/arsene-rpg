@@ -71,9 +71,15 @@ async function checkRoute() {
       const template = data.enemies[entry.key];
       const forms = [template, template.form2, template.form3];
       assert.equal(new Set(forms.map(form => form.sprite)).size, 3);
+      const tracks = ['ドリス', 'VoiD', 'irreparable'];
+      assert.deepEqual(forms.map(form => form.ai.map(action => action.name)), [
+        ['緋の指揮棒', 'ドリス'], ['荊翼の一閃', 'VoiD'], ['Suicide', 'Irreparable']
+      ]);
       assert.equal(forms.reduce((total, form) => total + form.stats.maxHp, 0), Math.round(eclaim.stats.maxHp * .60));
       for (const [i, form] of forms.entries()) {
         assert.equal(vavel.form, i + 1);
+        assert.equal(decodeURI(battle.bossMusicFor(entry.key, vavel.form)), '音楽系/戦闘用/' + tracks[i] + '.mp3');
+        assert.ok(fs.existsSync(path.resolve(__dirname, '..', form.music)));
         assert.equal(vavel.sprite, form.sprite);
         assert.ok(fs.existsSync(path.resolve(__dirname, '..', form.sprite)));
         assert.equal(vavel.hp, form.stats.maxHp);
