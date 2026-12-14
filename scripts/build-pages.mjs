@@ -24,7 +24,7 @@ if (adapter) await cp('web/h5-reward.js', 'dist/h5-reward.js');
 if (h5Mode === 'test') {
   // A dedicated save and a deterministic drop allow physical-phone QA without a boss grind.
   const check = play.replace(/<script src="js\/start-flow\.js[^"]*"><\/script>/, '')
-    .replace('</body>', '<script src="/h5-phone-preview.js"></script></body>');
+    .replace('</body>', '<script src="/h5-phone-preview.js?v=2"></script></body>');
   await writeFile('dist/h5-check.html', check);
   await cp('tests/h5-phone-preview.js', 'dist/h5-phone-preview.js');
 }
