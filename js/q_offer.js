@@ -63,6 +63,7 @@
     activeTimer = null;
     const modal = activeModal;
     activeModal = null;
+    modal?._cancelWebReward?.();
     modal?.remove();
     setOfferButtonsBusy(false);
     if (notify) modal?._qOnClose?.();
@@ -78,6 +79,7 @@
   function isDaily(type) { return ['auto2', 'sweep', 'exp2', 'gold2', 'otherworld', 'revive', 'protect'].includes(type); }
   function canUse(g, type) {
     if (!g) return false;
+    if (type === 'bossDrop' && window.arseneWebBossAds && !hasAdSkip(g) && !window.arseneWebBossAds.enabled) return false;
     const d = defs[type] || defs.auto2, s = state(g);
     return !isDaily(type) || Number(s[d.key] || 0) < DAILY;
   }
@@ -134,6 +136,24 @@
       const normalCard = `<div class="q-offer-card" role="dialog" aria-label="Q offer"><button class="q-offer-close" data-q-close aria-label="閉じる">×</button><div class="q-offer-q">Q</div><small class="q-offer-kicker">Q'S OFFER</small><h2>${d.title}</h2><p>「${qCopy}」</p><div class="q-offer-ad"><span>${adStatus}</span><b data-q-countdown>${countdown}</b></div><button class="q-offer-watch" data-q-watch>${watchText}<span>${skip ? 'SKIP ENTITLEMENT' : nativeAd ? 'WATCH REWARDED AD' : 'WATCH MOCK AD'}</span></button>${['bossDrop', 'overdrive'].includes(type) ? '<button class="q-offer-decline" data-q-close>広告を見ない</button>' : ''}</div>`;
       const modal = document.createElement('div'); modal.className = 'q-offer-modal'; modal.innerHTML = type === 'revive' ? reviveCard : normalCard; if (type === 'revive') modal.classList.add('q-offer-defeat'); modal._qOnClose = d.onClose; activeModal = modal; setOfferButtonsBusy(true); document.body.appendChild(modal);
       let n = 3; const count = modal.querySelector('[data-q-countdown]'), watch = modal.querySelector('[data-q-watch]'); watch.disabled = !(skip || nativeAd);
+      if (type === 'bossDrop' && !skip && !nativeAd && window.arseneWebBossAds) {
+        const victory = g.bossMaterialOffer;
+        const profile = g.profile;
+        const available = () => activeModal === modal && g.profile === profile &&
+          g.bossMaterialOffer === victory && victory && !victory.claimed && g.finished &&
+          profile.flags.lastBattleResult === 'victory' && !document.getElementById('result')?.hidden;
+        modal._cancelWebReward = window.arseneWebBossAds.offer({
+          modal, watch, count, game: g, available,
+          grant() { if (available() && api.grant(type)) d.onGrant?.(); },
+          finish(viewed, status) {
+            if (activeModal !== modal) return;
+            closeActiveModal({ notify: !viewed });
+            if (viewed) playIntervention(g, d.forceDialogueCategory);
+            else if (status !== 'declined') window.arseneStartFlow?.toast?.('広告を完了できませんでした。そのまま先へ進めます。');
+          }
+        });
+        return true;
+      }
       activeTimer = skip || nativeAd ? null : setInterval(() => { n--; if (count) count.textContent = n; if (n <= 0) { clearInterval(activeTimer); activeTimer = null; watch.disabled = false; } }, 1000);
       modal.addEventListener('click', e => {
         if (e.target.closest('[data-q-close]')) { closeActiveModal({ notify: true }); return; }
