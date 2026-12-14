@@ -3784,7 +3784,7 @@
         setTimeout(() => {
           if (this.bossMaterialOffer !== material || result.hidden || this.resultContinue || window.arseneQOffer?.isOpen?.()) return;
           this.showBossMaterialOffer();
-        }, 300);
+        }, window.arseneWebBossAds?.enabled && !window.arseneQOffer.hasAdSkip() ? 0 : 300);
       }
     }
     showBossMaterialOffer() {
@@ -4363,7 +4363,9 @@
     }
     startBossByKey(key, bypassRematch = false) {
       const defeatedId = key === 'zenakado' ? 'zenacad' : key;
-      if (!bypassRematch && this.isBossDefeated(defeatedId) && !this.rematchProgress(key).ready) return;
+      const rematch = this.isBossDefeated(defeatedId);
+      if (!bypassRematch && rematch && !this.rematchProgress(key).ready) return;
+      if (window.arseneWebBossAds?.enabled && rematch && this.bossMaterialDropRows(D.enemies[key]).length) window.arseneWebBossAds.preload();
       this.restoreNormalDungeonJob();
       if (key === 'myrthi') { this.currentDungeonId = 'dungeon2'; this.startMyrthiBoss(); return; }
       if (key === 'versicrell') { this.currentDungeonId = 'dungeon3'; this.startVersicrellBoss(); return; }

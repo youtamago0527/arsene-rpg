@@ -71,7 +71,7 @@
     function timeout(ms) { clearTimeout(timer); timer = setTimeout(() => end('timeout'), ms); }
 
     count.textContent = '読込中';
-    watch.textContent = '広告を準備中';
+    watch.textContent = '広告を見てボス素材を追加抽選';
     watch.disabled = true;
     window.addEventListener('pagehide', leavePage);
     modal.addEventListener('click', event => {
@@ -93,7 +93,6 @@
           phase = 'ready';
           showAd = showAdFn;
           count.textContent = 'READY';
-          watch.textContent = '広告を見てボス素材を追加抽選';
           watch.disabled = false;
         },
         beforeAd() {
@@ -116,5 +115,10 @@
     }).catch(() => end('sdk-error'));
     return cancel;
   }
-  window.arseneWebBossAds = { enabled: true, offer };
+  function preload() {
+    if (!window.arseneQOffer || window.arseneQOffer.hasAdSkip()) return;
+    // Load inventory only. beforeReward still owns the prompt and the tap starts playback.
+    ready().catch(() => {});
+  }
+  window.arseneWebBossAds = { enabled: true, preload, offer };
 })();

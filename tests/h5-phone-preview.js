@@ -8,6 +8,7 @@
     const row = game.bossMaterialDropRows(enemy)[0];
     const name = data.items[row.itemId].name;
     const provider = window.arseneWebBossAds;
+    provider.preload();
     const offer = provider.offer;
     const title = document.getElementById('result-title');
     const message = document.getElementById('result-copy');

@@ -49,6 +49,14 @@ async function start(b) {
   assert.equal(browser('off').window.arseneWebBossAds.enabled, false);
   const b = browser();
   assert.equal(b.scripts.length, 0);
+  b.window.arseneQOffer = { hasAdSkip: () => true };
+  b.window.arseneWebBossAds.preload();
+  assert.equal(b.scripts.length, 0);
+  b.window.arseneQOffer.hasAdSkip = () => false;
+  b.window.arseneWebBossAds.preload(); b.window.arseneWebBossAds.preload();
+  assert.equal(b.scripts.length, 1);
+  assert.equal(b.requests.length, 1);
+  assert.equal(b.requests[0].preloadAdBreaks, 'on');
   const win = await start(b); win.enter();
   win.ad.adViewed(); win.ad.adViewed(); win.ad.afterAd(); win.ad.adBreakDone({breakStatus:'viewed'});
   assert.equal(win.grants(), 1);
