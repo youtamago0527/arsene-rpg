@@ -3,13 +3,14 @@
   'use strict';
   const mode = document.currentScript.dataset.mode;
   if (mode !== 'test' && !(mode === 'live' && location.hostname === 'arsene-rpg.pages.dev')) return;
-  if (window.Capacitor?.isNativePlatform?.()) return;
+  if (window.Capacitor?.isNativePlatform?.() || window.arseneWebBossAds?.enabled) return;
 
   const client = 'ca-pub-2798969445522147';
   let initialization;
-  function request(options) {
+  function adBreak(options) {
     (window.adsbygoogle ||= []).push(options);
   }
+  const adConfig = adBreak;
   function ready() {
     if (initialization) return initialization;
     initialization = new Promise((resolve, reject) => {
@@ -18,8 +19,16 @@
       script.crossOrigin = 'anonymous';
       if (mode === 'test') script.dataset.adbreakTest = 'on';
       script.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + client;
-      script.onerror = () => { script.remove(); reject(new Error('sdk-unavailable')); };
-      request({ preloadAdBreaks: 'on', onReady: resolve });
+      const config = { preloadAdBreaks: 'on', onReady: resolve };
+      script.onerror = () => {
+        script.remove();
+        const queue = window.adsbygoogle;
+        const index = Array.isArray(queue) ? queue.indexOf(config) : -1;
+        if (index >= 0) queue.splice(index, 1);
+        initialization = undefined;
+        reject(new Error('sdk-unavailable'));
+      };
+      adConfig(config);
       document.head.appendChild(script);
     });
     return initialization;
@@ -76,7 +85,7 @@
     timeout(15000);
     ready().then(() => {
       if (phase !== 'loading') return;
-      request({
+      adBreak({
         type: 'reward', name: 'boss-rematch-material',
         beforeReward(showAdFn) {
           if (phase !== 'loading' || !available()) return;

@@ -16,7 +16,7 @@ if (!['off', 'test', 'live'].includes(h5Mode)) throw new Error('Invalid ARSENE_H
 const playPath = 'dist/play.html';
 let play = await readFile(playPath, 'utf8');
 const config = '<script>window.arseneWebBossAds={enabled:false}</script>';
-const adapter = h5Mode === 'off' ? '' : '<script src="/h5-reward.js?v=1" data-mode="' + h5Mode + '"></script>';
+const adapter = h5Mode === 'off' ? '' : '<script src="/h5-reward.js?v=2" data-mode="' + h5Mode + '"></script>';
 play = play.replace('</head>', config + adapter + '</head>').replace(/(js\/q_offer\.js\?v=[^"]+)/, '$1-h5v1');
 await writeFile(playPath, play);
 if (adapter) await cp('web/h5-reward.js', 'dist/h5-reward.js');
