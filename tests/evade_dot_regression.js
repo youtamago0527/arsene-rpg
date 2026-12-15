@@ -47,13 +47,20 @@ async function check(job) {
       assert.equal(enemy.arrowDots.length,0);
       enemy.hp=1;
       game.applySkillDebuff(D.skills.poisonArrow,enemy);
-      let count=0;
+      let count=0, rewards=0;
+      game.rollDrops=()=>[['test',1]];
+      game.grantEnemyReward=e=>{assert.deepEqual(e.rolledDrops,[['test',1]]);rewards++;};
       game.isPendingBossTransform=()=>!!n;
       game.transformPendingBoss=()=>{count+=2;};
       game.victory=()=>{count++;};
       assert.equal(await game.finishArrowDots(),true);
       assert.equal(await game.finishArrowDots(),false);
       assert.equal(count,1+n);
+      assert.equal(rewards,n?0:1);
+      const counterTarget={hp:1,alive:true};
+      game.applyIndirectDamage(counterTarget,100);
+      game.applyIndirectDamage(counterTarget,100);
+      assert.equal(rewards,n?0:2);
     }
     if(!n)assert.ok(game.doRebirth(job).ok);
   }

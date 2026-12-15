@@ -3560,7 +3560,15 @@
       else enemy.hp = Math.max(enemy.cannotDefeat ? 1 : 0, enemy.hp - dmg);
       const el = document.getElementById(enemy.uid);
       if (el) this.floating(el, dmg, 'damage');
-      if (enemy.hp <= 0) { enemy.alive = false; el?.classList.add('defeated'); }
+      if (enemy.hp <= 0 && enemy.alive) {
+        enemy.alive = false;
+        el?.classList.add('defeated');
+        if (this.isPendingBossTransform(enemy)) enemy.rolledDrops = [];
+        else if (!enemy.rolledDrops) {
+          enemy.rolledDrops = this.rollDrops(enemy);
+          this.grantEnemyReward(enemy);
+        }
+      }
       this.updateHUD();
     }
     tickArrowDots(enemy, consume = true) {
