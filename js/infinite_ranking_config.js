@@ -1,2 +1,6 @@
-// Set the HTTPS Worker URL and enable only after the Game Center / D1 test passes.
-window.ARSENE_INFINITE_RANKING_CONFIG = { enabled: false, apiUrl: '' };
+// Release uses apiUrl once the production leaderboard is ready.
+window.ARSENE_INFINITE_RANKING_CONFIG = {
+  enabled: false,
+  apiUrl: '',
+  previewApiUrl: 'https://arsene-ios-infinite-ranking-preview.youtamago0527.workers.dev'
+};

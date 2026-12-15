@@ -1,0 +1,38 @@
+{
+  "name": "arsene-ios-infinite-ranking-preview",
+  "main": "src/durable.mjs",
+  "compatibility_date": "2026-09-18",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": true,
+  "vars": {
+    "APPLE_BUNDLE_ID": "com.arsene.remix",
+    "ALLOWED_ORIGINS": "https://localhost,capacitor://localhost"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "BOARD",
+        "class_name": "InfiniteBoard"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "InfiniteBoard"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "type": "Text",
+      "globs": [
+        "**/*.sql"
+      ],
+      "fallthrough": true
+    }
+  ]
+}

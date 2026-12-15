@@ -6,10 +6,19 @@ public class ArseneGameCenterPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "ArseneGameCenterPlugin"
     public let jsName = "ArseneGameCenter"
     public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "rankingBuildInfo", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "currentPlayer", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "authenticate", returnType: CAPPluginReturnPromise)
     ]
     private var pendingLogin: CAPPluginCall?
+
+    @objc func rankingBuildInfo(_ call: CAPPluginCall) {
+        #if DEBUG
+        call.resolve(["isDebug": true])
+        #else
+        call.resolve(["isDebug": false])
+        #endif
+    }
 
     @objc func currentPlayer(_ call: CAPPluginCall) {
         DispatchQueue.main.async {

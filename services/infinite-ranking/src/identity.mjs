@@ -35,7 +35,7 @@ export async function verifyGameCenter(data, env, now) {
   const url = new URL(data.publicKeyUrl);
   if (url.origin !== 'https://static.gc.apple.com' || url.username || url.password ||
       url.search || url.hash || !/^\/public-key\/[a-z0-9_-]+\.cer$/i.test(url.pathname)) return false;
-  const response = await fetch(url, { redirect: 'error', cf: { cacheEverything: true, cacheTtl: 3600 } });
+  const response = await fetch(url, { redirect: 'manual', cf: { cacheEverything: true, cacheTtl: 3600 } });
   if (!response.ok) throw new Error('game_center_key_unavailable');
   if (Number(response.headers.get('content-length')) > 65536) return false;
   const buffer = await response.arrayBuffer();

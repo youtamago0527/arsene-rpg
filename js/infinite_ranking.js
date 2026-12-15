@@ -1,10 +1,16 @@
-(() => {
+(async () => {
   'use strict';
   const config = window.ARSENE_INFINITE_RANKING_CONFIG;
-  if (config?.enabled !== true || !/^https:\/\//.test(config.apiUrl || '') ||
-      !window.Capacitor?.isNativePlatform?.() || window.Capacitor.getPlatform?.() !== 'ios') return;
-
-  const api = config.apiUrl.replace(/\/$/, '');
+  if (!window.Capacitor?.isNativePlatform?.() || window.Capacitor.getPlatform?.() !== 'ios') return;
+  let endpoint = config?.enabled === true ? config.apiUrl : '';
+  if (!endpoint && config?.previewApiUrl) {
+    try {
+      const build = await window.Capacitor.Plugins.ArseneGameCenter.rankingBuildInfo();
+      if (build.isDebug) endpoint = config.previewApiUrl;
+    } catch { return; }
+  }
+  if (!/^https:\/\//.test(endpoint || '')) return;
+  const api = endpoint.replace(/\/$/, '');
   const pendingKey = 'arsene.infiniteRanking.pending.v1';
   const accountKey = 'arsene.infiniteRanking.registered.v1';
   const debug = game => !!game.localScenario || Object.keys(game.profile?.infiniteScoreDebug || {}).length > 0;
@@ -100,14 +106,14 @@
   }
 
   function start(game, run) {
-    if (debug(game) || !read(accountKey, null)) return;
+    if (debug(game) || !game.isInfiniteScoreUnlocked() || !read(accountKey, null)) return;
     const pending = (async () => {
       try {
         const session = await account();
         if (!session.player.name) return null;
         const { nonce } = await withAccount('/v1/runs', { clientRunId: crypto.randomUUID() }, { playerId: session.player.id });
         const proof = { nonce, playerId: session.player.id };
-        if (game.isRun() === run) { run.rankingProof = proof; game.saveProfile(); }
+        if (game.isRun() === run && !run.rankingExcluded) { run.rankingProof = proof; game.saveProfile(); }
         return proof;
       } catch {
         notice = 'ランキングへの接続ができなかったRUNは対象外です。';
@@ -119,7 +125,7 @@
 
   async function postReturn(game, run) {
     const proof = run.rankingProof || await starts.get(run);
-    if (!proof || debug(game)) return;
+    if (!proof || run.rankingExcluded || debug(game)) return;
     const pending = read(pendingKey, []);
     if (!pending.some(item => item.nonce === proof.nonce)) {
       write(pendingKey, [...pending, { ...proof, floor: run.floor }]);
@@ -262,25 +268,46 @@
       button.type = 'button';
       button.innerHTML = '<b>無限奏廊ランキング</b><span>順位・日次報酬・週間報酬</span>';
       button.addEventListener('click', () => open(this));
-      panel.querySelector('.ow-mode-guide')?.before(button);
+      const card = panel.querySelector('.ow-mode-card.infinite');
+      if (card) card.append(button);
+      else panel.querySelector('.ow-mode-guide')?.before(button);
     };
+    function excludeEditedRun(event) {
+      const control = event.target.closest?.('[data-is-debug-key],[data-is-debug-force],[data-is-generate-specified],[data-is-action="generate"]');
+      const run = control && game.isRun();
+      if (run && !run.rankingExcluded) {
+        run.rankingExcluded = true;
+        game.saveProfile();
+      }
+    }
+    document.addEventListener('change', excludeEditedRun, true);
+    document.addEventListener('click', event => {
+      if (!event.target.closest?.('[data-is-debug-key]')) excludeEditedRun(event);
+    }, true);
     const begin = game.isBegin;
     game.isBegin = function(...args) {
       const previous = this.isRun();
       const result = begin.apply(this, args);
-      const run = this.isRun();
-      if (run && run !== previous) start(this, run);
+      const trackStart = () => {
+        const run = this.isRun();
+        if (run && run !== previous && !starts.has(run)) start(this, run);
+      };
+      if (result && typeof result.then === 'function') {
+        return result.then(value => { trackStart(); return value; });
+      }
+      trackStart();
       return result;
     };
     const returned = game.isReturnRun;
     game.isReturnRun = function(...args) {
       const run = this.isRun();
       const result = returned.apply(this, args);
-      if (run && this.profile.infiniteScore.lastResult === 'return') {
+      if (result === true && run && this.profile.infiniteScore.lastResult === 'return') {
         void postReturn(this, run).catch(() => toast('ランキング記録を保存できませんでした。'));
       }
       return result;
     };
+    if (read(pendingKey, []).length) void flush(game).catch(() => {});
     window.addEventListener('online', () => { void flush(game).catch(() => {}); });
   }
   const boot = () => window.arseneGame?.isBegin ? install(window.arseneGame) : requestAnimationFrame(boot);
