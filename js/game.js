@@ -759,7 +759,7 @@
         // 左手武器の攻撃性能は左手追撃でだけ使用する。右手火力へ二重加算しない。
         if (slot === 'leftHand' && D.weapons[id]) continue;
         // 強化はその装備自身の戦闘値へ掛かる。能力補正と特殊効果は各集計側で同率を掛ける。
-        const rate = this.enchantPowerMultiplier(this.enchantLevel(id));
+        const rate = this.enchantPowerMultiplier(this.enchantLevel(id), id);
         for (const k of BattleGame.COMBAT_KEYS) if (typeof def[k] === 'number') out[k] += def[k] * rate;
         if (typeof def.bonuses?.def === 'number') out.defensePower += def.bonuses.def * rate;
       }
@@ -817,27 +817,43 @@
       const hitChance = this.hitChanceBetween(attackerStats, defenderStats, options);
       return { hit: Math.random() < hitChance, critical: false, unavoidable: false, hitChance, criticalChance };
     }
+    enemyEvasionStats(enemy) {
+      const stats = enemy?.stats || {};
+      // 命中判定専用。敵の行動順、攻撃、表示用の素早さには触れない。
+      if (this.currentDungeonId !== 'dungeon5' || enemy?.dungeonId !== 'dungeon5' ||
+          this.owRun || this.isRun?.() || enemy.otherWorld) return stats;
+      return { ...stats, agi: this.combatAgi(stats) * .5 };
+    }
+    hunterTargetBonus(enemy, type) {
+      const active = enemy && (enemy.bindTurns > 0 || enemy.stunTurns > 0 || enemy.despairTurns > 0 ||
+        (enemy.confuseUntil > 0 && enemy.confuseUntil >= this.turn) ||
+        (enemy.defDownUntil > 0 && enemy.defDownUntil >= this.turn));
+      return active ? this.passiveRate(this.activePassiveByType(type)) : 0;
+    }
     rollPlayerAttackOutcome(skill, enemy, options = {}) {
       const weapon = options.weapon || this.equippedWeapon();
       const weaponType = options.weaponType || skill?.weaponType || weapon?.weaponType || this.equippedWeaponType();
       const stats = this.playerCombatStats(), offHandPassive = this.activePassiveByType('offHandCritical'), offHandCrit = options.offHand ? this.passiveRate(offHandPassive) : 0;
       // 左手追撃の会心上乗せも天井の内側に収める。外で足すと《追刃》のぶんだけ上限を超えていた。
       const hardMax = D.combatBalance?.critical?.hardMax ?? 1;
-      const criticalChance = Math.min(hardMax, this.criticalChanceFor(skill, stats) + offHandCrit);
+      const weakCrit = skill?.kind === 'neutral' || skill?.damageType === 'neutral' ? 0 : this.hunterTargetBonus(enemy, 'debuffedTargetCritical');
+      const criticalChance = Math.min(hardMax, this.criticalChanceFor(skill, stats) + offHandCrit + weakCrit);
+      const tracking = this.hunterTargetBonus(enemy, 'debuffedTargetAccuracy');
+      if (tracking) options = { ...options, otherModifier: (Number(options.otherModifier ?? stats.accuracyModifier) || 0) + tracking };
       const fegoriaEvasion = enemy?.id === 'd4MidBoss' && this.turn <= (enemy.hideUntil || 0) ? (enemy.specialAttacks?.hideAndSeek?.evasionRate ?? .60) : 0;
       if (fegoriaEvasion && !skill?.unavoidable && !options.unavoidable) {
-        const hitChance = this.hitChanceBetween(stats, enemy?.stats || {}, { ...options, skill, weapon, weaponType, otherModifier: (Number(options.otherModifier) || 0) - fegoriaEvasion });
+        const hitChance = this.hitChanceBetween(stats, this.enemyEvasionStats(enemy), { ...options, skill, weapon, weaponType, otherModifier: (Number(options.otherModifier) || 0) - fegoriaEvasion });
         const hit = Math.random() < hitChance, critical = hit && criticalChance > 0 && Math.random() < criticalChance;
         return { hit, critical, unavoidable: false, hitChance, criticalChance };
       }
-      return this.rollAttackOutcome(stats, enemy?.stats || {}, { ...options, skill, weapon, weaponType, criticalChance });
+      return this.rollAttackOutcome(stats, this.enemyEvasionStats(enemy), { ...options, skill, weapon, weaponType, criticalChance });
     }
     rollEnemyAttackOutcome(enemy, action = {}, options = {}) {
       return this.rollAttackOutcome(enemy?.stats || {}, this.playerCombatStats(), { ...options, skill: action, weaponType: action.weaponType || null, criticalChance: options.criticalChance || 0 });
     }
     // 旧呼び出し互換。新規処理はrollPlayerAttackOutcomeで会心→命中の順に判定する。
     hitChanceAgainst(enemy, stats = this.player?.stats || this.totalStats(), skill = {}, weapon = this.equippedWeapon()) {
-      return this.hitChanceBetween(stats, enemy?.stats || {}, { skill, weapon, weaponType: skill.weaponType || weapon?.weaponType || this.equippedWeaponType() });
+      return this.hitChanceBetween(stats, this.enemyEvasionStats(enemy), { skill, weapon, otherModifier: (Number(stats.accuracyModifier) || 0) + this.hunterTargetBonus(enemy, 'debuffedTargetAccuracy'), weaponType: skill.weaponType || weapon?.weaponType || this.equippedWeaponType() });
     }
     emitBattleEvent(type, detail = {}) {
       const event = { type, turn: this.turn || 0, timestamp: Date.now(), ...detail };
@@ -925,7 +941,7 @@
       for (const id of Object.values(equipment || {})) {
         if (!id) continue;
         const e = this.equipmentDefinition(id)?.effects;
-        const rate = this.enchantPowerMultiplier(this.enchantLevel(id));
+        const rate = this.enchantPowerMultiplier(this.enchantLevel(id), id);
         if (e && typeof e[type] === 'number') sum += e[type] * rate;
       }
       return sum;
@@ -1109,13 +1125,16 @@
       const gained = {};
       this.profile.jobGrowthGained ||= {}; const track = this.profile.jobGrowthGained[jobId] ||= {};
       // 転生倍率は「これから得る成長」にのみ掛かる。小数は growthFraction へ繰り越す。
+      // 2職から解放するJOBの固有成長のみ。親からの継承や転生回数には掛けない。
+      const compositeScale = D.jobs[jobId]?.parentJobs?.length === 2 ? 3 : 1;
       const mult = this.rebirthGrowthMultiplier(jobId);
       this.profile.growthFraction ||= {}; const frac = this.profile.growthFraction[jobId] ||= {};
       for (const [k, v] of Object.entries(table)) {
         if (!v) continue;
-        const raw = v * levels * mult + (frac[k] || 0);
-        const total = Math.floor(raw);
-        frac[k] = raw - total;
+        const raw = v * levels * compositeScale * mult + (frac[k] || 0);
+        // 浮動小数の端数で整数の成長が次のLvに持ち越されるのを防ぐ。
+        const total = Math.floor(raw + Number.EPSILON * Math.abs(raw) * 4);
+        frac[k] = Math.max(0, raw - total);
         if (!total) continue;
         // baseStats へは書き込まない。JOBごとの取得分として記録し、
         // 現在のJOBのぶんだけを totalStats() で加算する。
@@ -1371,6 +1390,8 @@
     helpUnlocked(key) {
       const f = this.profile.flags || {};
       if (key === 'runeLancer') return this.isJobUnlocked('runeLancer');
+      if (key === 'd5Accuracy') return this.isDungeonUnlocked('dungeon5');
+      if (key === 'compositeGrowth') return Object.values(D.jobs).some(job => job.parentJobs?.length === 2 && this.isJobUnlocked(job.id));
       if (key === 'd6Corridors') return D.dungeons.some(d => d.id === 'dungeon6') && this.isDungeonUnlocked('dungeon6');
       if (key === 'workshop') return !!f.noelFirstEncounterCleared;
       if (key === 'magicKnight') return this.isJobUnlocked('magicKnight');
@@ -1764,11 +1785,16 @@
       const steps = level - (table.length - 1);
       return Math.round(last * Math.pow(et.goldGrowth ?? 1.4, steps));
     }
-    enchantPowerMultiplier(level) {
+    enchantPowerMultiplier(level, id) {
       const safeLevel = Math.max(0, Number(level) || 0);
       const base = D.enchantTable?.powerRate ?? .15;
       const over = D.enchantTable?.overEnchantPowerRate ?? base * 2;
-      return 1 + Math.min(safeLevel, 3) * base + Math.max(0, safeLevel - 3) * over;
+      // 強化段階だけを保存し、旧セーブにも装備・戦闘・工房で同じ倍率を適用する。
+      const weapon = D.weapons[id];
+      const dungeon = weapon?.dungeonId || D.items[id]?.catalogDungeon;
+      const rank = Number(/^dungeon(\d+)$/.exec(dungeon)?.[1]);
+      const scale = weapon && weapon.enchantable !== false && rank >= 5 ? 5 : 1;
+      return 1 + Math.min(safeLevel, 3) * (base * scale) + Math.max(0, safeLevel - 3) * (over * scale);
     }
     equipmentDefinition(id) { return D.weapons[id] || D.accessories[id] || D.armors?.[id] || D.equipment?.[id] || null; }
     equipmentBonuses(equipment = this.profile.equipment) {
@@ -1778,7 +1804,7 @@
         result[k] = (result[k] || 0) + scaled;
       });
       Object.entries(equipment).forEach(([, id]) => {
-        const rate = this.enchantPowerMultiplier(this.enchantLevel(id));
+        const rate = this.enchantPowerMultiplier(this.enchantLevel(id), id);
         add(this.equipmentDefinition(id), rate);
       }); return result;
     }
@@ -5109,10 +5135,10 @@
       if (!groups.some(group => group.id === this.enhanceWeaponType)) this.enhanceWeaponType = groups[0]?.id;
       const groupHtml = `<div class="ws-group">${groups.map(group => `<button data-enhance-weapon-type="${group.id}" class="${this.enhanceWeaponType === group.id ? 'active' : ''}"><b>${group.name}</b><span>${group.nameEn}</span><i>${group.items.length}</i></button>`).join('')}</div>`;
       const selected = groups.find(group => group.id === this.enhanceWeaponType);
-      return `<div class="workshop-section-title"><b>武器強化</b><span>WEAPON ENCHANT</span></div>${groupHtml}<p class="workshop-warning">同じ武器1個を素材として強化します。+3までは1段15%、+4以降は1段30%上昇。+3まで成功率100%。+4以降は失敗で武器が消滅します。</p><div class="enchant-grid">${(selected?.items || []).map(cardFor).join('')}</div>`;
+      return `<div class="workshop-section-title"><b>武器強化</b><span>WEAPON ENCHANT</span></div>${groupHtml}<p class="workshop-warning">同じ武器1個を素材として強化します。1段ごとの上昇率は+3まで15%、+4以降30%。D5以降の武器はそれぞれ75%、150%。+3まで成功率100%。+4以降は失敗で武器が消滅します。</p><div class="enchant-grid">${(selected?.items || []).map(cardFor).join('')}</div>`;
     }
     enchantGainHTML(item, level = 0) {
-      const currentRate = this.enchantPowerMultiplier(level), nextRate = this.enchantPowerMultiplier(level + 1);
+      const currentRate = this.enchantPowerMultiplier(level, item?.id), nextRate = this.enchantPowerMultiplier(level + 1, item?.id);
       const values = {
         '攻撃': Number(item?.attackPower || 0),
         '魔攻': Number(item?.magicAttackPower || 0),
@@ -5558,7 +5584,7 @@
     }
     bonusText(id) {
       const def = this.equipmentDefinition(id) || {}, enchLv = this.enchantLevel(id);
-      const rate = this.enchantPowerMultiplier(enchLv);
+      const rate = this.enchantPowerMultiplier(enchLv, id);
       const format = value => { const rounded = Math.round(value * 10) / 10; return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1); };
       // 戦闘能力は日本語表示。内部キーは画面へ出さない。
       const combatLabels = { attackPower: '攻撃力', defensePower: '防御力', magicAttackPower: '魔法攻撃力', magicDefensePower: '魔法防御力' };
