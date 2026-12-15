@@ -825,7 +825,7 @@
       return { ...stats, agi: this.combatAgi(stats) * .5 };
     }
     hunterTargetBonus(enemy, type) {
-      const active = enemy && (enemy.bindTurns > 0 || enemy.stunTurns > 0 || enemy.despairTurns > 0 ||
+      const active = enemy && (enemy.arrowDots?.length || enemy.bindTurns > 0 || enemy.stunTurns > 0 || enemy.despairTurns > 0 ||
         (enemy.confuseUntil > 0 && enemy.confuseUntil >= this.turn) ||
         (enemy.defDownUntil > 0 && enemy.defDownUntil >= this.turn));
       return active ? this.passiveRate(this.activePassiveByType(type)) : 0;
@@ -862,7 +862,25 @@
       const hook = type === 'evade' ? this.onEvade : null; if (typeof hook === 'function') hook.call(this, event);
       return event;
     }
-    onEvade(_event) { /* D4以降の回避時カウンター・回復・ゲージ処理用フック */ }
+    onEvade({attacker, defender}) {
+      const player = this.player;
+      if (defender !== 'player' || !player || player.hp <= 0) return;
+      const heal = this.activePassiveByType('evadeHeal');
+      if (heal && !player.zanshinUsed) {
+        player.zanshinUsed = true;
+        const max = player.stats.maxHp;
+        const gain = Math.min(max - player.hp, Math.max(1, Math.floor(max * this.passiveRate(heal, 'maxHpRate'))));
+        if (gain > 0) {
+          player.hp += gain;
+          this.floating($('#ren'), '+' + gain, 'heal');
+          this.updateHUD();
+        }
+      }
+      const edge = this.activePassiveByType('evadeNextDamage');
+      if (edge) player.instantEdge = this.passiveRate(edge);
+      const blade = this.activePassiveByType('evadeCounter');
+      if (blade) this.rollStaccatoCounter(attacker, blade);
+    }
     // CADENZA FULL SET：本家《ソロ》を持たないJOBへ弱化版を貸す。
     // 本家を持つ魔奏士へは重ねず、発動率へ soloChanceBonus を上乗せする（§31/§43）。
     setGrantedTurnStartPassives() {
@@ -880,23 +898,19 @@
     // 独立した回避率ステータスは作らない（§39）。
     // 反撃から反撃・追撃・連舞・ACTIONが再帰しないよう、通常の攻撃処理は通さず
     // ダメージだけを直接与える（§40）。
-    rollStaccatoCounter(enemy) {
+    rollStaccatoCounter(enemy, blade = null) {
       if (this.staccatoCountering || !this.player) return;
-      const chance = Number(this.activeSetEffects().evadeCounterChance) || 0;
+      const chance = blade ? this.passiveRate(blade) : Number(this.activeSetEffects().evadeCounterChance) || 0;
       if (!chance || !enemy || enemy === 'player' || !enemy.alive || enemy.hp <= 0) return;
       if (Math.random() >= chance) return;
       this.staccatoCountering = true;
       try {
-        const rate = D.combatBalance?.staccatoCounterRate ?? .55;
+        const rate = blade ? blade.passiveEffect.power : D.combatBalance?.staccatoCounterRate ?? .55;
         const basic = this.basicAttackSkill ? this.basicAttackSkill() : { id: 'attack', kind: 'physical', power: 1 };
         const result = this.damageFor(basic, enemy, { hit: true, critical: false });
         const dmg = Math.max(1, Math.round((result?.value || 1) * rate));
-        enemy.hp = Math.max(0, enemy.hp - dmg);
-        const el = this.enemyElement ? this.enemyElement(enemy) : null;
-        if (el) this.floating(el, dmg, 'damage');
-        this.setLog(`見切りざまの反撃！ ${enemy.name}${enemy.label || ''}へ${dmg}ダメージ！`);
-        if (enemy.hp <= 0) { enemy.alive = false; el?.classList.add('defeated'); }
-        this.updateHUD();
+        this.applyIndirectDamage(enemy, dmg);
+        this.setLog(`${blade ? '《返し刃》' : '見切りざまの反撃！'} ${enemy.name}${enemy.label || ''}へ${dmg}ダメージ！`);
       } catch (error) {
         console.error('[STACCATO] 反撃の処理に失敗', error);
       } finally { this.staccatoCountering = false; }
@@ -989,6 +1003,8 @@
     passiveCurrentText(passive) {
       const e = passive?.passiveEffect; if (!e) return passive?.effectText || '';
       const rank = this.passiveEnhancementRank(passive.id);
+      if (e.type === 'ownDotDuration') return '自身が付与するDOTの持続+' + this.passiveRate(passive, 'turns') + 'T';
+      if (e.type === 'evadeHeal') return passive.effectText.replace('3%', Math.round(this.passiveRate(passive, 'maxHpRate') * 100) + '%');
       if (!e.rate) {
         if (!rank) return passive?.effectText || '';
         const labels = { damagePerStack: '連舞1段階の与ダメ', maxCriticalBonus: 'MAX時の会心', comboBonusOnCritical: '左手会心時の連舞追加', agiRate: 'MAX時の素早さ', offHandRate: 'MAX時の左手追撃', chance: '発動率', healRate: '再生量' };
@@ -1390,6 +1406,7 @@
     helpUnlocked(key) {
       const f = this.profile.flags || {};
       if (key === 'runeLancer') return this.isJobUnlocked('runeLancer');
+      if (key === 'ronin' || key === 'hunter') return this.isJobUnlocked(key);
       if (key === 'd5Accuracy') return this.isDungeonUnlocked('dungeon5');
       if (key === 'compositeGrowth') return Object.values(D.jobs).some(job => job.parentJobs?.length === 2 && this.isJobUnlocked(job.id));
       if (key === 'd6Corridors') return D.dungeons.some(d => d.id === 'dungeon6') && this.isDungeonUnlocked('dungeon6');
@@ -2165,7 +2182,7 @@
         el.classList.add('enemy-attacking'); await this.battleSleep(300); let anyHit = false;
         const balance = D.combatBalance;
         for (let i = 0; i < 4; i++) {
-          if (this.player.hp <= 0) break;
+          if (this.player.hp <= 0 || !enemy.alive) break;
           const action = enemy.specialAttacks?.deadlyRhythm || { id: 'deadlyRhythm', name: 'DEADLY RHYTHM', kind: 'physical' };
           const outcome = this.rollEnemyAttackOutcome(enemy, action);
           if (!outcome.hit) { this.triggerEvade(enemy, 'player', action, { hitIndex: i, source: 'myrthiDeadlyRhythm' }); this.floating(ren, 'EVADE', 'miss'); await this.battleSleep(200); continue; }
@@ -3072,7 +3089,14 @@
       if (skillId === 'resonanceBreak') { const stored = this.player.resonance; skill = { ...skill, resonanceStored: stored, power: this.resonanceMultiplier(stored) }; this.player.resonance = 0; this.flashTitle('RESONANCE BREAK', `${stored.toFixed(1)}% // ×${skill.power}`); }
       this.locked = true; this.clearTargets(); this.keepAutoControlVisible(); $('#phase-label').textContent = 'ACTION'; await this.beginPlayerTurn(); const setEffects = this.activeSetEffects(), freeMp = skill.kind === 'magical' && skill.mp > 0 && Math.random() < (setEffects.freeMagicMpChance || 0); if (this.skillMpCost(skill) > 0) this.usedMpThisBattle = true; if (!freeMp) this.player.mp -= this.skillMpCost(skill); else this.flashTitle('MAESTRO', 'MP COST 0'); if (skill.cooldown) this.player.cooldowns[skill.id] = this.turn + skill.cooldown; this.persistVitals(); this.updateHUD();
       const actors = [{ type: 'player', speed: this.playerCombatStats().agi + roll(0, 4) + (skill.speedBonus || 0), act: () => this.playerActionWithSpark(skill, targetIndex) }]; this.enemies.filter(e => e.alive).forEach(e => actors.push({ type: 'enemy', enemy: e, speed: e.stats.spd + roll(0, 4), act: () => this.enemyAttack(e) })); actors.sort((a, b) => b.speed - a.speed);
-      for (const actor of actors) { if (this.finished || this.player.hp <= 0) break; if (actor.type === 'enemy' && !actor.enemy.alive) continue; await actor.act(); await this.battleSleep(300); if (!this.enemies.some(e => e.alive)) { const fallen = this.enemies[0]; if (this.isPendingBossTransform(fallen)) { await this.transformPendingBoss(fallen); return; } if (this.enemies.every(e => e.escaped)) { await this.enemyEncounterEscaped(); return; } await this.victory(); return; } }
+      for (const actor of actors) {
+        if (this.finished || this.player.hp <= 0) break;
+        if (actor.type === 'enemy' && !actor.enemy.alive) continue;
+        await actor.act();
+        await this.battleSleep(300);
+        if (await this.resolveEnemyDefeat()) return;
+      }
+      if (await this.finishArrowDots()) return;
       if (this.player.hp <= 0) { await this.defeat(); return; } this.endPlayerTurn(); this.turn++; this.locked = false; this.updateHUD(); this.showMainCommands();
     }
     effectivePlayerStat(key) { const base = this.player.stats[key] || 0; return key === 'mag' && (this.player.buffs?.blueEcho || 0) > 0 ? base * 1.10 : base; }
@@ -3116,6 +3140,7 @@
       // 守護士《受響》：被弾後の次の攻撃だけを強化。多段技は1 ACTIONとしてまとめて強化する。
       const damageEcho = this.player.buffs?.damageEcho?.rate || 0;
       if (damageEcho) value *= (1 + damageEcho);
+      if (outcome?.instantEdge) value *= 1 + outcome.instantEdge;
       // パッシブ：闘争本能（HP50%以下で物理+10%）／魔法増幅／属性増幅
       if (isPhysical && this.player.hp / s.maxHp <= 0.5) value *= (1 + this.passiveEffectRate('lowHpPhysicalUp'));
       if (isPhysical) value *= (1 + this.equipmentEffectRate('physicalDamagePercent'));
@@ -3236,7 +3261,13 @@
       }
       this.updateHUD();
     }
-    async playerAction(skill, targetIndex) { const result = await this.playerAttack(skill, targetIndex); if (result?.weakHit) this.recoverFromWeakAction(); if (result?.anyHit) await this.offHandStrike(skill, targetIndex); const setFx = this.activeSetEffects(); const repeatChance = setFx.magicRepeatChance || 0; if (skill.kind === 'magical' && this.enemies.some(e => e.alive) && Math.random() < repeatChance) { this.flashTitle('《独奏曲》', 'CADENZA // ENCORE'); this.setLog('ゼナカドの旋律が魔法を再演する！'); await this.battleSleep(360); await this.playerAttack(skill, targetIndex); } if (this.player.buffs?.damageEcho && (skill.target !== 'self')) delete this.player.buffs.damageEcho; const physRepeatChance = setFx.physicalRepeatChance || 0; if (skill.kind === 'physical' && this.enemies.some(e => e.alive) && Math.random() < physRepeatChance) { this.flashTitle('DEADLY RHYTHM', 'MYRTHI // EXTRA BEAT'); this.setLog('鼓動が刻む追加連撃！'); await this.battleSleep(360); await this.playerAttack(skill, targetIndex); } }
+    async playerAction(skill, targetIndex) {
+      const player = this.player;
+      player.edgeAction = player.instantEdge;
+      let result;
+      try { result = await this.playerAttack(skill, targetIndex); }
+      finally { delete player.edgeAction; }
+      if (result?.weakHit) this.recoverFromWeakAction(); if (result?.anyHit) await this.offHandStrike(skill, targetIndex); const setFx = this.activeSetEffects(); const repeatChance = setFx.magicRepeatChance || 0; if (skill.kind === 'magical' && this.enemies.some(e => e.alive) && Math.random() < repeatChance) { this.flashTitle('《独奏曲》', 'CADENZA // ENCORE'); this.setLog('ゼナカドの旋律が魔法を再演する！'); await this.battleSleep(360); await this.playerAttack(skill, targetIndex); } if (this.player.buffs?.damageEcho && (skill.target !== 'self')) delete this.player.buffs.damageEcho; const physRepeatChance = setFx.physicalRepeatChance || 0; if (skill.kind === 'physical' && this.enemies.some(e => e.alive) && Math.random() < physRepeatChance) { this.flashTitle('DEADLY RHYTHM', 'MYRTHI // EXTRA BEAT'); this.setLog('鼓動が刻む追加連撃！'); await this.battleSleep(360); await this.playerAttack(skill, targetIndex); } }
     async playerAttack(skill, targetIndex) {
       if (skill.target === 'self') { await this.applySelfSkill(skill); return { anyHit: false }; }
       if (skill.target === 'all' && !skill.randomTarget) { return this.playerAttackAll(skill); }
@@ -3256,6 +3287,10 @@
         if (!outcome.hit) { misses++; this.comboDanceMiss(); this.triggerEvade('player', target, hitSkill, { hitIndex: hit, source: 'playerAttack' }); this.floating(tEl, 'EVADE', 'miss'); await this.battleSleep(hits > 1 ? 170 : 320); continue; }
         this.comboDanceHit();
         tEl.classList.add('hit');
+        if (this.player.edgeAction) {
+          outcome.instantEdge = this.player.edgeAction;
+          delete this.player.instantEdge;
+        }
         const d = this.damageFor(hitSkill, target, outcome); total += d.value; weakHit ||= d.weak; if (d.critical) criticals++;
         this.refundMpFromSpell(d.value, skill); // 魔導士《魔力還流》
         perHit[target.uid] = (perHit[target.uid] || 0) + d.value;
@@ -3520,7 +3555,29 @@
     skillCostLabel(skill) { const limit = this.skillUseLimit(skill); if (limit && this.skillUseCount(skill) >= limit) return '戦闘中1回／使用済み'; const hp = this.skillHpCost(skill); if (hp) return `HP ${Math.round((skill.effect.hpCostRate || 0) * 100)}%${limit === 1 ? '／戦闘中1回' : ''}`; const mp = this.skillMpCost(skill); return mp ? `MP ${mp}` : (skill.nameEn || 'SKILL'); }
     // 技が持つ敵への弱体・状態異常をまとめて適用する。
     // 単体攻撃も全体攻撃もここを通すので、片方だけ効かない事故が起きない。
+    applyIndirectDamage(enemy, dmg) {
+      if (enemy.infiniteHp) enemy.debugDamageTaken = (enemy.debugDamageTaken || 0) + dmg;
+      else enemy.hp = Math.max(enemy.cannotDefeat ? 1 : 0, enemy.hp - dmg);
+      const el = document.getElementById(enemy.uid);
+      if (el) this.floating(el, dmg, 'damage');
+      if (enemy.hp <= 0) { enemy.alive = false; el?.classList.add('defeated'); }
+      this.updateHUD();
+    }
+    tickArrowDots(enemy, consume = true) {
+      if (!enemy?.alive || !enemy.arrowDots?.length) return;
+      const damage = enemy.arrowDots.reduce((sum, d) => sum + d.damage, 0);
+      if (consume) enemy.arrowDots = enemy.arrowDots.filter(d => --d.turns > 0);
+      this.applyIndirectDamage(enemy, damage);
+    }
     applySkillDebuff(skill, target) {
+      if (target?.hp > 0 && skill?.dot) {
+        const dot = skill.dot;
+        const turns = dot.turns + this.passiveRate(this.activePassiveByType('ownDotDuration'), 'turns');
+        const damage = Math.max(1, Math.round(this.playerCombatStats()[dot.stat] * dot.rate * (1 + this.jobTraitRate('hunting'))));
+        target.arrowDots = (target.arrowDots || []).filter(d => d.id !== dot.id);
+        target.arrowDots.push({ id: dot.id, turns, damage });
+      }
+      if (skill?.effect?.type === 'triggerNextDotTick') this.tickArrowDots(target, skill.effect.consumesDot);
       const e = skill?.effect; if (!e || !target || target.hp <= 0) return;
       if (e.type === 'enemyDefDown') {
         const r = e.rate || .15;
@@ -3570,6 +3627,10 @@
         if (!outcome.hit) { this.comboDanceMiss(); this.triggerEvade('player', target, skill, { source: 'playerAttackAll' }); this.floating(el, 'EVADE', 'miss'); await this.battleSleep(180); continue; }
         this.comboDanceHit();
         el.classList.add('hit');
+        if (this.player.edgeAction) {
+          outcome.instantEdge = this.player.edgeAction;
+          delete this.player.instantEdge;
+        }
         const d = this.damageFor(skill, target, outcome); weakHit ||= d.weak; this.applyPlayerHit(target, d, skill);
         this.refundMpFromSpell(d.value, skill); // 魔導士《魔力還流》
         this.recordSeripesHit(target, skill, d.value);
@@ -3734,6 +3795,7 @@
       await this.fegoriaGarakuta(enemy);
     }
     async enemyAttack(enemy) {
+      this.player.zanshinUsed = false;
       if ((enemy.stunTurns || 0) > 0) {
         const el = document.getElementById(enemy.uid); enemy.stunTurns--;
         this.setLog(enemy.name + enemy.label + 'はひるんで動けない！'); this.floating(el, 'STUN', 'debuff'); this.updateHUD(); await this.battleSleep(420); return;
@@ -3914,7 +3976,32 @@
       this.executeRound(last.skillId, targetIndex);
     }
     async tryEscape() { if (this.battleMode === 'debugOverpower') { const damage = this.enemies[0]?.debugDamageTaken || 0, turns = this.turn; this.finished = true; this.restoreDebugBattle(); this.audio.sfx('escape'); this.showResult('TEST ABORTED', '強敵検証を中断し、開始前のセーブ状態へ戻した。', 'GUARDIAN TRIAL', `<div class="boss-result-note">生存 ${turns} ACTION　/　総与ダメージ ${Math.round(damage).toLocaleString('ja-JP')}</div>`); return; } this.locked = true; this.keepAutoControlVisible(); await this.beginPlayerTurn(); const live = this.enemies.filter(e => e.alive), avg = live.reduce((s, e) => s + e.stats.spd, 0) / live.length, chance = clamp(.45 + (this.player.stats.agi - avg) * .025, .35, .9); this.setLog('逃走経路を探している……'); await this.battleSleep(600); if (Math.random() < chance) { this.finished = true; this.persistVitals(); this.audio.sfx('escape'); this.flashTitle('ESCAPED', '戦線を離脱'); await this.battleSleep(700); this.showResult('ESCAPED', '怪異との戦闘から離脱し、拠点へ帰還した。', 'RETURN TO HIDEOUT', this.battleSummaryHTML()); } else { this.setLog('逃げられない！'); await this.battleSleep(450); await this.enemyOnlyTurn(); } }
-    async enemyOnlyTurn() { for (const e of this.enemies.filter(e => e.alive)) { await this.enemyAttack(e); if (this.player.hp <= 0) { await this.defeat(); return; } if (!this.enemies.some(x => x.alive)) { const fallen = this.enemies[0]; if (this.isPendingBossTransform(fallen)) await this.transformPendingBoss(fallen); else if (this.enemies.every(x => x.escaped)) await this.enemyEncounterEscaped(); else await this.victory(); return; } await this.battleSleep(300); } this.endPlayerTurn(); this.turn++; this.locked = false; this.updateHUD(); this.showMainCommands(); }
+    async resolveEnemyDefeat() {
+      if (this.enemies.some(e => e.alive)) return false;
+      const fallen = this.enemies[0];
+      if (this.isPendingBossTransform(fallen)) {
+        delete fallen.arrowDots;
+        await this.transformPendingBoss(fallen);
+      } else if (this.enemies.every(e => e.escaped)) await this.enemyEncounterEscaped();
+      else await this.victory();
+      return true;
+    }
+    async finishArrowDots() {
+      if (this.finished || this.player.hp <= 0 || !this.enemies.some(e => e.alive && e.arrowDots?.length)) return false;
+      for (const enemy of this.enemies) this.tickArrowDots(enemy);
+      await this.battleSleep(300);
+      return this.resolveEnemyDefeat();
+    }
+    async enemyOnlyTurn() {
+      for (const e of this.enemies.filter(e => e.alive)) {
+        await this.enemyAttack(e);
+        if (this.player.hp <= 0) { await this.defeat(); return; }
+        if (await this.resolveEnemyDefeat()) return;
+        await this.battleSleep(300);
+      }
+      if (await this.finishArrowDots()) return;
+      this.endPlayerTurn(); this.turn++; this.locked = false; this.updateHUD(); this.showMainCommands();
+    }
 
     async enemyFlee(enemy, action) {
       const el = document.getElementById(enemy.uid); enemy.alive = false; enemy.escaped = true;

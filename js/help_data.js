@@ -122,6 +122,14 @@ window.ARSENE_HELP = [
     ]
   },
   {
+    id: 'roninEvade', title: '刀術士の回避', titleEn: 'EVADE', lockedBy: 'ronin',
+    body: ['返し刃で反撃し、残心で敵の1行動につき1回HPを回復できます。刹那は次に命中する攻撃を強化します。連続回避しても重複しません。']
+  },
+  {
+    id: 'hunterDots', title: '狩人の継続ダメージ', titleEn: 'HUNTER', lockedBy: 'hunter',
+    body: ['毒矢と焔矢はターン終了時に3回ダメージを与えます。同じ効果は更新され、毒と火傷は同時に有効です。毒師で持続が1ターン延び、転生後の再習得ごとにさらに1ターン延びます。五月雨は残りターンを減らさず追加で1回発動します。']
+  },
+  {
     id: 'd5Accuracy', title: 'D5の命中判定', titleEn: 'ACCURACY', lockedBy: 'd5Accuracy',
     body: ['D5では、味方の攻撃が当たるかを判定するときだけ敵の素早さを半分として計算します。敵の行動順や攻撃の命中率は変わりません。']
   },
