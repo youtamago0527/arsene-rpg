@@ -38,14 +38,21 @@ export async function serve(req,env){
  if(!token)return reply({},401);
  const db=env.DB,q=(sql,...args)=>db.prepare(sql).bind(...args),now=Date.now();
  try{
+   if(op==='approve'&&validId(id)&&!seq&&req.method==='POST'){
+     if((origin&&origin!==url.origin)||await hash(token)!==await hash(env.ADMIN))return reply({},403);
+     await q('INSERT OR IGNORE INTO devices VALUES (?,?)',game,id).run();
+     return reply({approved:id});
+   }
    if(op==='save'&&!id){
      const player=(await hash(game+':'+token)).slice(0,24);
      if(req.method==='DELETE'){
+       await q('DELETE FROM devices WHERE game=? AND player=?',game,player).run();
        await q('DELETE FROM snapshots WHERE game=? AND player=?',game,player).run();
        return reply({deleted:true});
      }
      if(req.method!=='POST')return reply({},405);
      if(env.LIMITER&&!(await env.LIMITER.limit({key:req.headers.get('cf-connecting-ip')||player})).success)return reply({},429);
+     if(env.PRIVATE&&!await q('SELECT 1 FROM devices WHERE game=? AND player=?',game,player).first())return reply({player,pending:true},403);
      const len=Number(req.headers.get('content-length'));
      if(len>600000)return reply({},413);
      const reader=req.body?.getReader();if(!reader)return reply({},400);
@@ -61,7 +68,11 @@ export async function serve(req,env){
         ||(game==='remix'?(!data?.save?.jobs||data.app!=='arsene-rpg'):(!data?.solo||typeof data.solo!=='string')))return reply({},400);
      if(!validSummary(game,summary,data))return reply({},400);
      const sealed=await crypt(env.KEY,[game,player,n,kind].join('/'),data);
-     await q('INSERT OR IGNORE INTO snapshots VALUES (?,?,?,?,?,?,?)',game,player,n,now,kind,JSON.stringify(summary),sealed).run();
+     const result=await q('INSERT OR IGNORE INTO snapshots SELECT ?,?,?,?,?,?,? WHERE ?=0 OR EXISTS(SELECT 1 FROM devices WHERE game=? AND player=?)',game,player,n,now,kind,JSON.stringify(summary),sealed,env.PRIVATE?1:0,game,player).run();
+     if(!result.changes){
+       const old=await q('SELECT kind,sealed,summary FROM snapshots WHERE game=? AND player=? AND seq=?',game,player,n).first();
+       if(!old||old.kind!==kind||old.summary!==JSON.stringify(summary)||JSON.stringify(await crypt(env.KEY,[game,player,n,kind].join('/'),old.sealed,true))!==JSON.stringify(data))return reply({},409);
+     }
      return reply({player,n});
    }
    if(req.method!=='GET'||(origin&&origin!==url.origin)||await hash(token)!==await hash(env.ADMIN))return reply({},403);

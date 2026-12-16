@@ -4,7 +4,7 @@
 </style>
 <header>ARSÈNE <small id="mode">運営専用</small></header>
 <h1>プレイヤー管理</h1>
-<nav><button data-game="remix">ARSÈNE RE:MIX</button><button data-game="abyss">BRAIN ABYSS</button><button id="refresh">更新</button></nav>
+<nav><button data-game="remix">ARSÈNE RE:MIX</button><button data-game="abyss">BRAIN ABYSS</button><button id="refresh">更新</button></nav><p id="enroll" hidden><button id="allow">検証端末の同期を許可</button>　ゲームで同意した端末のサポートIDを入力してください。</p>
 <p id="notice"></p><div id="cards"></div>
 <section><div class="line"><h2 id="count"></h2><input id="search" placeholder="サポートID・職業・仲間で検索"></div><p>過去7日間に同期したIDごとの最新値です。端末の自己申告値を含みます。</p><div class="scroll"><table><thead><tr><th>サポートID</th><th id="job"></th><th>Lv</th><th>HP</th><th id="power"></th><th>進行</th><th>最終同期（日本時間）</th></tr></thead><tbody id="list"></tbody></table></div></section>
 <section id="detail" hidden></section>
@@ -12,6 +12,17 @@
 const $=s=>document.getElementById(s),demo='DEMO_SECRET',isDemo=demo.length===64;
 let token=isDemo?demo:prompt('管理用トークン'),game='remix',players=[],serial=0;
 if(isDemo)$('mode').textContent='確認用 ／ 全件テストデータ';
+if(!isDemo){
+ $('enroll').hidden=false;
+ $('allow').onclick=async()=>{
+  const g=game,id=prompt('同期を許可する '+g+' のサポートID')?.trim();
+  if(!id)return;
+  if(!/^[0-9a-f]{24}$/.test(id))return alert('IDは半角英数字24文字です');
+  if(!confirm(g+' ／ '+id+' の同期を許可しますか？'))return;
+  const r=await fetch('/v1/'+g+'/approve/'+id,{method:'POST',headers:{Authorization:'Bearer '+token}});
+  alert(r.ok?'許可しました。端末で同期した後に更新してください。':'許可できませんでした。');
+ };
+}
 const date=t=>new Date(t).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'});
 const names={save:'通常保存',before:'帰還直前',return:'帰還成功',change:'装備・残高・進行の変化',manual:'手動同期',defeat:'敗北'};
 const statNames={maxHp:'HP',maxMp:'MP',str:'力',vit:'体力',dex:'器用さ',mag:'魔力',agi:'素早さ',mnd:'精神',luk:'運',attack:'攻撃',defense:'守備',spell:'魔法攻撃',guard:'魔法防御'};

@@ -1,6 +1,6 @@
 // Staging only. Configure a dedicated HTTPS endpoint before a consented rollout.
 (() => {
-  const endpoint = ''; // e.g. https://.../v1/remix/save
+  const endpoint = 'https://arsene-save-vault-test.youtamago0527.workers.dev/v1/remix/save'; // e.g. https://.../v1/remix/save
   if (!endpoint || !window.indexedDB || !crypto.getRandomValues) return;
   const key='remix.vault.v1';
   let db, sending=false, timer, retry, last='', problem='', deletion=false;
@@ -28,6 +28,13 @@
         const [row]=await queue('readonly',s=>s.getAll(null,1));
         const s=state(); if(!row||!s)break;
         const res=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+s.token,'Content-Type':'application/json'},body:JSON.stringify(row),signal:AbortSignal.timeout(20000)});
+        if(res.status===403){
+          const {player,pending}=await res.json();
+          if(pending&&/^[a-f0-9]{24}$/.test(player)&&state()?.token===s.token){
+            localStorage.setItem(key,JSON.stringify({...state(),id:player}));
+            problem='運営の許可待ち・許可後に今すぐ同期';return;
+          }
+        }
         if(!res.ok)throw Error();
         const {player,n}=await res.json();
         const current=state();
@@ -69,7 +76,7 @@
   function mount(g,panel){
     const el=document.createElement('section');
     el.className='sound-settings save-transfer';
-    el.innerHTML='<header><b>クラウドバックアップ</b><span>任意</span></header><p class="save-transfer-note">オンにすると名前を含むセーブ全体と進行・能力値・装備・通貨の記録を運営に送信します。障害調査・復旧と進行集計に利用し、各記録を7日間保管。端末のセーブは自動で上書きしません。オフにするとサーバーの記録を削除します。</p><p data-vault-status style="overflow-wrap:anywhere"></p><div class="system-actions"><button data-sync></button><button data-stop>オフにして削除</button></div>';
+    el.innerHTML='<header><b>クラウドバックアップ</b><span>任意</span></header><p class="save-transfer-note">検証用。運営によるIDの許可が必要です。オンにすると名前を含むセーブ全体と進行・能力値・装備・通貨の記録を運営に送信します。障害調査・復旧と進行集計に利用し、各記録を7日間保管。端末のセーブは自動で上書きしません。オフにするとサーバーの記録を削除します。</p><p data-vault-status style="overflow-wrap:anywhere"></p><div class="system-actions"><button data-sync></button><button data-stop>オフにして削除</button></div>';
     panel.querySelector('.sys-body').prepend(el);
     const sync=el.querySelector('[data-sync]'), stop=el.querySelector('[data-stop]');
     function refresh(){sync.textContent=state()?'今すぐ同期':'同意してオンにする';stop.hidden=!state();notify()}

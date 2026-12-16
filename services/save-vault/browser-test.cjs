@@ -27,7 +27,7 @@ await g.route('http://127.0.0.1:48172/**',async route=>{
 });
 await g.goto('http://127.0.0.1:48172/');
 for(const name of 'data future_data release_content dungeon6_content d4_extra_enemies equipment_progression otherworld_data infinite_score_data infinite_gear_v2_data infinite_gear_v2 game otherworld infinite_score infinite_relics otherworld_gear infinite_support save_vault'.split(' ')){
- await g.addScriptTag({content:fs.readFileSync('js/'+name+'.js','utf8').replace("const endpoint = '';","const endpoint = 'http://127.0.0.1:48172/save';")});
+ await g.addScriptTag({content:fs.readFileSync('js/'+name+'.js','utf8').replace(/const endpoint = '[^']*';/,"const endpoint = 'http://127.0.0.1:48172/save';")});
 }
 await g.evaluate(()=>{
  const game=window.dummy=Object.assign(Object.create(BattleGame.prototype),{showResult(){}});

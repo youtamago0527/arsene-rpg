@@ -8,7 +8,9 @@
 
 ## 本番とは分離して検証する
 
-専用 D1 に schema.sql を適用し wrangler.jsonc の ID を差し替える。ランキング用 DB と共用しない。KEY は暗号用32ランダムバイトの標準base64、ADMIN は別のランダム32バイトの16進表記。いずれも Worker Secret とし、ゲームに入れない。管理画面 admin.html は同一オリジンで運営のみに提供し、管理 API と併せて Access 等で本人認証を追加する。デモ用 local.mjs はデプロイしない。接続先は各クライアントの空文字を専用 HTTPS URL /v1/remix/save または /v1/abyss/save に変更する。変更前は同意 UI も送信も無効。iOS の origin と TLS を確認する。
+検証環境は Cloudflare Workers の SQLite Durable Object（作品とIDで分離）。cloud.mjs が端末の許可を必須にする。ローカルの架空データ版と別。1つの保存領域を使う検証構成。設定は wrangler.jsonc。KEY は暗号用32ランダムバイトの標準base64、ADMIN は別のランダム32バイトの16進表記。Worker Secrets と、管理Macの ~/Library/Application Support/ArseneSaveVault/keys.json に保管。紛失・流出に注意。概要は一覧表示用に平文、本文はAES-GCM。監査と履歴は7日保管、端末許可はオフ・削除まで保持。
+node console.mjs を管理Macで実行。管理者キーはブラウザに送らずローカルで中継する。アプリ側の同意後、対象ゲームを選び、検証端末の同期を許可→ID入力→端末で手動同期→管理画面を更新。IDは本人確認手段ではない。公開版にはこの検証URLを使わない。
+検証には remote-check.mjs write、read、delete の順で専用ダミーを使用。プロジェクト直下から node services/save-vault/remote-game.cjs でPlaywrightとChromeによるテスト。
 
 各作品の端末トークンから別々のサポート ID を生成する。ID は読み出し鍵ではない。同じ端末の新規開始やセーブ入替は同じ ID になる。再インストールと別端末は別 ID。人数は実人数ではなく過去7日に同期した ID 数。直近300件を個別表示。D1 上のセーブ本体は AES-GCM、集計用の能力値・進行要約は平文。7日経過後は参照不可で毎時削除、管理閲覧記録も7日。D1 側の災害復旧用の保存は別管理。同期は進行の正当性を保証しない。チート判定・有償残高の根拠にはしない。
 
