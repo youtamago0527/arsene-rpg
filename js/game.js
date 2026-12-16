@@ -533,7 +533,7 @@
         return profile;
       } catch { return this.freshProfile(); }
     }
-    saveProfile() { if (this.localScenario?.ephemeral) return; const pt = this.profile.playtest; if (pt) { const now = Date.now(); pt.playMs = (pt.playMs || 0) + Math.min(now - (this._lastSaveAt || now), 600000); this._lastSaveAt = now; } localStorage.setItem(D.settings.saveKey, JSON.stringify(this.profile)); }
+    saveProfile(reason) { if (this.localScenario?.ephemeral) return; const pt = this.profile.playtest; if (pt) { const now = Date.now(); pt.playMs = (pt.playMs || 0) + Math.min(now - (this._lastSaveAt || now), 600000); this._lastSaveAt = now; } localStorage.setItem(D.settings.saveKey, JSON.stringify(this.profile)); window.saveVault?.capture(this, reason === 'return' ? 'return' : reason === 'defeat' ? 'defeat' : 'save'); }
 
     prepareLocalVersicrellScenario() {
       // localhost専用の確認データ。通常セーブを複製してメモリ上だけで動かす。
@@ -1368,6 +1368,7 @@
           ${adPrivacy}<div class="hideout-feature system-info"><article><b>自動セーブ</b><span>ジョブ・武器学・装備・所持品・GOLD・解放状態をこの端末に保存中。</span></article><article><b>Ver.1.0</b><span>DUNGEON 1–5 AVAILABLE</span></article></div>`;
       }
       panel.innerHTML = `<button class="panel-home" data-menu="home">拠点へ戻る</button><small>AUDIO & SYSTEM</small><h2>設定</h2><div class="item-tabs sys-tabs">${tabHtml}</div><div class="sys-body">${body}</div>`;
+      if(this.systemTab === 'data') window.saveVault?.mount(this,panel);
       const form = panel.querySelector('form.bug-report');
       if (!form) return;
       let version = '';
@@ -1385,7 +1386,7 @@
         }
         const place = form.elements.place.value.trim() || '未入力';
         const body = [`アプリ版：${version || (appInfo ? '取得できず' : 'ブラウザ版')}`,
-          `発生箇所：${place}`, '', '不具合の内容', report].join('\r\n');
+          ...(window.saveVault?.id() ? ['サポートID：'+window.saveVault.id()] : []), `発生箇所：${place}`, '', '不具合の内容', report].join('\r\n');
         window.location.href = `mailto:kaitoarsene.official@gmail.com?subject=${encodeURIComponent('ARSÈNE RE:MIX 不具合報告')}&body=${encodeURIComponent(body)}`;
       });
     }

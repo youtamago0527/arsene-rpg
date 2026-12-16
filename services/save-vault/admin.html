@@ -1,0 +1,88 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ARSÈNE / プレイヤー管理</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1230px;padding:30px 4%;background:#10151d;color:#f5f4f0;font:15px/1.65 system-ui,sans-serif}header,nav,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.line{justify-content:space-between}header{letter-spacing:3px;font-weight:700}small,p{color:#acbacb}header small{color:#ffc576;letter-spacing:1px}h1{font-size:28px;margin:32px 0 14px}h2{font-size:18px;margin:6px 0 12px}button,input,select{font:inherit;padding:9px 15px;background:#222c39;color:inherit;border:1px solid #384454;border-radius:8px;max-width:100%}button{cursor:pointer}button:hover,button.active{color:#111e26;background:#85e2ce}article,section{padding:20px;background:#18212c;border:1px solid #2a3746;border-radius:12px;margin-top:16px}#cards,.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}#cards b,.stats b{display:block;font-size:24px;font-variant-numeric:tabular-nums}progress{display:block;width:100%;height:8px;margin:10px 0;accent-color:#79dfca}article{padding:15px}table{width:100%;text-align:left;white-space:nowrap;border-collapse:collapse}td,th{padding:10px 12px;border-bottom:1px solid #2e3d50}td button{font:14px monospace;color:#94ead9}th{font-size:13px;color:#acbacb}.scroll{overflow:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#bdcfe3}#notice{color:#ffcb87}#detail{scroll-margin-top:15px} @media(max-width:780px){#cards,.stats{grid-template-columns:repeat(3,1fr)}article{padding:9px}button{padding:7px}section{padding:12px}body{font-size:13px}}
+</style>
+<header>ARSÈNE <small id="mode">運営専用</small></header>
+<h1>プレイヤー管理</h1>
+<nav><button data-game="remix">ARSÈNE RE:MIX</button><button data-game="abyss">BRAIN ABYSS</button><button id="refresh">更新</button></nav>
+<p id="notice"></p><div id="cards"></div>
+<section><div class="line"><h2 id="count"></h2><input id="search" placeholder="サポートID・職業・仲間で検索"></div><p>過去7日間に同期したIDごとの最新値です。端末の自己申告値を含みます。</p><div class="scroll"><table><thead><tr><th>サポートID</th><th id="job"></th><th>Lv</th><th>HP</th><th id="power"></th><th>進行</th><th>最終同期（日本時間）</th></tr></thead><tbody id="list"></tbody></table></div></section>
+<section id="detail" hidden></section>
+<script>
+const $=s=>document.getElementById(s),demo='DEMO_SECRET',isDemo=demo.length===64;
+let token=isDemo?demo:prompt('管理用トークン'),game='remix',players=[],serial=0;
+if(isDemo)$('mode').textContent='確認用 ／ 全件テストデータ';
+const date=t=>new Date(t).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'});
+const names={save:'通常保存',before:'帰還直前',return:'帰還成功',change:'装備・残高・進行の変化',manual:'手動同期',defeat:'敗北'};
+const statNames={maxHp:'HP',maxMp:'MP',str:'力',vit:'体力',dex:'器用さ',mag:'魔力',agi:'素早さ',mnd:'精神',luk:'運',attack:'攻撃',defense:'守備',spell:'魔法攻撃',guard:'魔法防御'};
+function add(parent,tag,value){const el=document.createElement(tag);el.textContent=value??'';parent.append(el);return el}
+async function api(path){let r=await fetch('/v1/'+game+'/'+path,{headers:{Authorization:'Bearer '+token},cache:'no-store'});if(!r.ok)throw Error();return r.json()}
+window.onunhandledrejection=()=>{$('notice').textContent='読み込みに失敗しました。接続と管理権限を確認してください。'};
+function render(){
+ const remix=game==='remix',query=$('search').value.trim().toLowerCase();
+ $('job').textContent=remix?'ジョブ':'同行モンスター';$('power').textContent=remix?'力':'攻撃';
+ $('list').replaceChildren();let count=0;
+ for(const {player,summary:s,received} of players){
+  if(!(player+' '+s.job).toLowerCase().includes(query))continue;
+  count++;const row=add($('list'),'tr');add(add(row,'td'),'button',player).onclick=()=>inspect(player);
+  for(const v of [s.job,s.level,s.stats?.maxHp,s.stats?.attack??s.stats?.str,remix?'クリア '+s.cleared.filter(Boolean).length+'/6':s.depths.join(' / '),date(received)])add(row,'td',v??'—');
+ }
+ $('count').textContent='同期済み '+players.length+' 件 ／ 表示 '+count+' 件';
+}
+async function inspect(id){
+ const request=++serial,box=$('detail');box.hidden=false;box.replaceChildren();
+ add(box,'h2','ID '+id);const rows=await api('history/'+id);if(serial!==request)return;
+ const select=add(box,'select');
+ rows.forEach(r=>add(select,'option',date(r.received)+'　'+(names[r.kind]||r.kind)+'　#'+r.seq));
+ const info=add(box,'div');let view=0;
+ async function show(){
+  const v=++view,row=rows[select.selectedIndex];if(!row)return;
+  const s=row.summary;info.replaceChildren();
+  add(info,'p',[s.job,'Lv.'+s.level,...(game==='remix'?['無限 '+s.floor+'F','アストラ '+s.astra]:['進行 '+s.depths.join(' / ')])].join('　'));
+  const stats=add(info,'div');stats.className='stats';
+  for(const [key,label] of Object.entries(statNames))if(s.stats?.[key]!=null)add(add(stats,'article',label),'b',s.stats[key]);
+  const data=await api('history/'+id+'/'+row.seq);if(v!==view||serial!==request)return;
+  const p=data.save||JSON.parse(data.solo);
+  add(info,'h3','装備と持ち帰りの記録');
+  if(data.save){
+    const slots={rightHand:'右手',leftHand:'左手',head:'頭',body:'体',accessory:'装飾品'};
+    add(info,'p',Object.entries(p.equipment||{}).filter(([,x])=>x).map(([k,x])=>(slots[k]||k)+'　'+x).join(' ／ ')||'通常装備なし');
+    for(const [label,items] of [['持ち帰り済み',p.otherWorldGear],['探索中',p.infiniteScore?.lootBag]])for(const x of items||[]){
+      if(!x?.uid)continue;
+      add(info,'div',(data.selected?.includes(x.uid)?'【帰還時に選択】':'')+label+'　'+(x.name||x.itemId)+' ＋'+(x.plus||0));
+      const props=Object.entries(x.baseStats||{}).map(([k,v])=>(statNames[k]||k)+' '+v);
+      const ops=Array.isArray(x.ops)?x.ops.map(o=>(statNames[o?.key]||o?.key||'OP')+' '+(o?.value??o?.rank??'—')):[];
+      add(info,'p',[...props,...ops].join(' ／ '));add(info,'small','装備ID　'+x.uid);
+    }
+  }else {
+    const slots={武器:p.weapon,鎧:p.armor,盾:p.shield,兜:p.helmet};
+    add(info,'p',Object.entries(slots).map(([k,x])=>k+'　'+(x>=0?'No.'+x:'なし')).join(' ／ '));
+    if(p.growth?.xp)add(info,'p','仲間XP　'+p.growth.xp.join(' ／ '));
+  }
+  if(!isDemo)add(info,'button','復旧用の控えを保存').onclick=()=>{
+    const link=document.createElement('a');link.download=id+'-'+row.seq+'.json';
+    link.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+  };
+ }
+ select.onchange=show;await show();box.scrollIntoView();
+}
+async function load(g){
+ const request=++serial;game=g;$('detail').hidden=true;$('detail').replaceChildren();$('search').value='';$('notice').textContent='';$('cards').replaceChildren();players=[];render();
+ for(const b of document.querySelectorAll('[data-game]'))b.classList.toggle('active',b.dataset.game===g);
+ let cursor='';
+ do{
+   const rows=await api('players'+cursor);if(serial!==request)return;
+   players.push(...rows);cursor=rows.length===100?'?after='+rows.at(-1).player:'';
+ }while(cursor);
+ for(let i=0;i<6;i++){
+  const remix=g==='remix',n=players.filter(({summary:s})=>remix?s.cleared[i]:s.depths[i]>0).length;
+  const unlocked=players.filter(({summary:s})=>s.unlocked?.[i]).length;
+  const a=add($('cards'),'article',remix?'D'+(i+1):'地点 '+(i+1));add(a,'b',n+'人');
+  const bar=add(a,'progress');bar.max=players.length||1;bar.value=n;
+  add(a,'small',remix?'クリア / 解放 '+unlocked+'人':'1面以上クリア');
+ }
+ render();
+}
+for(const b of document.querySelectorAll('[data-game]'))b.onclick=()=>load(b.dataset.game);
+$('refresh').onclick=()=>load(game);$('search').oninput=render;load(game);
+</script></html>

@@ -1,0 +1,7 @@
+{
+ "name":"arsene-save-vault-test","main":"worker.mjs","compatibility_date":"2026-09-18",
+ "vars":{"ORIGINS":"capacitor://localhost,https://localhost"},
+ "d1_databases":[{"binding":"DB","database_name":"arsene-save-vault-test","database_id":"REPLACE_BEFORE_DEPLOY"}],
+ "ratelimits":[{"name":"LIMITER","namespace_id":"121701","simple":{"limit":60,"period":60}}],
+ "triggers":{"crons":["14 * * * *"]}
+}

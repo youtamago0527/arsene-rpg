@@ -1021,7 +1021,7 @@
     if (recovered) this.profile.infiniteScore.rescuedItemId = recovered.itemId;
     this.isSetEquipmentContext(false);
     this.profile.flags.owRestoreJobPending = true;
-    this.saveProfile();
+    this.saveProfile('defeat');
     this.audio.stopMusic?.(400);
     this.audio.sfx?.('defeat');
     this.showResult('GAME OVER', recovered ? '受取済みの報酬を引き継いで拠点に戻ります。' : '探索中に拾った戦利品は、すべて無限奏廊へ消えた。',
@@ -1260,6 +1260,7 @@
     if (!run || run !== this.isRun() || run.phase === 'defeatPending' || !hasReturnSource(this, run, card)) return false;
     const selected = new Set(gearUids), gear = run.lootBag.filter(entry => selected.has(entry.uid) && isEquipment(entry));
     if (gear.length !== selected.size || gear.length > this.isReturnGearLimit()) return false;
+    window.saveVault?.capture(this,'before', [...selected]);
     const inventory = this.profile.inventory;
     removeRunOnlyItems(inventory);
     let arcanaCount = 0;
@@ -1282,7 +1283,7 @@
     this.profile.infiniteScore = {active:false, lastResult:'return', returnedCount:gear.length + arcanaCount, lastFloor:run.floor, endedAt:Date.now()};
     this.profile.flags.owRestoreJobPending = true;
     this.isSetEquipmentContext?.(false);
-    this.saveProfile();
+    this.saveProfile('return');
     document.getElementById('is-modal')?.remove();
     this.showResult('RETURN SUCCESS', `アルカナ ${arcanaCount}個 ／ 装備 ${gear.length}個を持ち帰った。`, 'INFINITE SCORE // ESCAPED',
       `<div class="is-stairs"><b>FLOOR ${run.floor}から生還</b></div>`);
