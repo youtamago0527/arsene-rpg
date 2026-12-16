@@ -5,7 +5,7 @@ import {execFile} from 'node:child_process';
 const dir=process.env.HOME+'/Library/Application Support/ArseneSaveVault';
 export const cloud='https://arsene-save-vault-test.youtamago0527.workers.dev';
 export const {ADMIN}=JSON.parse(fs.readFileSync(dir+'/keys.json'));
-if(process.argv[1]===new URL(import.meta.url).pathname){
+if(process.argv[1]===decodeURIComponent(new URL(import.meta.url).pathname)){
  const nonce=randomBytes(32).toString('hex');
  const page=fs.readFileSync(new URL('./admin.html',import.meta.url),'utf8')
   .replace("prompt('管理用トークン')","(location.hash.slice(1)||sessionStorage.getItem('session'))")
