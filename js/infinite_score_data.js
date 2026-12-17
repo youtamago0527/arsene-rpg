@@ -46,6 +46,7 @@
       sweet: { text: '甘い匂いが漂っている……', events: ['item', 'gold', 'shop'] },
       gaze: { text: '何かがこちらを見ている……', events: ['rare', 'encounter'] }
     },
+    workshopCardMinFloor: 20,
     cards: [
       { id: 'heal', name: '癒奏', text: '最大HPの20%分を回復', weight: 16 },
       { id: 'mana', name: '魔奏', text: '最大MPの20%分を回復', weight: 14 },
@@ -56,6 +57,7 @@
       { id: 'forge', name: '鍛造', text: 'バッグから選んだ装備1つの強化値＋1', weight: 8 },
       { id: 'gold', name: '黄金', text: '探索中の戦闘や発見で手に入る奏貨が＋20%', weight: 10 },
       { id: 'quality', name: '奏命', text: '次の3戦の間、装備の品質アップ', weight: 9 },
+      { id: 'workshop', name: '異世界工房', text: 'その場で工房を開き、装備強化やOP移植ができる', weight: 7 },
       { id: 'merchant', name: '行商人', text: 'その場に行商人のショップが出現', weight: 7 },
       { id: 'sublime', name: '昇華', text: '装備のOPを1つ選んで＋1ランク（ランク3以下）', weight: 2 }
     ],

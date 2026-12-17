@@ -89,3 +89,30 @@ test('stairs are available through the stair card or a victory without cards', a
   withoutCard.game.isDescend();
   assert.equal(withoutCard.run.floor, 2);
 });
+
+test('workshop joins the three-card pool from 20F and consumes the selection without rolling stairs',async()=>{
+  const {game,run}=battle({cardRate:1});
+  const window={ARSENE_DATA:{items:{}}};
+  vm.runInNewContext(data,{window});
+  game.isCfg=()=>window.ARSENE_DATA.infiniteScore;
+  run.lootBag=[];
+  for(const floor of [19,20,51]){
+    run.floor=floor;
+    const cards=game.isCardPicks('workshop');
+    assert.equal(cards.length,3);
+    assert.equal(cards.some(c=>c.id==='workshop'),floor>=20);
+    assert.equal(new Set(cards.map(c=>c.id)).size,3);
+  }
+  run.floor=20;
+  run.pendingCards=game.isCardPicks('workshop');
+  let opened=0,rolls=0;
+  game.isRenderWorkshop=()=>++opened;
+  game.isRollStairs=()=>++rolls;
+  await game.isApplyCard(0);
+  await game.isApplyCard(0);
+  assert.equal(opened,1);
+  assert.equal(run.pendingCards,null);
+  assert.equal(game.isForgeState().fromCard,true);
+  assert.equal(rolls,0);
+  assert.equal(run.floor,20);
+});

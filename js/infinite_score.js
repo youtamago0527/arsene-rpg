@@ -1044,7 +1044,7 @@
     this.isPlayExploreMusic();this.renderMenuPanel('infinite-score');window.scrollTo({top:0,behavior:'instant'});
   };
   P.isResolveChoice=function(index){const r=this.isRun(),choice=r.pendingChoices?.[index];this.isDismissRouteOverlay();if(!choice){this.isRenderExplore($('#menu-panel'));return;}const node=choice.nodeId&&this.isMapNode(choice.nodeId);if(node){this.isFloorMap().currentId=node.id;node.visited=true;r.stairsFound=!!node.stairs;this.isStairPromptDismissed=null;}const forced=r.forcedEvent;if(forced){choice.type=forced;r.forcedEvent=null;if(node)node.type=forced;}else if(['card','returnCard','sublime'].includes(choice.type)){choice.type='encounter';if(node)node.type='encounter';}if(node&&!['encounter','rare'].includes(choice.type))node.cleared=true;const direction=this.isDirectionLabel(node,index).name;this.isShowRouteTransition(direction,node);this.isLog(`${direction}の道へ進む → ${choice.type}`);this.isResolveEvent(choice.type);};
-  P.isResolveEvent=function(type){const r=this.isRun();this.isDismissRouteOverlay();if(type==='encounter'){this.isStartBattle(false);return;}if(type==='rare'){this.isStartBattle(true);return;}if(type==='treasure'){this.isTreasure();return;}if(type==='workshop'){this.isRenderWorkshop($('#menu-panel'));return;}if(type==='item'){const id=this.isCfg().consumablePool[Math.floor(this.isRand()*this.isCfg().consumablePool.length)];this.isAddLoot({uid:this.isUid('item'),kind:'item',itemId:id,count:1});}else if(type==='gold'){const g=Math.max(1,Math.round((1+Math.floor(this.isRand()*5))*(1+r.buffs.goldBonus)));r.dungeonGold+=g;this.isLog(`奏貨 +${g}`);}else if(type==='trap'){const stats=this.totalStats(),dmg=Math.max(1,Math.round(stats.maxHp*(.08+this.isRand()*.17)));r.hp=Math.max(1,r.hp-dmg);this.isLog(`罠：HP -${dmg}`);}else if(type==='shop'){this.isRenderShop($('#menu-panel'),false);return;}else if(type==='merchant'){this.isRenderShop($('#menu-panel'),true);return;}else if(type==='card'||type==='returnCard'||type==='sublime'){this.isShowCards(type);return;}this.isRollStairs();this.isRenderExplore($('#menu-panel'));};
+  P.isResolveEvent=function(type){const r=this.isRun();this.isDismissRouteOverlay();if(type==='encounter'){this.isStartBattle(false);return;}if(type==='rare'){this.isStartBattle(true);return;}if(type==='treasure'){this.isTreasure();return;}if(type==='workshop'){this.isForgeState().fromCard=false;this.isRenderWorkshop($('#menu-panel'));return;}if(type==='item'){const id=this.isCfg().consumablePool[Math.floor(this.isRand()*this.isCfg().consumablePool.length)];this.isAddLoot({uid:this.isUid('item'),kind:'item',itemId:id,count:1});}else if(type==='gold'){const g=Math.max(1,Math.round((1+Math.floor(this.isRand()*5))*(1+r.buffs.goldBonus)));r.dungeonGold+=g;this.isLog(`奏貨 +${g}`);}else if(type==='trap'){const stats=this.totalStats(),dmg=Math.max(1,Math.round(stats.maxHp*(.08+this.isRand()*.17)));r.hp=Math.max(1,r.hp-dmg);this.isLog(`罠：HP -${dmg}`);}else if(type==='shop'){this.isRenderShop($('#menu-panel'),false);return;}else if(type==='merchant'){this.isRenderShop($('#menu-panel'),true);return;}else if(type==='card'||type==='returnCard'||type==='sublime'){this.isShowCards(type);return;}this.isRollStairs();this.isRenderExplore($('#menu-panel'));};
   P.isTreasure=function(){const cfg=this.isCfg(),r=this.isRun(),ch=this.isPickWeighted(Object.entries(cfg.chestRates).map(([id,weight])=>({id,weight}))).id,gear=this.isGenerateGear({source:'treasure'}),name=this.owgName?.(gear)||D().items[gear.itemId]?.name||gear.itemId;this.isAddLoot(gear);r.buffs.treasureBonus=0;this.isLog(`宝箱(${ch})`,{rarity:gear.rarity,item:gear.itemId,ops:gear.ops});this.isRollStairs();this.isSave();this.isRenderRoomResult(`${name}を拾いました`,'LOOT BAGへ収めた。','item');};
 
   // ── CARD / SHOP / RETURN ───────────────────────────────────
@@ -1054,6 +1054,7 @@
     const legacy=(this.isRun()?.lootBag||[]).filter(x=>x.kind==='equipment'&&!D().infiniteGear.isV2(x));
     let pool=this.isCfg().cards.filter(x=>{
       if(x.id==='return')return returnUnlocked;
+      if(x.id==='workshop')return this.isRun().floor >= this.isCfg().workshopCardMinFloor;
       if(x.id==='forge')return legacy.length>0;
       if(x.id==='sublime')return legacy.some(gear=>gear.ops?.some(legacyCardOp));
       return x.id!=='quality';
@@ -1065,7 +1066,7 @@
   };
   const cardArtTones = new Map([
     ['heal', 'jade'], ['mana', 'blue'], ['treasure', 'gold'], ['hunt', 'red'],
-    ['stairs', 'blue'], ['return', 'gold'], ['forge', 'red'], ['gold', 'gold'],
+    ['stairs', 'blue'], ['return', 'gold'], ['workshop', 'gold'], ['forge', 'red'], ['gold', 'gold'],
     ['quality', 'violet'], ['merchant', 'jade'], ['sublime', 'violet'],
   ]);
 
@@ -1077,7 +1078,7 @@
 
     const cards = picks.map((card, index) => {
       const tone = cardArtTones.get(card.id) || 'blue';
-      const artId = cardArtTones.has(card.id) ? card.id : 'default';
+      const artId = card.id==='workshop' ? 'forge' : cardArtTones.has(card.id) ? card.id : 'default';
       return `<button type="button" class="is-card" data-is-card="${index}" data-card-tone="${tone}">
         <span class="is-card-art" aria-hidden="true"><img src="assets/ui/infinite-enchant/${artId}.webp" width="184" height="184" alt=""></span>
         <span class="is-card-details"><b>${esc(card.name)}</b><span>${esc(card.text)}</span></span>
@@ -1093,6 +1094,16 @@
   const applyOrdinaryCard=P.isApplyCard;
   P.isApplyCard=async function(index){
     const run=this.isRun(), card=run?.pendingCards?.[index];
+    if(card?.id==='workshop'){
+      if(!(run.floor>=this.isCfg().workshopCardMinFloor))return;
+      run.pendingCards=null;
+      this.isLog('CARD《異世界工房》');
+      this.saveProfile();
+      this.isAfterBattle();
+      this.isForgeState().fromCard=true;
+      this.isRenderWorkshop($('#menu-panel'));
+      return;
+    }
     if(!card||!['forge','sublime'].includes(card.id))return applyOrdinaryCard.call(this,index);
     run.pendingCards=null;
     // An older save may still have a card pending; it only applies to older gear.
@@ -1453,7 +1464,7 @@
   };
   P.isRoomResultHtml=function(){const result=this.isRoomResult;if(!result)return'';return `<section class="is-room-result ${result.tone||'normal'}"><small>ROOM EVENT // FLOOR ${this.isRun()?.floor||1}</small><h2>${esc(result.title)}</h2><p>${esc(result.text)}</p><button class="is-primary" data-is-action="${esc(result.action||'room-result-close')}">${esc(result.label||'探索を続ける')}</button></section>`;};
   P.isRenderRoomResult=function(title,text,tone='normal',options={}){this.isRoomResult={title,text,tone,...options};this.isExploreOverlayMode=null;this.isRenderExplore($('#menu-panel'));};
-  P.isResolveEvent=function(type){const r=this.isRun();this.isDismissRouteOverlay();if(type==='encounter'){this.isStartBattle(false);return;}if(type==='rare'){this.isStartBattle(true);return;}if(type==='treasure'){this.isTreasure();return;}if(type==='workshop'){this.isRenderWorkshop($('#menu-panel'));return;}if(type==='shop'){this.isRenderShop($('#menu-panel'),false);return;}if(type==='merchant'){this.isRenderShop($('#menu-panel'),true);return;}if(type==='card'||type==='returnCard'||type==='sublime'){this.isShowCards(type);return;}let title='何もない',message='周囲を調べたが、何も見つからなかった。',tone='empty';if(type==='item'){const id=this.isCfg().consumablePool[Math.floor(this.isRand()*this.isCfg().consumablePool.length)],name=D().items[id]?.name||id;this.isAddLoot({uid:this.isUid('item'),kind:'item',itemId:id,count:1});title=`${name}を発見`;message='バッグへ収めた。';tone='item';}else if(type==='gold'){const gold=this.isEarnRelicCoins(r,Math.max(1,Math.round((1+Math.floor(this.isRand()*5))*(1+r.buffs.goldBonus))));r.dungeonGold+=gold;this.isLog(`奏貨 +${gold}`);title=`奏貨 ${gold}枚を発見`;message='奏廊内で使用できる奏貨を入手した。';tone='gold';}else if(type==='trap'){const stats=this.totalStats(),dmg=Math.max(1,Math.round(stats.maxHp*(.08+this.isRand()*.17)));r.hp=Math.max(1,r.hp-dmg);this.isLog(`罠：HP -${dmg}`);title='罠が作動';message=`仕掛けを受け、HPが${dmg}減少した。`;tone='trap';}this.isRollStairs();this.isSave();this.isRenderRoomResult(title,message,tone);};
+  P.isResolveEvent=function(type){const r=this.isRun();this.isDismissRouteOverlay();if(type==='encounter'){this.isStartBattle(false);return;}if(type==='rare'){this.isStartBattle(true);return;}if(type==='treasure'){this.isTreasure();return;}if(type==='workshop'){this.isForgeState().fromCard=false;this.isRenderWorkshop($('#menu-panel'));return;}if(type==='shop'){this.isRenderShop($('#menu-panel'),false);return;}if(type==='merchant'){this.isRenderShop($('#menu-panel'),true);return;}if(type==='card'||type==='returnCard'||type==='sublime'){this.isShowCards(type);return;}let title='何もない',message='周囲を調べたが、何も見つからなかった。',tone='empty';if(type==='item'){const id=this.isCfg().consumablePool[Math.floor(this.isRand()*this.isCfg().consumablePool.length)],name=D().items[id]?.name||id;this.isAddLoot({uid:this.isUid('item'),kind:'item',itemId:id,count:1});title=`${name}を発見`;message='バッグへ収めた。';tone='item';}else if(type==='gold'){const gold=this.isEarnRelicCoins(r,Math.max(1,Math.round((1+Math.floor(this.isRand()*5))*(1+r.buffs.goldBonus))));r.dungeonGold+=gold;this.isLog(`奏貨 +${gold}`);title=`奏貨 ${gold}枚を発見`;message='奏廊内で使用できる奏貨を入手した。';tone='gold';}else if(type==='trap'){const stats=this.totalStats(),dmg=Math.max(1,Math.round(stats.maxHp*(.08+this.isRand()*.17)));r.hp=Math.max(1,r.hp-dmg);this.isLog(`罠：HP -${dmg}`);title='罠が作動';message=`仕掛けを受け、HPが${dmg}減少した。`;tone='trap';}this.isRollStairs();this.isSave();this.isRenderRoomResult(title,message,tone);};
 
   const forgeModes = {
     enhance: {label:'強化', target:'強化する装備を選ぶ', empty:'強化できる装備がありません。装備と必要な欠片・核を確認してください。'},
@@ -1921,7 +1932,8 @@
       game.isForgeExecute();
       return;
     } else {
-      game.isRollStairs();
+      if (!state.fromCard) game.isRollStairs();
+      state.fromCard=false;
       game.renderMenuPanel('infinite-score');
       return;
     }

@@ -163,7 +163,8 @@
     const state=game.isForgeState();
     if (state.busy) return;
     if (button.hasAttribute('data-is-forge-exit')) {
-      game.isRollStairs();
+      if (!state.fromCard) game.isRollStairs();
+      state.fromCard=false;
       game.renderMenuPanel('infinite-score');
       return;
     }
