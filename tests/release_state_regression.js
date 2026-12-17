@@ -6,6 +6,9 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
 const future = read('js/future_data.js');
 const release = read('js/release_content.js');
+const ostinaSprite = 'assets/enemy-characters/dungeon5/ostina.png';
+assert.ok(release.includes("ostina: enemy('ostina', 'オスティナ', 'dungeon5', '" + ostinaSprite + "'"), 'D5 Ostina must use her dedicated archer artwork');
+assert.ok(fs.existsSync(path.join(root, ostinaSprite)), 'Ostina artwork is missing');
 const infinite = read('js/infinite_score_data.js');
 const otherworld = read('js/otherworld.js');
 const boss = read('js/boss_dialogues.js');
